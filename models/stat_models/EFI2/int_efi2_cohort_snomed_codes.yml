@@ -1,0 +1,36 @@
+models:
+  - name: int_efi2_cohort_snomed_codes
+    description: >-
+      Observations matching eFI2 code rules in OLIDS, one row per distinct person,
+      code-rule entry and retained observation values. Includes living people whose
+      65th birthday could have occurred by scoring, using the first day of their
+      approximate birth month. Code-specific event-age and lookback rules apply;
+      future clinical dates are excluded. Identical values can collapse, and codes can
+      contribute to several deficits.
+    config:
+      meta:
+        owner:
+          name: em-baldwin
+    columns:
+      - name: person_id
+        description: Person identifier.
+        tests:
+          - not_null
+      - name: deficit
+        description: Frailty deficit the code contributes to.
+      - name: other_instructions
+        description: Free-text rule the code is subject to (drives the rules engine).
+      - name: snomed_code
+        description: SNOMED concept id of the matched observation.
+      - name: result_value
+        description: Numeric result value of the observation, where present.
+      - name: clinical_effective_date
+        description: Date of the observation.
+      - name: age_at_event
+        description: Age in years at the observation date.
+      - name: age_at_end
+        description: Age in years at the end (as-at) date.
+      - name: gender
+        description: Normalised gender carried from the patient list.
+      - name: end_date
+        description: As-at date for the scoring run.

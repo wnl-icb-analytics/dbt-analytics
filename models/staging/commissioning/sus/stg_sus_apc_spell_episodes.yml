@@ -1,6 +1,11 @@
 models:
   - name: stg_sus_apc_spell_episodes
-    description: Episode-level inpatient data from SUS APC spells. One row per episode per spell, deduplicated by latest transaction date.
+    description: >-
+      Episode-level inpatient data from SUS APC spells. One row represents one
+      episode within a spell. When SUS+ supplies several versions, the model
+      keeps the latest activity date, then the highest numeric source record
+      version and latest interchange receipt time. The raw row number breaks
+      any remaining ties.
     config:
       meta:
         owner:
@@ -15,6 +20,8 @@ models:
           arguments:
             min_value: 1
     columns:
+      - name: source_record_id
+        description: Stable episode key from the parent spell and episode position.
       - name: primarykey_id
         data_type: number
         description: "The unique primary key of the parent record in the [spell] table used to link to records in the child tables. This is based on the [system.record.identifier] which is the same value asthe [Generated Record ID] from the monthly SUS release."

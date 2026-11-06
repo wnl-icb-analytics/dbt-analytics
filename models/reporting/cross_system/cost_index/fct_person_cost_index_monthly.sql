@@ -9,7 +9,7 @@ Full-history union of the cost spines built so far:
   * SLAM (int_cost_index_slam_activity_monthly) — acute / community actual cost, WNL
     (NCL + NWL). From 2021-04 to the last complete month.
   * EPD prescribing (int_cost_index_epd_prescribing_monthly) — GP prescriptions
-    (Community), WNL. From 2018-04 and about 12 months behind SLAM.
+    (Community), WNL. V1 history followed by the V2 dispensing delivery.
   * MHSDS (int_cost_index_mhsds_activity_monthly) — MH inpatient and contacts.
     Proxy-costed from the NHSE 26/27 currency price schedule (deflated + MFF).
   * CSDS (int_cost_index_csds_activity_monthly) — community contacts.
@@ -27,8 +27,10 @@ per-patient resource cuts (excludes SLAM block/adjustment lines);
 keep all rows for provider/system totals.
 
 MH/community provider block payments inside SLAM are mostly not
-patient-attributable, so patient-attributable cuts do not double count; whole-
-system totals mixing SLAM block lines with these proxy sources may double count.
+patient-attributable. Overlap between sources is not excluded and may exist
+even in patient-attributable cuts, as SLAM Community and Therapies remain
+included. Whole-system totals mixing SLAM block lines with these proxy
+sources may also double count.
 */
 
 with slam as (

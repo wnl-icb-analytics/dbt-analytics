@@ -1,7 +1,7 @@
 {{ config(materialized='table', tags=['mhsds']) }}
 
 with accepted_records as (
-    {{ select_accepted_mhsds_period_records(ref('raw_mhsds_mhs202careactivity')) }}
+    {{ select_accepted_mhsds_period_records(ref('raw_mhsds_mhs202careactivity'), 'mhs202_uniq_id') }}
 )
 
 select
@@ -12,6 +12,7 @@ select
     , a.care_contact_id
     , a.uniq_serv_req_id
     , a.person_id
+    , a.dmic_activity_date::date as source_derived_activity_date
     , a.uniq_care_prof_local_id
     , a.care_prof_local_id
     , a.clin_contact_dur_of_care_act as clinical_contact_duration_minutes

@@ -1,0 +1,980 @@
+models:
+  - name: fct_person_asthma_review_ind273
+    description: >-
+      Asthma review with an action plan and exacerbation count (NICE IND273). One row per person
+      in the denominator on the build date.
+
+
+      People registered on the build date aged 5 or over with an unresolved asthma diagnosis
+      after any resolution; prescriptions are not required. Achieved with a review in the 12
+      months before the build date, a written personalised action plan that day, and an
+      exacerbation count recorded within the preceding month or on review day. The review code
+      represents asthma control assessment. An earlier complete review counts despite a later
+      incomplete review. No personalised care adjustments are applied. Based on NICE NG245. Code
+      lists: AST_COD, ASTRES_COD, REV_COD, WRITPASTP_COD, ASTEXACB_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind273
+        indicator:
+          id: "IND273"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Respiratory"
+          name_short: "Asthma review and action plan"
+          description_short: "Asthma review with an action plan and exacerbation count."
+          description_long: >-
+            People registered on the build date aged 5 or over with an unresolved asthma
+            diagnosis after any resolution; prescriptions are not required. Achieved with a
+            review in the 12 months before the build date, a written personalised action plan
+            that day, and an exacerbation count recorded within the preceding month or on review
+            day. The review code represents asthma control assessment. An earlier complete
+            review counts despite a later incomplete review. No personalised care adjustments
+            are applied. Based on NICE NG245. Code lists: AST_COD, ASTRES_COD, REV_COD,
+            WRITPASTP_COD, ASTEXACB_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND273"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in the review window."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: "Latest asthma review on or before the reporting date, including incomplete or older reviews; null if absent."
+      - name: latest_record_date
+        description: >-
+          Latest complete asthma review in the 12-month window; null if absent. A later incomplete
+          review does not cancel it.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_copd_review_ind191
+    description: >-
+      COPD review with breathlessness and exacerbation records (NICE IND191). One row per person
+      in the denominator on the build date.
+
+
+      People registered on the build date on the COPD register. Achieved with a COPD review, an
+      exacerbation count and an MRC breathlessness assessment in the 12 months before the build
+      date. Dates can differ. No personalised care adjustments are applied. Based on NICE NG115.
+      Code lists: COPD_COD, COPDRVW_COD, COPDEXACB_COD, MRC_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind191
+        indicator:
+          id: "IND191"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Respiratory"
+          name_short: "COPD review and assessments"
+          description_short: "COPD review with breathlessness and exacerbation records."
+          description_long: >-
+            People registered on the build date on the COPD register. Achieved with a COPD
+            review, an exacerbation count and an MRC breathlessness assessment in the 12 months
+            before the build date. Dates can differ. No personalised care adjustments are
+            applied. Based on NICE NG115. Code lists: COPD_COD, COPDRVW_COD, COPDEXACB_COD,
+            MRC_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND191"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in each assessment window."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest COPD review on or before the reporting date; null if absent. It may be
+          outside the achievement window.
+      - name: latest_copd_exacerbation_count_date
+        description: >-
+          Latest record of the number of COPD exacerbations on or before the reporting date; null if
+          absent. It may be outside the achievement window.
+      - name: latest_mrc_dyspnoea_date
+        description: >-
+          Latest MRC breathlessness assessment on or before the reporting date; null if absent. It
+          may be outside the achievement window.
+      - name: latest_record_date
+        description: >-
+          Latest COPD review in the 12-month window; null if absent. It does not prove
+          breathlessness and exacerbation records are present.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_heart_failure_review_ind195
+    description: >-
+      Heart failure review with function and medicines assessments (NICE IND195). One row per
+      person in the denominator on the build date.
+
+
+      People registered on the build date on the heart failure register. Achieved with a heart
+      failure review, a New York Heart Association functional assessment and a medication review
+      in the 12 months before the build date. General, heart failure and structured medication
+      reviews count. Dates can differ. No personalised care adjustments are applied. Based on
+      NICE NG106. Code lists: HF_COD, HFRVW_COD, NYHA_COD, HFMEDRVW_COD, MEDRVW_COD,
+      STRUCTMEDRVW_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind195
+        indicator:
+          id: "IND195"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Cardiovascular"
+          name_short: "Heart failure review and assessments"
+          description_short: "Heart failure review with function and medicines assessments."
+          description_long: >-
+            People registered on the build date on the heart failure register. Achieved with a
+            heart failure review, a New York Heart Association functional assessment and a
+            medication review in the 12 months before the build date. General, heart failure and
+            structured medication reviews count. Dates can differ. No personalised care
+            adjustments are applied. Based on NICE NG106. Code lists: HF_COD, HFRVW_COD,
+            NYHA_COD, HFMEDRVW_COD, MEDRVW_COD, STRUCTMEDRVW_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND195"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in each review window."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest heart failure review on or before the reporting date; null if absent. It may
+          be outside the achievement window.
+      - name: latest_nyha_date
+        description: >-
+          Latest New York Heart Association functional assessment on or before the reporting date;
+          null if absent. It may be outside the achievement window.
+      - name: latest_medication_review_date
+        description: >-
+          Latest general, heart failure or structured medication review on or before the reporting
+          date; null if absent. It may be outside the achievement window.
+      - name: latest_record_date
+        description: >-
+          Latest heart failure review in the 12-month window; null if absent. It does not
+          prove functional and medication assessments are present.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_rheumatoid_arthritis_review_ind110
+    description: >-
+      Annual review in rheumatoid arthritis (NICE IND110). One row per person in the denominator
+      on the build date.
+
+
+      People registered on the build date on the rheumatoid arthritis register, which starts at
+      age 16. Achieved with an annual review in the 15 months before the build date. The code
+      does not prove NICE's required face-to-face setting. Declines and repeated non-response do
+      not exclude people. No personalised care adjustments are applied. Based on NICE NG100.
+      Code lists: RARTH_COD, RARTHRVW_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind110
+        indicator:
+          id: "IND110"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Musculoskeletal"
+          name_short: "Rheumatoid arthritis review"
+          description_short: "Annual review in rheumatoid arthritis."
+          description_long: >-
+            People registered on the build date on the rheumatoid arthritis register, which
+            starts at age 16. Achieved with an annual review in the 15 months before the build
+            date. The code does not prove NICE's required face-to-face setting. Declines and
+            repeated non-response do not exclude people. No personalised care adjustments are
+            applied. Based on NICE NG100. Code lists: RARTH_COD, RARTHRVW_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND110"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "15 months before the reporting date, included in the review window."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest rheumatoid arthritis annual review on or before the reporting date; null if
+          absent. It may be outside the 15-month achievement window.
+      - name: latest_record_date
+        description: >-
+          Latest rheumatoid arthritis annual review in the 15-month window; null if absent.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_hypothyroidism_tft_ind139
+    description: >-
+      Thyroid function testing in hypothyroidism (NICE IND139). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date on the NICE IND138 hypothyroidism register, with
+      levothyroxine prescribed in the preceding 6 months and no latest subclinical
+      hypothyroidism diagnosis, without an added age restriction. Achieved with a thyroid
+      function test in the 12 months before the build date. Numeric results are not
+      required. No personalised care adjustments are applied. Based on the NICE clinical
+      knowledge summary on hypothyroidism. Code lists: THY_COD, TFT_COD (PCD); subclinical
+      hypothyroidism and levothyroxine code lists from the IND138 register.
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind139
+        indicator:
+          id: "IND139"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Endocrine"
+          name_short: "Hypothyroidism thyroid function test"
+          description_short: "Thyroid function testing in hypothyroidism."
+          description_long: >-
+            People registered on the build date on the NICE IND138 hypothyroidism register,
+            with levothyroxine prescribed in the preceding 6 months and no latest
+            subclinical hypothyroidism diagnosis, without an added age restriction. Achieved
+            with a thyroid function test in the 12 months before the build date. Numeric
+            results are not required. No personalised care adjustments are applied. Based on
+            the NICE clinical knowledge summary on hypothyroidism. Code lists: THY_COD,
+            TFT_COD (PCD); subclinical hypothyroidism and levothyroxine code lists from the
+            IND138 register.
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND139"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in the test window."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest thyroid function test on or before the reporting date; null if absent. It may be
+          outside the achievement window.
+      - name: latest_record_date
+        description: >-
+          Latest thyroid function test in the 12-month window; null if absent. A numeric
+          result is not required.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_learning_disability_health_check_ind265
+    description: >-
+      Learning disability health check and action plan (NICE IND265). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date of any age on the learning disability register.
+      Achieved with a health check and health action plan in the 12 months before the build
+      date. The latest plan must be on or after the latest check, even if an earlier pair
+      qualified. No personalised care adjustments are applied. Based on NICE NG96. Code lists:
+      LD_COD, HLTHCHK_COD, HLTHAP_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind265
+        indicator:
+          id: "IND265"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Learning disability"
+          name_short: "Learning disability health check"
+          description_short: "Learning disability health check and action plan."
+          description_long: >-
+            People registered on the build date of any age on the learning disability register.
+            Achieved with a health check and health action plan in the 12 months before the
+            build date. The latest plan must be on or after the latest check, even if an earlier
+            pair qualified. No personalised care adjustments are applied. Based on NICE NG96.
+            Code lists: LD_COD, HLTHCHK_COD, HLTHAP_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND265"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in the check and plan windows."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest learning disability health check on or before the reporting date; null if
+          absent. It may be outside the achievement window.
+      - name: latest_health_action_plan_date
+        description: >-
+          Latest learning disability health action plan on or before the reporting date; null if
+          absent. It may be outside the achievement window.
+      - name: latest_record_date
+        description: >-
+          Latest learning disability health check in the 12-month window; null if absent. It
+          does not prove a qualifying action plan is present.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_learning_disability_health_check_ind266
+    description: >-
+      Learning disability health check and action plan with ethnicity (NICE IND266). One row per
+      person in the denominator on the build date.
+
+
+      People registered on the build date of any age on the learning disability register.
+      Achieved with a health check and health action plan in the 12 months before the build
+      date. The latest plan must be on or after the latest check, even if an earlier pair
+      qualified. Recorded ethnicity is also required without a recency limit; missing, unknown
+      or not-stated ethnicity does not count. No personalised care adjustments are applied.
+      Based on NICE NG96. Code lists: LD_COD, HLTHCHK_COD, HLTHAP_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind266
+        indicator:
+          id: "IND266"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Learning disability"
+          name_short: "Learning disability check and ethnicity"
+          description_short: "Learning disability health check and action plan with ethnicity."
+          description_long: >-
+            People registered on the build date of any age on the learning disability register.
+            Achieved with a health check and health action plan in the 12 months before the
+            build date. The latest plan must be on or after the latest check, even if an earlier
+            pair qualified. Recorded ethnicity is also required without a recency limit;
+            missing, unknown or not-stated ethnicity does not count. No personalised care
+            adjustments are applied. Based on NICE NG96. Code lists: LD_COD, HLTHCHK_COD,
+            HLTHAP_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND266"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in the check and plan windows."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest learning disability health check on or before the reporting date; null if
+          absent. It may be outside the achievement window.
+      - name: latest_health_action_plan_date
+        description: >-
+          Latest learning disability health action plan on or before the reporting date; null if
+          absent. It may be outside the achievement window.
+      - name: has_ethnicity_recorded
+        description: >-
+          True when the ethnicity category at the reporting date is known. Missing, unknown and
+          not-stated ethnicity give false.
+      - name: latest_record_date
+        description: >-
+          Latest learning disability health check in the 12-month window; null if absent. It
+          does not prove a qualifying action plan or ethnicity is present.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_cancer_care_review_ind223
+    description: >-
+      Cancer care review within twelve months of diagnosis (NICE IND223). One row per person in
+      the denominator on the build date.
+
+
+      People registered on the build date on the cancer register with a latest new diagnosis 12
+      to 36 months before the build date, a 24-month cohort ending 12 months earlier so
+      follow-up is complete, rather than NICE's preceding 24 months. Non-melanoma skin cancer is
+      excluded. Achieved with a review within 12 months from diagnosis. The code does not prove
+      use of NICE's required structured template. No personalised care adjustments are applied.
+      Based on NICE CG138. Code lists: CAN_COD, MDRV_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind223
+        indicator:
+          id: "IND223"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Cancer"
+          name_short: "Cancer review within twelve months"
+          description_short: "Cancer care review within twelve months of diagnosis."
+          description_long: >-
+            People registered on the build date on the cancer register with a latest new
+            diagnosis 12 to 36 months before the build date, a 24-month cohort ending 12 months
+            earlier so follow-up is complete, rather than NICE's preceding 24 months.
+            Non-melanoma skin cancer is excluded. Achieved with a review within 12 months from
+            diagnosis. The code does not prove use of NICE's required structured template. No
+            personalised care adjustments are applied. Based on NICE CG138. Code lists: CAN_COD,
+            MDRV_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND223"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "36 months before the reporting date. Diagnoses on this boundary are excluded."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: diagnosis_date
+        description: "Latest first or new cancer diagnosis known by the reporting date within the eligible diagnosis cohort."
+      - name: latest_review_date
+        description: >-
+          First cancer care review on or after diagnosis and on or before the reporting date; null
+          if absent. Reviews after the 12-month deadline are retained.
+      - name: latest_record_date
+        description: "First cancer care review from diagnosis day to 12 months afterwards, inclusive; null if absent."
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_dementia_care_plan_ind142
+    description: >-
+      Care planning or care plan review in dementia (NICE IND142). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date on the dementia register. Achieved with a dementia
+      care plan or plan review in the 12 months before the build date, on or after first
+      diagnosis. A new plan counts without a review; codes do not prove NICE's required
+      face-to-face setting. No personalised care adjustments are applied. Based on NICE NG97.
+      Code lists: DEM_COD, DEMCP_COD, DEMCPRVW_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind142
+        indicator:
+          id: "IND142"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Mental health"
+          name_short: "Dementia care plan review"
+          description_short: "Care planning or care plan review in dementia."
+          description_long: >-
+            People registered on the build date on the dementia register. Achieved with a
+            dementia care plan or plan review in the 12 months before the build date, on or
+            after first diagnosis. A new plan counts without a review; codes do not prove NICE's
+            required face-to-face setting. No personalised care adjustments are applied. Based
+            on NICE NG97. Code lists: DEM_COD, DEMCP_COD, DEMCPRVW_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND142"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: "12 months before the reporting date, included in the care plan window."
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Latest dementia care plan or plan review on or before the reporting date; null if
+          absent. It may be older than the 12-month window or precede diagnosis.
+      - name: latest_record_date
+        description: >-
+          Latest dementia care plan or plan review in the 12-month window; null if absent. A
+          plan before the first diagnosis does not achieve the indicator.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_depression_review_ind104
+    description: >-
+      Review 10 to 35 days after a new depression diagnosis in adults (NICE IND104). One row per
+      person in the denominator on the build date.
+
+
+      People registered on the build date aged 18 or over with a latest first or new depression
+      episode in the rolling 12 months ending 35 days before the build date. This replaces
+      NICE's financial-year cohort so reviews can finish. Missing episode type means new.
+      Achieved with a review 10 to 35 days after diagnosis. No personalised care adjustments are
+      applied. Based on NICE NG222. Code lists: DEPR_COD, DEPRVW_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind104
+        indicator:
+          id: "IND104"
+          type: "MEASURE"
+          category: "REVIEW"
+          clinical_domain: "Mental health"
+          name_short: "New depression follow-up review"
+          description_short: "Review 10 to 35 days after a new depression diagnosis."
+          description_long: >-
+            People registered on the build date aged 18 or over with a latest first or new
+            depression episode in the rolling 12 months ending 35 days before the build date.
+            This replaces NICE's financial-year cohort so reviews can finish. Missing episode
+            type means new. Achieved with a review 10 to 35 days after diagnosis. No
+            personalised care adjustments are applied. Based on NICE NG222. Code lists:
+            DEPR_COD, DEPRVW_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND104"
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: >-
+          Start of the 12-month diagnosis cohort ending 35 days before the reporting date. Diagnoses
+          on the start date are excluded.
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: diagnosis_date
+        description: "Latest first or new depression diagnosis known by the reporting date within the eligible diagnosis cohort."
+      - name: latest_review_date
+        description: "First depression review from 10 to 35 days after diagnosis, inclusive; null if absent."
+      - name: latest_record_date
+        description: "First depression review from 10 to 35 days after diagnosis, inclusive; null if absent."
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_ltc_review_nice_indicators
+    description: >-
+      Long-term condition reviews indicator results (IND79, IND104, IND110, IND113, IND139,
+      IND142, IND191, IND195, IND222, IND223, IND265, IND266, IND273). One row per eligible
+      person and indicator on the build date.
+
+
+      People registered on the build date in each indicator's denominator. Eligibility,
+      exclusions and achievement follow the individual measures. Supporting fields are null
+      where an indicator does not provide them. IND113 applies the invitation non-response
+      exclusion.
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - person_id
+              - indicator_id
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+      - name: indicator_id
+        description: "NICE indicator identifier."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['IND79', 'IND113', 'IND222', 'IND104', 'IND110', 'IND139', 'IND142', 'IND191', 'IND195', 'IND223', 'IND265', 'IND266', 'IND273']
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess eligibility and evidence."
+      - name: measurement_period_start
+        description: >-
+          Start of the diagnosis, prescription or evidence period for the indicator. Boundary
+          inclusion is defined in the individual measure.
+      - name: age
+        description: "Age in completed years at the reporting date, based on the approximate birth date."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: current_practice_name
+        description: "Name of the registration practice at the reporting date."
+      - name: latest_review_date
+        description: >-
+          Evidence date for the individual measure: the first review on or after cancer diagnosis or
+          within the depression follow-up window, otherwise the latest condition-specific
+          review, care plan, health check or thyroid test. Null if absent or not supplied by
+          the indicator; late evidence may be retained.
+      - name: latest_copd_exacerbation_count_date
+        description: >-
+          Latest record of the number of COPD exacerbations on or before the reporting date; null if
+          absent. It may be outside the achievement window. Null when this field does not apply to
+          the indicator.
+      - name: latest_mrc_dyspnoea_date
+        description: >-
+          Latest MRC breathlessness assessment on or before the reporting date; null if absent. It
+          may be outside the achievement window. Null when this field does not apply to the
+          indicator.
+      - name: latest_nyha_date
+        description: >-
+          Latest New York Heart Association functional assessment on or before the reporting date;
+          null if absent. It may be outside the achievement window. Null when this field does not
+          apply to the indicator.
+      - name: latest_medication_review_date
+        description: >-
+          Latest general, heart failure or structured medication review on or before the reporting
+          date; null if absent. It may be outside the achievement window. Null when this field does
+          not apply to the indicator.
+      - name: latest_health_action_plan_date
+        description: >-
+          Latest learning disability health action plan on or before the reporting date; null if
+          absent. It may be outside the achievement window. Null when this field does not apply to
+          the indicator.
+      - name: has_ethnicity_recorded
+        description: >-
+          True when the ethnicity category at the reporting date is known. Missing, unknown and
+          not-stated ethnicity give false. Null when this field does not apply to the indicator.
+      - name: diagnosis_date
+        description: "Diagnosis date used to assess the indicator, as defined in the model description."
+      - name: latest_record_date
+        description: >-
+          Supporting evidence date for the indicator. Its meaning follows the individual measure; a
+          date alone does not prove achievement.
+      - name: is_in_denominator
+        description: "Always true. Each row is an eligible member of the denominator."
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+      - name: first_invitation_date
+        description: >-
+          First cancer review invitation from diagnosis day to 3 months afterwards, including both
+          boundaries; null if absent. Null when this field does not apply to the indicator.
+
+      - name: last_invitation_date
+        description: >-
+          Last cancer review invitation from diagnosis day to 3 months afterwards, including both
+          boundaries; null if absent. Null when this field does not apply to the indicator.
+
+      - name: is_excluded_invitation_non_response
+        description: >-
+          Always false for retained rows. People with two invitations at least 7 days apart and no
+          review after the first invitation by the reporting date are excluded. Null when this field
+          does not apply to the indicator.
+
+  - name: fct_person_ltc_review_nice_indicators_snapshot_input
+    description: >-
+      Long-term condition reviews evidence for change history (IND79, IND104, IND110, IND113,
+      IND139, IND142, IND191, IND195, IND222, IND223, IND265, IND266, IND273). One row per eligible
+      person and indicator.
+
+
+      Records practice, supporting evidence and achievement from the build date. Reporting date and
+      measurement period start are omitted, so the passing of a day alone does not create a new
+      version. Eligibility and achievement follow the individual measures.
+      Labels join from def_indicator or the measure tables by indicator_id.
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - person_id
+              - indicator_id
+    columns:
+      - name: person_id
+        description: "Person identifier for a member of the indicator denominator."
+        data_tests:
+          - not_null
+      - name: indicator_id
+        description: "NICE indicator identifier."
+      - name: current_practice_code
+        description: "ODS code of the registration practice at the reporting date."
+      - name: latest_record_date
+        description: >-
+          Supporting evidence date for the indicator. Its meaning follows the individual measure; a
+          date alone does not prove achievement.
+      - name: is_in_numerator
+        description: "Whether the person meets the documented achievement rule."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise NOT_RECORDED_IN_PERIOD."

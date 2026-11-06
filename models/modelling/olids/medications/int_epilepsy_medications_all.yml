@@ -9,6 +9,10 @@ models:
       meta:
         owner:
           name: EddieDavison92
+    data_tests:
+      - cluster_ids_exist:
+          arguments:
+            cluster_ids: EPILDRUG_COD
     columns:
       - name: person_id
         description: 'Patient identifier'
@@ -30,6 +34,10 @@ models:
 
       - name: order_date
         description: 'Date when epilepsy medication was ordered'
+
+      - name: date_recorded
+        description: 'Date the order was recorded in the source system. Use with
+          order_date for point-in-time views, as an order can be back-dated.'
 
       - name: order_medication_name
         description: 'Name of the anti-epileptic drug as ordered'
@@ -65,10 +73,13 @@ models:
         description: 'Drug cluster identifier (EPILDRUG_COD) for epilepsy medications'
 
       - name: is_recent_3m
-        description: 'True if order_date is within the last 3 months'
+        description: 'Order in the 3 calendar months up to and including the build date; lower bound excluded.'
 
       - name: is_recent_6m
-        description: 'True if order_date is within the last 6 months'
+        description: 'Order in the 6 calendar months up to and including the build date; lower bound excluded.'
 
       - name: is_recent_12m
-        description: 'True if order_date is within the last 12 months'
+        description: 'Order in the 12 calendar months up to and including the build date; lower bound excluded.'
+
+      - name: is_future_dated
+        description: Order dated after the build date; kept as source evidence, never recent.

@@ -5,11 +5,14 @@
 }}
 
 /*
-All foot examination records and related observations.
-Includes unsuitable/declined checks, foot status, risk assessments, and Townson scale.
-Complex model that aggregates multiple foot-related cluster IDs by person and date.
-Includes ALL persons (active, inactive, deceased) following intermediate layer principles.
-Enhanced with analytics-ready fields and legacy structure alignment.
+Foot examination records and related observations, one row per person and
+date. Examination evidence comes from FOOTEXAM_COD and the foot risk
+classification findings in FRC_COD; FEPU_COD and FEDEC_COD mark unsuitable and
+declined checks; CONABL_COD, CONABR_COD, AMPL_COD and AMPR_COD mark an absent or
+amputated foot. A referral to the diabetic foot screener sits in FOOTEXAM_COD
+but records a referral, not an examination: it is kept for traceability
+(has_screening_referral) and never sets a checked flag. Includes ALL persons
+(active, inactive, deceased) following intermediate layer principles.
 */
 
 WITH foot_observations AS (
@@ -21,6 +24,15 @@ WITH foot_observations AS (
         obs.mapped_concept_code AS concept_code,
         obs.mapped_concept_display AS concept_display,
         obs.cluster_id AS source_cluster_id,
+
+        -- A referral to the screener is not an examination
+        LOWER(obs.code_description) LIKE 'refer to %' AS is_referral,
+        obs.cluster_id IN ('FOOTEXAM_COD', 'FRC_COD')
+            AND NOT LOWER(obs.code_description) LIKE 'refer to %' AS is_examination_code,
+
+        -- NICE IND160 specifies monofilament testing, which is only part of FOOTEXAM_COD.
+        obs.cluster_id = 'FOOTEXAM_COD'
+            AND LOWER(obs.code_description) LIKE '%monofilament%' AS is_monofilament_test,
 
         -- Check if code term contains 'left' or 'right' (case insensitive)
         REGEXP_LIKE(LOWER(obs.code_description), '.*left.*') AS has_left,
@@ -51,7 +63,7 @@ WITH foot_observations AS (
             ELSE NULL
         END AS risk_level
 
-    FROM ({{ get_observations("'FEPU_COD', 'FEDEC_COD', 'FOOTEXAM_COD', 'CONABL_COD', 'CONABR_COD', 'AMPL_COD', 'AMPR_COD'") }}) obs
+    FROM ({{ get_observations("'FEPU_COD', 'FEDEC_COD', 'FOOTEXAM_COD', 'FRC_COD', 'CONABL_COD', 'CONABR_COD', 'AMPL_COD', 'AMPR_COD'", source='PCD') }}) obs
     WHERE obs.clinical_effective_date IS NOT NULL
 ),
 
@@ -59,7 +71,9 @@ WITH foot_observations AS (
 foot_observations_tagged AS (
     SELECT
         *,
-        (source_cluster_id = 'FOOTEXAM_COD'
+        -- NICE NG19 severity order
+        CASE risk_level WHEN 'Low' THEN 1 WHEN 'Moderate' THEN 2 WHEN 'High' THEN 3 WHEN 'Ulcerated' THEN 4 END AS risk_rank,
+        (is_examination_code
          AND NOT has_left
          AND NOT has_right
          AND NOT is_townson) AS is_bilateral_generic
@@ -73,7 +87,12 @@ foot_status AS (
         MAX(CASE WHEN source_cluster_id = 'CONABL_COD' THEN TRUE ELSE FALSE END) AS left_foot_absent,
         MAX(CASE WHEN source_cluster_id = 'CONABR_COD' THEN TRUE ELSE FALSE END) AS right_foot_absent,
         MAX(CASE WHEN source_cluster_id = 'AMPL_COD' THEN TRUE ELSE FALSE END) AS left_foot_amputated,
-        MAX(CASE WHEN source_cluster_id = 'AMPR_COD' THEN TRUE ELSE FALSE END) AS right_foot_amputated
+        MAX(CASE WHEN source_cluster_id = 'AMPR_COD' THEN TRUE ELSE FALSE END) AS right_foot_amputated,
+        -- History compares these first clinical dates with its reference date.
+        MIN(IFF(source_cluster_id = 'CONABL_COD', clinical_effective_date::DATE, NULL)) AS first_left_foot_absent_date,
+        MIN(IFF(source_cluster_id = 'CONABR_COD', clinical_effective_date::DATE, NULL)) AS first_right_foot_absent_date,
+        MIN(IFF(source_cluster_id = 'AMPL_COD', clinical_effective_date::DATE, NULL)) AS first_left_foot_amputated_date,
+        MIN(IFF(source_cluster_id = 'AMPR_COD', clinical_effective_date::DATE, NULL)) AS first_right_foot_amputated_date
     FROM foot_observations_tagged
     GROUP BY person_id
 ),
@@ -88,41 +107,49 @@ check_details_raw AS (
         MAX(CASE WHEN source_cluster_id = 'FEPU_COD' THEN TRUE ELSE FALSE END) AS is_unsuitable,
         MAX(CASE WHEN source_cluster_id = 'FEDEC_COD' THEN TRUE ELSE FALSE END) AS is_declined,
 
+        MAX(is_monofilament_test) AS has_monofilament_test,
+
         -- Left foot checked: explicit left code, Townson, or generic bilateral exam code
         MAX(CASE
-            WHEN source_cluster_id = 'FOOTEXAM_COD' AND (has_left OR is_townson OR is_bilateral_generic) THEN TRUE
+            WHEN is_examination_code AND (has_left OR is_townson OR is_bilateral_generic) THEN TRUE
             ELSE FALSE
         END) AS left_foot_checked,
 
         -- Right foot checked: explicit right code, Townson, or generic bilateral exam code
         MAX(CASE
-            WHEN source_cluster_id = 'FOOTEXAM_COD' AND (has_right OR is_townson OR is_bilateral_generic) THEN TRUE
+            WHEN is_examination_code AND (has_right OR is_townson OR is_bilateral_generic) THEN TRUE
             ELSE FALSE
         END) AS right_foot_checked,
 
         -- Bilateral signal at the row level (Townson or generic bilateral exam code).
         -- Paired left+right rows on the same date are folded in by check_details below.
         MAX(CASE
-            WHEN source_cluster_id = 'FOOTEXAM_COD' AND (is_townson OR is_bilateral_generic) THEN TRUE
+            WHEN is_examination_code AND (is_townson OR is_bilateral_generic) THEN TRUE
             ELSE FALSE
         END) AS both_feet_checked_row_level,
 
         -- Risk level by foot (only populated where the code carries an explicit risk descriptor)
         MAX(CASE
-            WHEN source_cluster_id = 'FOOTEXAM_COD' AND (has_left OR is_townson) THEN risk_level
+            WHEN is_examination_code AND (has_left OR is_townson) THEN risk_rank
             ELSE NULL
-        END) AS left_foot_risk_level,
+        END) AS left_foot_risk_rank,
 
         MAX(CASE
-            WHEN source_cluster_id = 'FOOTEXAM_COD' AND (has_right OR is_townson) THEN risk_level
+            WHEN is_examination_code AND (has_right OR is_townson) THEN risk_rank
             ELSE NULL
-        END) AS right_foot_risk_level,
+        END) AS right_foot_risk_rank,
 
         -- Get Townson scale level if used
         MAX(CASE
             WHEN is_townson THEN townson_level
             ELSE NULL
         END) AS townson_scale_level,
+
+        -- Referral to the screener recorded on this date
+        MAX(is_referral) AS has_screening_referral,
+
+        -- A risk classification finding (FRC_COD) or an examination code carrying a risk descriptor
+        MAX(source_cluster_id = 'FRC_COD' OR (is_examination_code AND risk_level IS NOT NULL)) AS has_risk_classification,
 
         -- Collect all codes and terms for traceability
         ARRAY_AGG(DISTINCT concept_code) WITHIN GROUP (ORDER BY concept_code) AS all_concept_codes,
@@ -140,12 +167,15 @@ check_details AS (
         clinical_effective_date,
         is_unsuitable,
         is_declined,
+        has_monofilament_test,
         left_foot_checked,
         right_foot_checked,
         (both_feet_checked_row_level OR (left_foot_checked AND right_foot_checked)) AS both_feet_checked,
-        left_foot_risk_level,
-        right_foot_risk_level,
+        CASE left_foot_risk_rank WHEN 1 THEN 'Low' WHEN 2 THEN 'Moderate' WHEN 3 THEN 'High' WHEN 4 THEN 'Ulcerated' END AS left_foot_risk_level,
+        CASE right_foot_risk_rank WHEN 1 THEN 'Low' WHEN 2 THEN 'Moderate' WHEN 3 THEN 'High' WHEN 4 THEN 'Ulcerated' END AS right_foot_risk_level,
         townson_scale_level,
+        has_screening_referral,
+        has_risk_classification,
         all_concept_codes,
         all_concept_displays,
         all_source_cluster_ids
@@ -158,6 +188,7 @@ SELECT
     cd.clinical_effective_date,
     cd.is_unsuitable,
     cd.is_declined,
+    cd.has_monofilament_test,
     cd.left_foot_checked,
     cd.right_foot_checked,
     cd.both_feet_checked,
@@ -168,11 +199,12 @@ SELECT
     cd.left_foot_risk_level,
     cd.right_foot_risk_level,
     cd.townson_scale_level,
+    cd.has_screening_referral,
+    cd.has_risk_classification,
     cd.all_concept_codes,
     cd.all_concept_displays,
     cd.all_source_cluster_ids,
 
-    -- Enhanced analytics fields (improvements over legacy)
     -- Check completion status
     CASE
         WHEN cd.is_unsuitable THEN 'Unsuitable'
@@ -182,12 +214,11 @@ SELECT
         WHEN cd.right_foot_checked AND (fs.left_foot_absent OR fs.left_foot_amputated) THEN 'Complete - Right Only (Left Missing)'
         WHEN cd.left_foot_checked THEN 'Partial - Left Only'
         WHEN cd.right_foot_checked THEN 'Partial - Right Only'
+        WHEN cd.has_screening_referral THEN 'Referred - Not Examined'
         ELSE 'Not Done'
     END AS examination_status,
 
-
-
-    -- Diabetes foot risk classification for analytics
+    -- Diabetes foot risk classification
     CASE
         WHEN cd.left_foot_risk_level = 'Ulcerated' OR cd.right_foot_risk_level = 'Ulcerated' THEN 'Ulcerated (High Risk)'
         WHEN cd.left_foot_risk_level = 'High' OR cd.right_foot_risk_level = 'High' THEN 'High Risk'
@@ -196,7 +227,11 @@ SELECT
         WHEN cd.left_foot_risk_level = 'Low' OR cd.right_foot_risk_level = 'Low' THEN 'Low Risk'
         WHEN cd.left_foot_checked OR cd.right_foot_checked THEN 'Risk Not Specified'
         ELSE 'No Valid Examination'
-    END AS diabetes_foot_risk_category
+    END AS diabetes_foot_risk_category,
+    fs.first_left_foot_absent_date,
+    fs.first_right_foot_absent_date,
+    fs.first_left_foot_amputated_date,
+    fs.first_right_foot_amputated_date
 
 FROM check_details cd
 LEFT JOIN foot_status fs ON cd.person_id = fs.person_id

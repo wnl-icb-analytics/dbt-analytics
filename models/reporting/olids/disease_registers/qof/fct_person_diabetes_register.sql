@@ -1,3 +1,7 @@
+-- Pair: macros/qof_registers/calculate_diabetes_register.sql.
+-- Clinical evidence is bounded by today. Its PIT pair is strict as-of
+-- and derives age at the reference date where age is used.
+
 {{
     config(
         materialized='table',
@@ -56,6 +60,7 @@ WITH diabetes_person_aggregates AS (
         ) AS all_resolved_concept_codes
 
     FROM {{ ref('int_diabetes_diagnoses_all') }}
+    WHERE CAST(clinical_effective_date AS DATE) <= CURRENT_DATE()
     GROUP BY person_id
 ),
 
@@ -91,7 +96,8 @@ register_logic AS (
         COALESCE(age.age >= 17, FALSE) AS meets_age_criteria,
         CASE
             WHEN diag.latest_resolved_date IS NULL THEN TRUE -- Never resolved
-            WHEN diag.latest_diagnosis_date > diag.latest_resolved_date THEN TRUE -- Re-diagnosed after resolution
+            -- DMRES_DAT is a resolution after DMLAT_DAT; a same-day resolution does not remove it
+            WHEN diag.latest_diagnosis_date::DATE >= diag.latest_resolved_date::DATE THEN TRUE
             ELSE FALSE -- Currently resolved
         END AS has_active_diabetes_diagnosis,
         COALESCE(
@@ -99,7 +105,7 @@ register_logic AS (
             AND diag.earliest_diagnosis_date IS NOT NULL -- Has diabetes diagnosis
             AND (
                 diag.latest_resolved_date IS NULL -- Never resolved
-                OR diag.latest_diagnosis_date > diag.latest_resolved_date -- Re-diagnosed after resolution
+                OR diag.latest_diagnosis_date::DATE >= diag.latest_resolved_date::DATE -- No later resolution
             ), FALSE
         ) AS is_on_register,
 
@@ -111,7 +117,7 @@ register_logic AS (
                 diag.latest_type1_date IS NOT NULL
                 AND (
                     diag.latest_type2_date IS NULL
-                    OR diag.latest_type1_date >= diag.latest_type2_date
+                    OR diag.latest_type1_date::DATE >= diag.latest_type2_date::DATE
                 )
                 THEN 'Type 1'
             -- Type 2: Latest Type 2 > Latest Type 1 (or no Type 1)
@@ -119,7 +125,7 @@ register_logic AS (
                 diag.latest_type2_date IS NOT NULL
                 AND (
                     diag.latest_type1_date IS NULL
-                    OR diag.latest_type2_date > diag.latest_type1_date
+                    OR diag.latest_type2_date::DATE > diag.latest_type1_date::DATE
                 )
                 THEN 'Type 2'
             -- Unknown: On register but no specific type codes

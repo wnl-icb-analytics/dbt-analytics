@@ -1,0 +1,1282 @@
+models:
+  - name: fct_person_diabetes_hba1c_ind179
+    description: >-
+      Diabetes HbA1c at or below 58 mmol/mol without moderate or severe frailty (NICE IND179).
+      One row per person in the denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register without
+      moderate or severe frailty. Achieved when the latest HbA1c test in the last 12 months
+      has a valid result at or below 58 mmol/mol. A missing or invalid latest result is
+      unassessable; no older result is substituted. Valid results take priority on the same
+      day. Excludes fructosamine without HbA1c testing in that period, or maximum tolerated
+      diabetes treatment recorded in that period. No personalised care adjustments are
+      applied. Based on NICE NG17. Code lists: DM_COD, DMTYPE1_COD, DMTYPE2_COD, DMRES_COD,
+      IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD, MODFRAIL_COD, SEVFRAIL_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind179
+        indicator:
+          id: "IND179"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "HbA1c 58, no moderate or severe frailty"
+          description_short: "Diabetes HbA1c at or below 58 mmol/mol without moderate or severe frailty (NICE IND179)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register
+            without moderate or severe frailty. Achieved when the latest HbA1c test in the
+            last 12 months has a valid result at or below 58 mmol/mol. A missing or invalid
+            latest result is unassessable; no older result is substituted. Valid results take
+            priority on the same day. Excludes fructosamine without HbA1c testing in that
+            period, or maximum tolerated diabetes treatment recorded in that period. No
+            personalised care adjustments are applied. Based on NICE NG17. Code lists: DM_COD,
+            DMTYPE1_COD, DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD,
+            DMMAX_COD, MODFRAIL_COD, SEVFRAIL_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND179"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not is_hba1c_recorded_in_period or is_latest_hba1c_valid or (indicator_status = 'NOT_ASSESSABLE' and not is_in_numerator)"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."
+      - name: latest_hba1c_observation_id
+        description: "Source observation identifier for the last HbA1c test in the measurement period; null when none is recorded."
+      - name: latest_record_date
+        description: "Date of the last HbA1c test in the measurement period, including tests with missing or invalid results; null when none is recorded."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available."
+      - name: is_latest_hba1c_valid
+        description: "Whether the selected HbA1c is valid: original IFCC 20 to 200 mmol/mol or DCCT 3 to 20%, inclusive. False when no test is recorded."
+      - name: indicator_threshold
+        description: "Inclusive upper HbA1c threshold in mmol/mol."
+      - name: threshold_unit
+        description: "Unit of the indicator threshold, mmol/mol for HbA1c."
+      - name: is_hba1c_recorded_in_period
+        description: "Whether an HbA1c test is recorded in the measurement period, including tests with missing or invalid results."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+  - name: fct_person_diabetes_hba1c_ind180
+    description: >-
+      Diabetes HbA1c at or below 75 mmol/mol with moderate or severe frailty (NICE IND180).
+      One row per person in the denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register with
+      moderate or severe frailty. Achieved when the latest HbA1c test in the last 12 months
+      has a valid result at or below 75 mmol/mol. A missing or invalid latest result is
+      unassessable; no older result is substituted. Valid results take priority on the same
+      day. Excludes fructosamine without HbA1c testing in that period, or maximum tolerated
+      diabetes treatment recorded in that period. No personalised care adjustments are
+      applied. Based on NICE NG17. Code lists: DM_COD, DMTYPE1_COD, DMTYPE2_COD, DMRES_COD,
+      IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD, MODFRAIL_COD, SEVFRAIL_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind180
+        indicator:
+          id: "IND180"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "HbA1c 75, moderate or severe frailty"
+          description_short: "Diabetes HbA1c at or below 75 mmol/mol with moderate or severe frailty (NICE IND180)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register with
+            moderate or severe frailty. Achieved when the latest HbA1c test in the last 12
+            months has a valid result at or below 75 mmol/mol. A missing or invalid latest
+            result is unassessable; no older result is substituted. Valid results take
+            priority on the same day. Excludes fructosamine without HbA1c testing in that
+            period, or maximum tolerated diabetes treatment recorded in that period. No
+            personalised care adjustments are applied. Based on NICE NG17. Code lists: DM_COD,
+            DMTYPE1_COD, DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD,
+            DMMAX_COD, MODFRAIL_COD, SEVFRAIL_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND180"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not is_hba1c_recorded_in_period or is_latest_hba1c_valid or (indicator_status = 'NOT_ASSESSABLE' and not is_in_numerator)"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."
+      - name: latest_hba1c_observation_id
+        description: "Source observation identifier for the last HbA1c test in the measurement period; null when none is recorded."
+      - name: latest_record_date
+        description: "Date of the last HbA1c test in the measurement period, including tests with missing or invalid results; null when none is recorded."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available."
+      - name: is_latest_hba1c_valid
+        description: "Whether the selected HbA1c is valid: original IFCC 20 to 200 mmol/mol or DCCT 3 to 20%, inclusive. False when no test is recorded."
+      - name: indicator_threshold
+        description: "Inclusive upper HbA1c threshold in mmol/mol."
+      - name: threshold_unit
+        description: "Unit of the indicator threshold, mmol/mol for HbA1c."
+      - name: is_hba1c_recorded_in_period
+        description: "Whether an HbA1c test is recorded in the measurement period, including tests with missing or invalid results."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+  - name: fct_person_diabetes_bp_ind249
+    description: >-
+      Blood pressure control in diabetes (NICE IND249). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date aged 17 to 79 on the diabetes register without
+      moderate or severe frailty. Achieved when both values of the latest complete blood
+      pressure reading in the last 12 months are below 140/90 mmHg in clinic or 135/85
+      mmHg at home or on ambulatory monitoring. Incomplete readings do not count;
+      invalid latest readings are unassessable, with no older reading substituted. No
+      personalised care adjustments are applied. Based on NICE NG17. Code lists: BP_COD,
+      SYSBP_COD, DIASBP_COD, HOMEAMBBP_COD, HOMEBP_COD, ABPM_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind249
+        indicator:
+          id: "IND249"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes blood pressure control"
+          description_short: "Blood pressure control in diabetes (NICE IND249)."
+          description_long: >-
+            People registered on the build date aged 17 to 79 on the diabetes
+            register without moderate or severe frailty. Achieved when both values
+            of the latest complete blood pressure reading in the last 12 months
+            are below 140/90 mmHg in clinic or 135/85 mmHg at home or on
+            ambulatory monitoring. Incomplete readings do not count; invalid
+            latest readings are unassessable, with no older reading substituted.
+            No personalised care adjustments are applied. Based on NICE NG17. Code
+            lists: BP_COD, SYSBP_COD, DIASBP_COD, HOMEAMBBP_COD, HOMEBP_COD,
+            ABPM_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND249"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."
+      - name: latest_bp_date
+        description: "Date of the latest complete blood pressure reading by the reporting date; it may be outside the measurement period. Null when none is recorded."
+      - name: latest_record_date
+        description: "Date of the selected complete blood pressure reading in the 12-month measurement period; null when none is recorded in that period."
+      - name: is_valid_bp
+        description: "Whether the selected complete reading has systolic 40 to 350 mmHg and diastolic 20 to 200 mmHg, inclusive; null when no complete reading exists."
+      - name: latest_systolic_value
+        description: "Systolic blood pressure of the selected complete pair, in mmHg; valid range 40 to 350, inclusive. Null when no pair is recorded. An invalid latest pair is unassessable; an older pair is not substituted."
+      - name: latest_diastolic_value
+        description: "Diastolic blood pressure of the selected complete pair, in mmHg; valid range 20 to 200, inclusive. Null when no pair is recorded. An invalid latest pair is unassessable; an older pair is not substituted."
+      - name: is_home_bp_event
+        description: "Whether the selected complete blood pressure reading was recorded as home monitoring; null when no complete reading exists."
+      - name: is_abpm_bp_event
+        description: "Whether the selected complete blood pressure reading was recorded as ambulatory monitoring; null when no complete reading exists."
+      - name: applied_measurement_context
+        description: "CLINIC for the clinic target or HBPM_ABPM for the home or ambulatory target; null when no complete reading exists."
+      - name: indicator_systolic_threshold
+        description: "Systolic blood pressure threshold in mmHg; the value must be strictly below this threshold. Null when no complete reading exists."
+      - name: indicator_diastolic_threshold
+        description: "Diastolic blood pressure threshold in mmHg; the value must be strictly below this threshold. Null when no complete reading exists."
+      - name: is_bp_recorded_in_last_12m
+        description: "Whether the latest complete blood pressure reading falls in the 12 months before the reporting date, including both boundary dates."
+      - name: is_latest_bp_within_indicator_target
+        description: "Whether the latest complete blood pressure reading is valid and both values are strictly below their thresholds, regardless of its date."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'ABOVE_TARGET', 'NOT_ASSESSABLE', 'NOT_RECORDED_IN_PERIOD']
+  - name: fct_person_diabetes_acr_ind111
+    description: >-
+      Urine albumin:creatinine ratio testing in diabetes (NICE IND111). One row per person in
+      the denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      with a urine albumin:creatinine ratio (ACR) test in the 15 months before the build date.
+      No numeric result is needed. Protein:creatinine ratio tests and albumin measurements
+      without a creatinine ratio do not count. No personalised care adjustments are applied.
+      Based on NICE NG17. Code lists: NDAALB_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind111
+        indicator:
+          id: "IND111"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes ACR testing"
+          description_short: "Urine albumin:creatinine ratio testing in diabetes (NICE IND111)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved with a urine albumin:creatinine ratio (ACR) test in the 15 months before
+            the build date. No numeric result is needed. Protein:creatinine ratio tests and
+            albumin measurements without a creatinine ratio do not count. No personalised care
+            adjustments are applied. Based on NICE NG17. Code lists: NDAALB_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND111"
+    columns: &record_columns
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_record_date
+        description: "Date of qualifying evidence retained within the indicator measurement or follow-up window; null when none is recorded."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+  - name: fct_person_diabetes_retinal_screening_ind137
+    description: >-
+      Retinal screening in diabetes (NICE IND137). One row per person in the denominator on
+      the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      with retinal screening completion or attendance in the 12 months before the build
+      date, regardless of the screening programme interval. No personalised care adjustments
+      are applied. Based on NICE NG17. Code lists: RETSCREN_COD, CVDRETSCRN_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind137
+        indicator:
+          id: "IND137"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes retinal screening"
+          description_short: "Retinal screening in diabetes (NICE IND137)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved with retinal screening completion or attendance in the 12 months before
+            the build date, regardless of the screening programme interval. No personalised
+            care adjustments are applied. Based on NICE NG17. Code lists: RETSCREN_COD,
+            CVDRETSCRN_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND137"
+    columns: *record_columns
+  - name: fct_person_diabetes_foot_examination_ind160
+    description: >-
+      Foot sensation testing in diabetes (NICE IND160). One row per person in the denominator
+      on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      with a performed monofilament foot sensation test in the 12 months before the build
+      date. General foot examinations, pulse checks, risk classifications and referrals alone
+      do not count. A performed test counts despite a decline or unsuitability on the same
+      day. No personalised care adjustments are applied. Based on NICE NG19. Code lists:
+      FOOTEXAM_COD, FEDEC_COD, FEPU_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind160
+        indicator:
+          id: "IND160"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes foot sensation testing"
+          description_short: "Foot sensation testing in diabetes (NICE IND160)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved with a performed monofilament foot sensation test in the 12 months before
+            the build date. General foot examinations, pulse checks, risk classifications and
+            referrals alone do not count. A performed test counts despite a decline or
+            unsuitability on the same day. No personalised care adjustments are applied. Based
+            on NICE NG19. Code lists: FOOTEXAM_COD, FEDEC_COD, FEPU_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND160"
+    columns: *record_columns
+  - name: fct_person_ndh_glycaemic_test_ind172
+    description: >-
+      Glycaemic testing in non-diabetic hyperglycaemia (NICE IND172). One row per person
+      in the denominator on the build date.
+
+
+      People registered on the build date aged 18 or over on the non-diabetic
+      hyperglycaemia register without unresolved diabetes. Gestational diabetes alone
+      does not qualify. Achieved with HbA1c or fasting plasma glucose testing in the 12
+      months before the build date. No numeric result is needed. No personalised care
+      adjustments are applied. Based on NICE PH38. Code lists: IFCCHBAM_COD,
+      DCCTHBA1C_COD, FASPLASGLUC_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind172
+        indicator:
+          id: "IND172"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Non-diabetic hyperglycaemia testing"
+          description_short: "Glycaemic testing in non-diabetic hyperglycaemia (NICE IND172)."
+          description_long: >-
+            People registered on the build date aged 18 or over on the
+            non-diabetic hyperglycaemia register without unresolved diabetes.
+            Gestational diabetes alone does not qualify. Achieved with HbA1c or
+            fasting plasma glucose testing in the 12 months before the build date.
+            No numeric result is needed. No personalised care adjustments are
+            applied. Based on NICE PH38. Code lists: IFCCHBAM_COD, DCCTHBA1C_COD,
+            FASPLASGLUC_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND172"
+    columns: *record_columns
+  - name: fct_person_gestational_diabetes_hba1c_ind173
+    description: >-
+      HbA1c testing after gestational diabetes (NICE IND173). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date on the gestational diabetes register whose latest
+      episode was more than 12 months before the build date. Diabetes diagnosed more than 12 months before excludes the person unless a later code resolves it.
+      Same-day resolution does not count. Achieved with HbA1c testing in the last 12 months.
+      No numeric result is needed. No sex filter is applied. No personalised care adjustments
+      are applied. Based on NICE NG3. Code lists: GESTDIAB_COD, DM_COD, DMTYPE1_COD,
+      DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind173
+        indicator:
+          id: "IND173"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Gestational diabetes history HbA1c"
+          description_short: "HbA1c testing after gestational diabetes (NICE IND173)."
+          description_long: >-
+            People registered on the build date on the gestational diabetes register
+            whose latest episode was more than 12 months before the build date. Diabetes diagnosed more than 12 months before excludes the person unless a later code resolves it. Same-day resolution does not count.
+            Achieved with HbA1c testing in the last 12 months. No numeric result is
+            needed. No sex filter is applied. No personalised care adjustments are
+            applied. Based on NICE NG3. Code lists: GESTDIAB_COD, DM_COD, DMTYPE1_COD,
+            DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND173"
+    columns: *record_columns
+  - name: fct_person_diabetes_hba1c_ind165
+    description: >-
+      Diabetes HbA1c at or below 58 mmol/mol (NICE IND165). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      when the latest HbA1c test in the last 12 months has a valid result at or below 58
+      mmol/mol. A missing or invalid latest result is unassessable; no older result is
+      substituted. Valid results take priority on the same day. Excludes fructosamine without
+      HbA1c testing in that period, or maximum tolerated diabetes treatment recorded in that
+      period. Frailty and blood test decline or exception codes do not exclude anyone. No
+      personalised care adjustments are applied. Based on NICE NG17. Code lists: DM_COD,
+      DMTYPE1_COD, DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD
+      (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind165
+        indicator:
+          id: "IND165"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes HbA1c 58"
+          description_short: "Diabetes HbA1c at or below 58 mmol/mol (NICE IND165)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved when the latest HbA1c test in the last 12 months has a valid result at or
+            below 58 mmol/mol. A missing or invalid latest result is unassessable; no older
+            result is substituted. Valid results take priority on the same day. Excludes
+            fructosamine without HbA1c testing in that period, or maximum tolerated diabetes
+            treatment recorded in that period. Frailty and blood test decline or exception
+            codes do not exclude anyone. No personalised care adjustments are applied. Based
+            on NICE NG17. Code lists: DM_COD, DMTYPE1_COD, DMTYPE2_COD, DMRES_COD,
+            IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND165"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not is_hba1c_recorded_in_period or is_latest_hba1c_valid or (indicator_status = 'NOT_ASSESSABLE' and not is_in_numerator)"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."
+      - name: latest_hba1c_observation_id
+        description: "Source observation identifier for the last HbA1c test in the measurement period; null when none is recorded."
+      - name: latest_record_date
+        description: "Date of the last HbA1c test in the measurement period, including tests with missing or invalid results; null when none is recorded."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available."
+      - name: is_latest_hba1c_valid
+        description: "Whether the selected HbA1c is valid: original IFCC 20 to 200 mmol/mol or DCCT 3 to 20%, inclusive. False when no test is recorded."
+      - name: indicator_threshold
+        description: "Inclusive upper HbA1c threshold in mmol/mol."
+      - name: threshold_unit
+        description: "Unit of the indicator threshold, mmol/mol for HbA1c."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_hba1c_recorded_in_period
+        description: "Whether an HbA1c test is recorded in the measurement period, including tests with missing or invalid results."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'ABOVE_TARGET', 'NOT_ASSESSABLE', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_diabetes_hba1c_ind135
+    description: >-
+      Diabetes HbA1c at or below 64 mmol/mol (NICE IND135). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      when the latest HbA1c test in the last 12 months has a valid result at or below 64
+      mmol/mol. A missing or invalid latest result is unassessable; no older result is
+      substituted. Valid results take priority on the same day. Excludes fructosamine without
+      HbA1c testing in that period, or maximum tolerated diabetes treatment recorded in that
+      period. Frailty and blood test decline or exception codes do not exclude anyone. No
+      personalised care adjustments are applied. Based on NICE NG17. Code lists: DM_COD,
+      DMTYPE1_COD, DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD
+      (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind135
+        indicator:
+          id: "IND135"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes HbA1c 64"
+          description_short: "Diabetes HbA1c at or below 64 mmol/mol (NICE IND135)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved when the latest HbA1c test in the last 12 months has a valid result at or
+            below 64 mmol/mol. A missing or invalid latest result is unassessable; no older
+            result is substituted. Valid results take priority on the same day. Excludes
+            fructosamine without HbA1c testing in that period, or maximum tolerated diabetes
+            treatment recorded in that period. Frailty and blood test decline or exception
+            codes do not exclude anyone. No personalised care adjustments are applied. Based
+            on NICE NG17. Code lists: DM_COD, DMTYPE1_COD, DMTYPE2_COD, DMRES_COD,
+            IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND135"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not is_hba1c_recorded_in_period or is_latest_hba1c_valid or (indicator_status = 'NOT_ASSESSABLE' and not is_in_numerator)"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."
+      - name: latest_hba1c_observation_id
+        description: "Source observation identifier for the last HbA1c test in the measurement period; null when none is recorded."
+      - name: latest_record_date
+        description: "Date of the last HbA1c test in the measurement period, including tests with missing or invalid results; null when none is recorded."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available."
+      - name: is_latest_hba1c_valid
+        description: "Whether the selected HbA1c is valid: original IFCC 20 to 200 mmol/mol or DCCT 3 to 20%, inclusive. False when no test is recorded."
+      - name: indicator_threshold
+        description: "Inclusive upper HbA1c threshold in mmol/mol."
+      - name: threshold_unit
+        description: "Unit of the indicator threshold, mmol/mol for HbA1c."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_hba1c_recorded_in_period
+        description: "Whether an HbA1c test is recorded in the measurement period, including tests with missing or invalid results."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'ABOVE_TARGET', 'NOT_ASSESSABLE', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_diabetes_hba1c_ind136
+    description: >-
+      Diabetes HbA1c at or below 75 mmol/mol (NICE IND136). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      when the latest HbA1c test in the last 12 months has a valid result at or below 75
+      mmol/mol. A missing or invalid latest result is unassessable; no older result is
+      substituted. Valid results take priority on the same day. Excludes fructosamine without
+      HbA1c testing in that period, or maximum tolerated diabetes treatment recorded in that
+      period. Frailty and blood test decline or exception codes do not exclude anyone. No
+      personalised care adjustments are applied. Based on NICE NG17. Code lists: DM_COD,
+      DMTYPE1_COD, DMTYPE2_COD, DMRES_COD, IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD
+      (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind136
+        indicator:
+          id: "IND136"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes HbA1c 75"
+          description_short: "Diabetes HbA1c at or below 75 mmol/mol (NICE IND136)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved when the latest HbA1c test in the last 12 months has a valid result at or
+            below 75 mmol/mol. A missing or invalid latest result is unassessable; no older
+            result is substituted. Valid results take priority on the same day. Excludes
+            fructosamine without HbA1c testing in that period, or maximum tolerated diabetes
+            treatment recorded in that period. Frailty and blood test decline or exception
+            codes do not exclude anyone. No personalised care adjustments are applied. Based
+            on NICE NG17. Code lists: DM_COD, DMTYPE1_COD, DMTYPE2_COD, DMRES_COD,
+            IFCCHBAM_COD, DCCTHBA1C_COD, SERFRUC_COD, DMMAX_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND136"
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "not is_hba1c_recorded_in_period or is_latest_hba1c_valid or (indicator_status = 'NOT_ASSESSABLE' and not is_in_numerator)"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."
+      - name: latest_hba1c_observation_id
+        description: "Source observation identifier for the last HbA1c test in the measurement period; null when none is recorded."
+      - name: latest_record_date
+        description: "Date of the last HbA1c test in the measurement period, including tests with missing or invalid results; null when none is recorded."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available."
+      - name: is_latest_hba1c_valid
+        description: "Whether the selected HbA1c is valid: original IFCC 20 to 200 mmol/mol or DCCT 3 to 20%, inclusive. False when no test is recorded."
+      - name: indicator_threshold
+        description: "Inclusive upper HbA1c threshold in mmol/mol."
+      - name: threshold_unit
+        description: "Unit of the indicator threshold, mmol/mol for HbA1c."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_hba1c_recorded_in_period
+        description: "Whether an HbA1c test is recorded in the measurement period, including tests with missing or invalid results."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'ABOVE_TARGET', 'NOT_ASSESSABLE', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_diabetes_ras_therapy_ind134
+    description: >-
+      ACE inhibitor or ARB treatment in diabetes (NICE IND134). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register with
+      recorded proteinuria or microalbuminuria. Achieved with an ACE inhibitor or angiotensin
+      receptor blocker (ARB) prescription in the 6 months before the build date. Excludes
+      contraindications to both classes, each requiring a persisting record or a temporary
+      contraindication in the last 12 months. No personalised care adjustments are applied.
+      Based on NICE NG17. Code lists: PRT_COD, MAL_COD (PCD); 0205051, 0205052 (BNF);
+      XACE_COD, TXACE_COD, XAII_COD, TXAII_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind134
+        indicator:
+          id: "IND134"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes ACE inhibitor or ARB"
+          description_short: "ACE inhibitor or ARB treatment in diabetes (NICE IND134)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register with
+            recorded proteinuria or microalbuminuria. Achieved with an ACE inhibitor or
+            angiotensin receptor blocker (ARB) prescription in the 6 months before the build
+            date. Excludes contraindications to both classes, each requiring a persisting
+            record or a temporary contraindication in the last 12 months. No personalised care
+            adjustments are applied. Based on NICE NG17. Code lists: PRT_COD, MAL_COD (PCD);
+            0205051, 0205052 (BNF); XACE_COD, TXACE_COD, XAII_COD, TXAII_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND134"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_therapy_order_date
+        description: "Date of the latest relevant medication prescription by the reporting date; it may be outside the treatment window. Null when never prescribed."
+      - name: latest_therapy_class
+        description: "ACE_INHIBITOR or ARB for the latest prescription; null when never prescribed."
+      - name: latest_record_date
+        description: "Date of qualifying evidence retained within the indicator measurement or follow-up window; null when none is recorded."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_TREATED_IN_PERIOD', 'NEVER_TREATED']
+
+
+  - name: fct_person_diabetes_foot_risk_ind81
+    description: >-
+      Foot examination and risk classification in diabetes (NICE IND81). One row per person in
+      the denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register without a
+      recorded foot amputation. Achieved with a foot examination and risk classification in
+      the 15 months before the build date. Both feet must be checked unless the other foot is
+      absent. No personalised care adjustments are applied. Based on NICE NG19. Code lists:
+      FOOTEXAM_COD, FRC_COD, CONABL_COD, CONABR_COD, AMPL_COD, AMPR_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind81
+        indicator:
+          id: "IND81"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes foot examination and risk"
+          description_short: "Foot examination and risk classification in diabetes (NICE IND81)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register
+            without a recorded foot amputation. Achieved with a foot examination and risk
+            classification in the 15 months before the build date. Both feet must be checked
+            unless the other foot is absent. No personalised care adjustments are applied.
+            Based on NICE NG19. Code lists: FOOTEXAM_COD, FRC_COD, CONABL_COD, CONABR_COD,
+            AMPL_COD, AMPR_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND81"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: latest_foot_risk_category
+        description: "Risk category of the latest qualifying foot examination; null when none is recorded."
+      - name: latest_record_date
+        description: "Date of qualifying evidence retained within the indicator measurement or follow-up window; null when none is recorded."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_diabetes_structured_education_ind88
+    description: >-
+      Structured education referral after diabetes diagnosis (NICE IND88). One row per person
+      in the denominator on the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register first
+      diagnosed in the 12-month period ending 9 months before the build date. Everyone has
+      completed 9 months of follow-up. This rolling cohort replaces NICE's April-to-March
+      diagnosis year. Achieved with a structured education referral from diagnosis to 9 months
+      afterwards. Attendance or an offer alone does not count. No personalised care
+      adjustments are applied. Based on NICE NG17. Code lists: DM_COD, DSEP_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind88
+        indicator:
+          id: "IND88"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes structured education referral"
+          description_short: "Structured education referral after diabetes diagnosis (NICE IND88)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register first
+            diagnosed in the 12-month period ending 9 months before the build date. Everyone
+            has completed 9 months of follow-up. This rolling cohort replaces NICE's
+            April-to-March diagnosis year. Achieved with a structured education referral from
+            diagnosis to 9 months afterwards. Attendance or an offer alone does not count. No
+            personalised care adjustments are applied. Based on NICE NG17. Code lists: DM_COD,
+            DSEP_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND88"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Exclusive start of the diagnosis cohort window; tests or referrals use the separate follow-up window described for the indicator."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: diagnosis_date
+        description: "First recorded diagnosis date used to define the indicator population and follow-up window."
+      - name: latest_record_date
+        description: "Date of the first qualifying referral after diagnosis within the indicator follow-up window; null when none is recorded."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_ndh_prevention_programme_ind171
+    description: >-
+      Diabetes prevention programme referral (NICE IND171). One row per person in the
+      denominator on the build date.
+
+
+      People registered on the build date aged 18 or over on the non-diabetic hyperglycaemia
+      register, first diagnosed in the last 12 months, without unresolved diabetes. Achieved
+      with an NHS Diabetes Prevention Programme referral made or declined between diagnosis
+      and the build date. Invitations and referrals to local prevention programmes do not
+      count. No personalised care adjustments are applied. Based on NICE PH38. Code lists:
+      NDH_COD, DPPOFF_COD (PCD); 1025321000000109, 1025301000000100 (SNOMED CT).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind171
+        indicator:
+          id: "IND171"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes prevention referral"
+          description_short: "Diabetes prevention programme referral (NICE IND171)."
+          description_long: >-
+            People registered on the build date aged 18 or over on the non-diabetic
+            hyperglycaemia register, first diagnosed in the last 12 months, without unresolved
+            diabetes. Achieved with an NHS Diabetes Prevention Programme referral made or
+            declined between diagnosis and the build date. Invitations and referrals to local
+            prevention programmes do not count. No personalised care adjustments are applied.
+            Based on NICE PH38. Code lists: NDH_COD, DPPOFF_COD (PCD); 1025321000000109,
+            1025301000000100 (SNOMED CT).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND171"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: diagnosis_date
+        description: "First recorded diagnosis date used to define the indicator population and follow-up window."
+      - name: latest_record_date
+        description: "Date of the first qualifying referral after diagnosis within the indicator follow-up window; null when none is recorded."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_diabetes_care_processes_ind120
+    description: >-
+      Eight care processes in diabetes (NICE IND120). One row per person in the denominator on
+      the build date.
+
+
+      People registered on the build date aged 17 or over on the diabetes register. Achieved
+      with all eight processes in the 12 months before the build date: HbA1c, blood pressure,
+      total cholesterol, eGFR, urine ACR, foot examination, BMI and smoking status. HbA1c,
+      eGFR and ACR tests need no numeric result; total cholesterol, BMI and a complete blood
+      pressure pair need valid results. Recorded or adult calculated BMI counts, even with a
+      later invalid BMI. A performed foot examination counts despite a later decline; one foot
+      suffices if the other is absent or amputated. No personalised care adjustments are
+      applied. Based on NICE NG28. Code lists: IFCCHBAM_COD, DCCTHBA1C_COD, BP_COD, SYSBP_COD,
+      DIASBP_COD, HOMEAMBBP_COD, HOMEBP_COD, ABPM_COD, CHOL2_COD, EGFR_COD, NDAALB_COD,
+      FOOTEXAM_COD, AMPL_COD, AMPR_COD, CONABL_COD, CONABR_COD, BMIVAL_COD, HEIGHT, WEIGHT,
+      SMOK_COD, EXSMOK_COD, LSMOK_COD, NSMOK_COD (PCD).
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+        clinical_source: https://www.nice.org.uk/indicators/ind120
+        indicator:
+          id: "IND120"
+          type: "MEASURE"
+          category: "DIABETES_QUALITY"
+          clinical_domain: "Cardiometabolic"
+          name_short: "Diabetes eight care processes"
+          description_short: "Eight care processes in diabetes (NICE IND120)."
+          description_long: >-
+            People registered on the build date aged 17 or over on the diabetes register.
+            Achieved with all eight processes in the 12 months before the build date: HbA1c,
+            blood pressure, total cholesterol, eGFR, urine ACR, foot examination, BMI and
+            smoking status. HbA1c, eGFR and ACR tests need no numeric result; total
+            cholesterol, BMI and a complete blood pressure pair need valid results. Recorded
+            or adult calculated BMI counts, even with a later invalid BMI. A performed foot
+            examination counts despite a later decline; one foot suffices if the other is
+            absent or amputated. No personalised care adjustments are applied. Based on NICE
+            NG28. Code lists: IFCCHBAM_COD, DCCTHBA1C_COD, BP_COD, SYSBP_COD, DIASBP_COD,
+            HOMEAMBBP_COD, HOMEBP_COD, ABPM_COD, CHOL2_COD, EGFR_COD, NDAALB_COD,
+            FOOTEXAM_COD, AMPL_COD, AMPR_COD, CONABL_COD, CONABR_COD, BMIVAL_COD, HEIGHT,
+            WEIGHT, SMOK_COD, EXSMOK_COD, LSMOK_COD, NSMOK_COD (PCD).
+          is_qof: false
+          source_column: "is_in_numerator"
+          usage_contexts:
+            - "NICE_GUIDANCE"
+          sort_order: "NICE_IND120"
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+          - unique
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: reporting_date
+        description: "Build date used to assess the population, age and evidence."
+      - name: measurement_period_start
+        description: "Inclusive start of the indicator measurement period before the reporting date."
+      - name: age
+        description: "Completed years on the build date, based on the approximate birth date; null when age is unknown."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: current_practice_name
+        description: "Name of the current registration practice."
+      - name: care_processes_completed_count
+        description: "Number of the eight diabetes care processes recorded in the last 12 months, from 0 to 8."
+      - name: latest_record_date
+        description: "Latest date among the recorded care processes when all eight are completed; null when the indicator is not achieved."
+      - name: is_in_denominator
+        description: "Always true. Every row belongs to the denominator before personalised care adjustments."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'NOT_RECORDED_IN_PERIOD']
+
+
+  - name: fct_person_diabetes_nice_indicators
+    description: >-
+      Diabetes, non-diabetic hyperglycaemia and gestational diabetes NICE indicator
+      results (IND81, IND88, IND89, IND111, IND120, IND134, IND135, IND136, IND137,
+      IND160, IND165, IND171, IND172, IND173, IND179, IND180, IND249). One row per
+      person, indicator and build date.
+
+
+      Each indicator uses its own denominator, evidence window and exclusions, described
+      in the member measures. Clinical fields are null where they do not apply to an
+      indicator. No personalised care adjustments are applied.
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - person_id
+              - indicator_id
+    columns:
+      - name: indicator_name
+        description: "Published NICE indicator title."
+      - name: indicator_description
+        description: "NICE's published statement of the indicator."
+      - name: denominator_description
+        description: "Short description of the people in the denominator."
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ACHIEVED', 'ABOVE_TARGET', 'NOT_ASSESSABLE', 'NOT_RECORDED_IN_PERIOD', 'NOT_TREATED_IN_PERIOD', 'NEVER_TREATED']
+      - name: latest_record_date
+        description: "Evidence date retained by the indicator; see each measure for its test, referral or treatment rule. Null when no qualifying evidence is retained."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available. Null where the field does not apply to an indicator."
+      - name: hba1c_threshold
+        description: "Inclusive upper HbA1c threshold in mmol/mol; null for indicators without an HbA1c target. Null where the field does not apply to an indicator."
+      - name: latest_systolic_value
+        description: "Systolic blood pressure from the selected complete reading, in mmHg; null when no complete reading is available. Null where the field does not apply to an indicator."
+      - name: latest_diastolic_value
+        description: "Diastolic blood pressure from the selected complete reading, in mmHg; null when no complete reading is available. Null where the field does not apply to an indicator."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded. Null where the field does not apply to an indicator."
+  - name: fct_person_diabetes_nice_indicators_snapshot_input
+    description: >-
+      Diabetes, non-diabetic hyperglycaemia and gestational diabetes NICE indicator
+      evidence for change history (IND81, IND88, IND89, IND111, IND120, IND134, IND135,
+      IND136, IND137, IND160, IND165, IND171, IND172, IND173, IND179, IND180, IND249).
+      One row per person and indicator in the build-date denominator.
+
+
+      Retains practice, recorded evidence and achievement. Build-date fields are omitted
+      so a daily date change alone does not create a new history version. No
+      personalised care adjustments are applied.
+      Labels join from def_indicator or the measure tables by indicator_id.
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - person_id
+              - indicator_id
+    columns:
+      - name: person_id
+        description: "Person identifier for someone in the indicator denominator."
+        data_tests:
+          - not_null
+      - name: indicator_id
+        description: "Published NICE indicator identifier."
+        data_tests:
+          - not_null
+      - name: current_practice_code
+        description: "ODS code of the current registration practice."
+      - name: is_in_numerator
+        description: "Whether the person meets the indicator achievement rule on the reporting date."
+      - name: indicator_status
+        description: "ACHIEVED when the numerator rule is met; otherwise the reason it is not met."
+      - name: latest_record_date
+        description: "Evidence date retained by the indicator; see each measure for its test, referral or treatment rule. Null when no qualifying evidence is retained."
+      - name: latest_hba1c_value
+        description: "Last HbA1c result in the measurement period, in IFCC mmol/mol after conversion where needed. Invalid numeric results may remain present and do not achieve the indicator. Null when no test or convertible result is available."
+      - name: latest_systolic_value
+        description: "Systolic blood pressure from the selected complete reading, in mmHg; null when no complete reading is available."
+      - name: latest_diastolic_value
+        description: "Diastolic blood pressure from the selected complete reading, in mmHg; null when no complete reading is available."
+      - name: latest_frailty_severity
+        description: "Latest coded frailty severity by the reporting date; null when none is recorded."

@@ -1,3 +1,6 @@
+-- Pair: macros/qof_registers/calculate_dementia_register.sql.
+-- This live fact uses evidence dated on or before today; its PIT pair is strict as-of.
+
 {{
     config(
         materialized='table',
@@ -66,6 +69,7 @@ WITH dementia_diagnoses AS (
         ARRAY_CONSTRUCT() AS all_resolved_concept_codes  -- No resolved codes for dementia
 
     FROM {{ ref('int_dementia_diagnoses_all') }}
+    WHERE CAST(clinical_effective_date AS DATE) <= CURRENT_DATE()
     GROUP BY person_id
 )
 
@@ -80,8 +84,8 @@ SELECT
     dd.all_dementia_concept_displays
 
 FROM dementia_diagnoses AS dd
-INNER JOIN {{ ref('dim_person') }} AS p
+LEFT JOIN {{ ref('dim_person') }} AS p
     ON dd.person_id = p.person_id
-INNER JOIN {{ ref('dim_person_age') }} AS age
+LEFT JOIN {{ ref('dim_person_age') }} AS age
     ON dd.person_id = age.person_id
 WHERE dd.has_active_dementia_diagnosis = TRUE  -- Only include persons with active dementia diagnosis

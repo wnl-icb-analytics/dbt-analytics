@@ -1,15 +1,21 @@
 models:
   - name: int_subs_misuse_intervention
-    description: 'SUBSTANCE MISUSE INTERVENTIONS. Built for SMI Longer Lives campaign using PCD REFSET ILLSUBINT_COD'
-
+    description: >-
+      Substance misuse interventions and declined interventions in OLIDS GP records,
+      using ILLSUBINT_COD. One row per person, concept and clinical date up to the
+      build date. Includes inactive and deceased people, without age or SMI-register
+      restrictions.
     config:
       meta:
         owner:
           name: KateHomer55
-    tests:
+    data_tests:
       - dbt_expectations.expect_table_row_count_to_be_between:
           arguments:
             min_value: 1
+      - cluster_ids_exist:
+          arguments:
+            cluster_ids: ILLSUBINT_COD
     columns:
       - name: person_id
         tests:

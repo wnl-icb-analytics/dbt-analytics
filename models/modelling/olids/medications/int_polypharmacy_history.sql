@@ -16,7 +16,10 @@ efficient storage and accurate historical tracking.
 Example output for a patient:
 - 2020-01-15 to 2021-08-10: 4 medications (not polypharmacy)
 - 2021-08-11 to 2023-03-05: 5 medications (polypharmacy starts)
-- 2023-03-06 to NULL: 6 medications (current)
+- 2023-03-06 to 2026-11-02: 6 medications (current; valid_to is always
+  set, and periods can start in the future as current issues run out)
+
+Future-dated issues are excluded. Supply expiry can still create future periods.
 
 Grain: One row per person per distinct medication count period
 */
@@ -31,7 +34,7 @@ WITH repeat_prescription_codes AS (
 medication_periods AS (
     -- Get all repeat medications in polypharmacy scope for last 5 years
     SELECT
-        pp.person_id,
+        mo.person_id,
         mo.mapped_concept_code,
         mo.clinical_effective_date AS start_date,
         DATEADD(day, COALESCE(mo.duration_days, 28), mo.clinical_effective_date) AS end_date
@@ -40,11 +43,10 @@ medication_periods AS (
         ON mo.medication_statement_id = ms.id
     INNER JOIN repeat_prescription_codes rpc
         ON ms.authorisation_type_code = rpc.code
-    INNER JOIN {{ ref('int_patient_person_unique') }} pp
-        ON mo.patient_id = pp.patient_id
     INNER JOIN {{ ref('int_polypharmacy_medications_list') }} bnf
         ON mo.mapped_concept_code = bnf.snomed_code
     WHERE mo.clinical_effective_date >= DATEADD(year, -5, CURRENT_DATE())
+        AND mo.clinical_effective_date <= CURRENT_DATE()
         AND mo.clinical_effective_date IS NOT NULL
         AND mo.mapped_concept_code IS NOT NULL
 ),
@@ -121,8 +123,32 @@ scd_smoothed AS (
         OR prev_medication_count IS NULL
 ),
 
+scd_stable AS (
+    -- Stable change points (3+ days or final period)
+    SELECT
+        person_id,
+        event_date,
+        medication_count
+    FROM scd_smoothed
+    WHERE DATEDIFF(day, event_date, COALESCE(next_event_date, CURRENT_DATE())) >= 3
+        OR next_event_date IS NULL  -- Keep the final period
+),
+
+scd_merged AS (
+    -- Dropping a short dip leaves the points either side with the same count;
+    -- keep the first of each run so every row is a distinct count period.
+    SELECT
+        person_id,
+        event_date,
+        medication_count
+    FROM scd_stable
+    QUALIFY medication_count IS DISTINCT FROM LAG(medication_count) OVER (
+        PARTITION BY person_id
+        ORDER BY event_date
+    )
+),
+
 scd_compressed AS (
-    -- Compress to stable periods (3+ days or final period)
     SELECT
         person_id,
         event_date AS valid_from,
@@ -133,9 +159,7 @@ scd_compressed AS (
         medication_count,
         medication_count >= 5 AS is_polypharmacy_5plus,
         medication_count >= 10 AS is_polypharmacy_10plus
-    FROM scd_smoothed
-    WHERE DATEDIFF(day, event_date, COALESCE(next_event_date, CURRENT_DATE())) >= 3
-        OR next_event_date IS NULL  -- Keep the final period
+    FROM scd_merged
 )
 
 SELECT
