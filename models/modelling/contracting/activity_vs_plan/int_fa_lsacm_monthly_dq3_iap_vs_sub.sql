@@ -13,8 +13,8 @@ FROM {{ ref('int_fa_lsacm_monthly_sub_ytd_latest') }}
 ,sub_plan as (
     SELECT
         'SUB' AS sub_record,
+        fa.provider_code,
         fa.provider_shorthand,
-        fa.meta_file_id,
         l.financial_month as Latest_month,
         fa.comm_group,
         fa.commissioned_service_category_code,
