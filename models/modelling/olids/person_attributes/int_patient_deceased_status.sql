@@ -112,6 +112,7 @@ group by all
 -- Genuine infant deaths keep their dates, as no source contradicts them.
 -- A death dated before the birth month is impossible and never used, matching
 -- dim_person_birth_death, so it cannot close registrations for a living person.
+-- Both rules need a known birth year and month; otherwise dates are kept.
 ,USABLE_DATES as (
 select
 pop.*,
