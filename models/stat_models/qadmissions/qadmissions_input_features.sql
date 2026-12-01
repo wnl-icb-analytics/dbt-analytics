@@ -353,7 +353,13 @@ SELECT
 
     -- Ethnicity risk group 1..9. Persons with no ethnicity record
     -- default to 1 (NotRecorded -> 1 per QResearch).
-    COALESCE(eth.ethrisk, 1)                                               AS ethrisk
+    COALESCE(eth.ethrisk, 1)                                               AS ethrisk,
+
+    -- dbt-analytics commit that built this table, from GITHUB_SHA, which
+    -- GitHub Actions sets. NULL for builds outside GitHub Actions, such as
+    -- local development builds. See the column description for when a
+    -- scheduled build records an older commit.
+    NULLIF('{{ env_var("GITHUB_SHA", "") }}', '')::VARCHAR                 AS build_commit_sha
 
 FROM base_spine                       base
 CROSS JOIN lab_thresholds             t
