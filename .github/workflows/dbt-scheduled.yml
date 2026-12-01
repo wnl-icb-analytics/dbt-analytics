@@ -89,6 +89,10 @@ on:
           - dev-monthly-full-refresh
           - snapshots
           - sdl-intraday
+      force:
+        description: Run daily or weekly on the 1st, e.g. to recover a failed monthly run
+        type: boolean
+        default: false
 
 # Dev refreshes also share the merge-validation lock before joining the prod queue.
 # Other schedules retain independent workflow runs and use only the job queue below.
@@ -123,6 +127,7 @@ jobs:
         id: plan
         env:
           DISPATCH_RUN_TYPE: ${{ inputs.run_type }}
+          FORCE: ${{ inputs.force }}
         run: |
           case "$DISPATCH_RUN_TYPE" in
             daily|weekly|monthly-full-refresh|dev-monthly-full-refresh|snapshots|sdl-intraday)
@@ -131,7 +136,8 @@ jobs:
           esac
 
           # Daily and weekly skip the 1st of the month - the monthly full refresh covers them.
-          if { [ "$run_type" = "daily" ] || [ "$run_type" = "weekly" ]; } && [ "$(date -u +%d)" = "01" ]; then
+          # force=true runs them anyway, e.g. to rebuild nodes a failed monthly run skipped.
+          if [ "$FORCE" != "true" ] && { [ "$run_type" = "daily" ] || [ "$run_type" = "weekly" ]; } && [ "$(date -u +%d)" = "01" ]; then
             echo "1st of month - monthly full refresh covers this; skipping $run_type"
             run_type=skip
           fi
