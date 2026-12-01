@@ -168,17 +168,24 @@ def dependency_paths(manifest: dict, unique_id: str) -> dict[str, int]:
 
 
 def previous_success_sha() -> str | None:
-    """Find the previous green run for this exact scheduled run type."""
+    """Find the previous green run for this exact scheduled run type.
+
+    Daily and weekly runs on the 1st usually skip without building, so they are
+    not used as a baseline; a forced run that day only widens the window.
+    """
     if IS_DEPLOY:
         return None
     out = gh("run", "list", "--repo", REPO, "--workflow", "dbt-scheduled.yml",
              "--status", "success", "--limit", "100",
-             "--json", "databaseId,displayTitle,headSha")
+             "--json", "databaseId,displayTitle,headSha,createdAt")
     expected_title = f"dbt {CONTEXT}"
     current_run_id = int(os.environ.get("GITHUB_RUN_ID", "0"))
     for run in json.loads(out):
-        if run.get("displayTitle") == expected_title and run.get("databaseId") != current_run_id:
-            return run.get("headSha")
+        if run.get("displayTitle") != expected_title or run.get("databaseId") == current_run_id:
+            continue
+        if CONTEXT in ("daily", "weekly") and run.get("createdAt", "")[8:10] == "01":
+            continue
+        return run.get("headSha")
     return None
 
 
