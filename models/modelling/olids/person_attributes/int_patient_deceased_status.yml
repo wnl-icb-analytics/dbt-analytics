@@ -3,9 +3,15 @@ models:
     description: >
       Deceased status and approximate death date for each OLIDS patient_id, including
       patients with no death record, from OLIDS, PDS and registry deaths.
+      A registry death is used only when its birth month matches the OLIDS patient's
+      birth month, to exclude deaths linked to the wrong person. A genuine registry
+      death is also excluded when the OLIDS birth month is wrong or missing.
       final_date_of_death takes the registry date, then the PDS date, then the midpoint of
       the OLIDS death month. A registry or PDS date in or before the birth month is skipped
-      when another source dates the death later, as it is a mis-keyed birth date.
+      when another source dates the death later, as it is a mis-keyed birth date. A date
+      from any source before the birth month is never used; a patient whose only death
+      dates precede birth is not deceased, matching dim_person_birth_death. Both birth
+      rules apply only when the OLIDS birth year and month are known.
       An OLIDS death with a year but no month gets no date and does
       not set is_deceased. OLIDS death month and year are shared across patient records
       with the same sk_patient_id. PDS deaths come from the latest version of the
@@ -14,6 +20,7 @@ models:
 
     config:
       meta:
+        primary_key: [patient_id]
         owner:
           name: EddieDavison92
 
@@ -27,13 +34,15 @@ models:
         description: Person identifier
       - name: is_deceased
         description: >
-          TRUE when a PDS date of death, a registry date of death or an OLIDS
-          month-level approximate death date exists.
+          TRUE when a usable PDS date of death, registry date of death or OLIDS
+          month-level approximate death date exists. Dates before the birth month
+          are not usable when the birth year and month are known.
       - name: death_source_flag
         description: > 
           Sources holding a death record for the patient: 'OLIDS', 'PDS Informal',
           'PDS Formal', 'Registry', 'PDS OLIDS', 'PDS Registry', 'Registry OLIDS' or
-          'PDS Registry OLIDS'. NULL when not deceased, or when PDS is the only source
+          'PDS Registry OLIDS'. Lists sources holding a date even if final_date_of_death
+          skips it. NULL when not deceased, or when PDS is the only source
           and its death status is not 1 or 2.
       - name: death_month
         description: Month of death (NULL if alive or unknown) from all sources combined.
@@ -49,12 +58,19 @@ models:
       - name: pds_death_status
         description: Death status from PDS (NULL if alive) 1 Informal, 2 Formal
       - name: pds_date_of_death
-        description: Date of death on the latest PDS person record version (NULL if alive or the death was reversed)
+        description: >
+          Date of death on the latest PDS person record version (NULL if alive or the
+          death was reversed). Shown as supplied; final_date_of_death and is_deceased
+          may not use it under the birth-month rules.
       - name: reg_date_of_death
-        description: Date of death from registry feed (NULL if alive)
+        description: >
+          Date of death from the registry feed. NULL when there is no registry death
+          record, including deaths known only from PDS or OLIDS, or when the registry
+          birth month does not match the OLIDS birth month or either is missing.
       - name: final_date_of_death
         description: > 
           Registry date of death where present, otherwise the PDS date, otherwise
           the OLIDS approximate date. Skips a registry or PDS date in or before the
-          birth month when another source dates the death later.
+          birth month when another source dates the death later, and any date before
+          the birth month. Both rules need a known birth year and month.
      
