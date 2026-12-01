@@ -110,19 +110,26 @@ group by all
 -- A registry or PDS death dated in or before the birth month is a mis-keyed birth date
 -- when another source dates the death later; it is not used for final_date_of_death.
 -- Genuine infant deaths keep their dates, as no source contradicts them.
+-- A death dated before the birth month is impossible and never used, matching
+-- dim_person_birth_death, so it cannot close registrations for a living person.
 ,USABLE_DATES as (
 select
 pop.*,
-CASE WHEN pop.reg_date_of_death <= bm.birth_month_end
-    AND GREATEST_IGNORE_NULLS(pop.pds_date_of_death, pop.olids_death_date_approx) > bm.birth_month_end
+CASE WHEN pop.reg_date_of_death < bm.birth_month_start
+    OR (pop.reg_date_of_death <= bm.birth_month_end
+        AND GREATEST_IGNORE_NULLS(pop.pds_date_of_death, pop.olids_death_date_approx) > bm.birth_month_end)
     THEN NULL ELSE pop.reg_date_of_death END AS usable_reg_date_of_death,
-CASE WHEN pop.pds_date_of_death <= bm.birth_month_end
-    AND GREATEST_IGNORE_NULLS(pop.reg_date_of_death, pop.olids_death_date_approx) > bm.birth_month_end
-    THEN NULL ELSE pop.pds_date_of_death END AS usable_pds_date_of_death
+CASE WHEN pop.pds_date_of_death < bm.birth_month_start
+    OR (pop.pds_date_of_death <= bm.birth_month_end
+        AND GREATEST_IGNORE_NULLS(pop.reg_date_of_death, pop.olids_death_date_approx) > bm.birth_month_end)
+    THEN NULL ELSE pop.pds_date_of_death END AS usable_pds_date_of_death,
+CASE WHEN pop.olids_death_date_approx < bm.birth_month_start
+    THEN NULL ELSE pop.olids_death_date_approx END AS usable_olids_death_date_approx
 FROM POPULATION pop
 LEFT JOIN (
     select
     id as patient_id,
+    TO_DATE(birth_year || '-' || birth_month || '-01') as birth_month_start,
     LAST_DAY(TO_DATE(birth_year || '-' || birth_month || '-01')) as birth_month_end
     FROM {{ ref('stg_olids_patient') }}
     where birth_year is not null and birth_month is not null
@@ -132,8 +139,8 @@ LEFT JOIN (
 select
 patient_id,
 sk_patient_id,
-CASE 
-WHEN (pds_date_of_death IS NOT NULL OR reg_date_of_death IS NOT NULL OR olids_death_date_approx IS NOT NULL) THEN TRUE ELSE FALSE END AS is_deceased,
+CASE
+WHEN (usable_pds_date_of_death IS NOT NULL OR usable_reg_date_of_death IS NOT NULL OR usable_olids_death_date_approx IS NOT NULL) THEN TRUE ELSE FALSE END AS is_deceased,
 olids_death_date_approx,
 pds_death_status,
 pds_date_of_death,
@@ -144,10 +151,11 @@ WHEN usable_pds_date_of_death IS NOT NULL AND usable_reg_date_of_death IS NOT NU
 and NOT EQUAL_NULL(usable_pds_date_of_death, usable_reg_date_of_death) THEN usable_reg_date_of_death
 WHEN usable_pds_date_of_death IS NOT NULL AND usable_reg_date_of_death IS NULL
 THEN usable_pds_date_of_death
-WHEN olids_death_date_approx is not null and usable_reg_date_of_death is null and usable_pds_date_of_death is null
-THEN olids_death_date_approx ELSE usable_reg_date_of_death END AS final_date_of_death,
+WHEN usable_olids_death_date_approx is not null and usable_reg_date_of_death is null and usable_pds_date_of_death is null
+THEN usable_olids_death_date_approx ELSE usable_reg_date_of_death END AS final_date_of_death,
 --Derive death source
-CASE 
+CASE
+WHEN usable_pds_date_of_death IS NULL AND usable_reg_date_of_death IS NULL AND usable_olids_death_date_approx IS NULL THEN NULL
 WHEN olids_death_date_approx is not null and reg_date_of_death is null and pds_date_of_death is null THEN 'OLIDS'
 WHEN pds_date_of_death IS NOT NULL and pds_death_status = 1 AND reg_date_of_death IS NULL 
 AND olids_death_date_approx is null THEN 'PDS Informal'

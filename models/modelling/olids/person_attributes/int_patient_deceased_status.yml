@@ -8,7 +8,9 @@ models:
       death is also excluded when the OLIDS birth month is wrong or missing.
       final_date_of_death takes the registry date, then the PDS date, then the midpoint of
       the OLIDS death month. A registry or PDS date in or before the birth month is skipped
-      when another source dates the death later, as it is a mis-keyed birth date.
+      when another source dates the death later, as it is a mis-keyed birth date. A date
+      from any source before the birth month is never used; a patient whose only death
+      dates precede birth is not deceased, matching dim_person_birth_death.
       An OLIDS death with a year but no month gets no date and does
       not set is_deceased. OLIDS death month and year are shared across patient records
       with the same sk_patient_id. PDS deaths come from the latest version of the
@@ -31,13 +33,15 @@ models:
         description: Person identifier
       - name: is_deceased
         description: >
-          TRUE when a PDS date of death, a registry date of death or an OLIDS
-          month-level approximate death date exists.
+          TRUE when a usable PDS date of death, registry date of death or OLIDS
+          month-level approximate death date exists. Dates before the birth month
+          are not usable.
       - name: death_source_flag
         description: > 
           Sources holding a death record for the patient: 'OLIDS', 'PDS Informal',
           'PDS Formal', 'Registry', 'PDS OLIDS', 'PDS Registry', 'Registry OLIDS' or
-          'PDS Registry OLIDS'. NULL when not deceased, or when PDS is the only source
+          'PDS Registry OLIDS'. Lists sources holding a date even if final_date_of_death
+          skips it. NULL when not deceased, or when PDS is the only source
           and its death status is not 1 or 2.
       - name: death_month
         description: Month of death (NULL if alive or unknown) from all sources combined.
@@ -63,5 +67,6 @@ models:
         description: > 
           Registry date of death where present, otherwise the PDS date, otherwise
           the OLIDS approximate date. Skips a registry or PDS date in or before the
-          birth month when another source dates the death later.
+          birth month when another source dates the death later, and any date before
+          the birth month.
      
