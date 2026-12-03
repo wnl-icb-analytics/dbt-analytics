@@ -1,0 +1,138 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_submission_cycle_awareness
+
+    description: >
+      Adds reporting-cycle currency awareness to versioned
+      LSACM submission comparisons.
+
+      Distinguishes the latest available submission within
+      a recipient stream from the provider's latest genuinely
+      submitted reporting cycle.
+
+      Preserves historical recipient streams without treating
+      their absence from the current cycle as an automatic
+      data-quality failure.
+
+      Current-cycle indicators are evaluated against the
+      current contracting submission registry and therefore
+      change when the registry advances.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+    columns:
+
+      - name: table_id
+        description: SLAM feed identifier.
+        data_tests:
+          - not_null
+
+      - name: provider_code
+        description: Configured provider organisation code.
+        data_tests:
+          - not_null
+
+      - name: financial_year
+        description: Activity financial year.
+        data_tests:
+          - not_null
+
+      - name: activity_financial_month
+        description: Financial month represented by the activity.
+        data_tests:
+          - not_null
+
+      - name: meta_recipient_code
+        description: >
+          Original recipient code retained to preserve
+          commissioning-stream identity.
+
+      - name: submission_financial_year
+        description: Submitted reporting financial year.
+        data_tests:
+          - not_null
+
+      - name: submission_financial_month
+        description: Submitted reporting financial month.
+        data_tests:
+          - not_null
+
+      - name: file_id
+        description: Selected physical file identifier.
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        description: Selected load batch identifier.
+        data_tests:
+          - not_null
+
+      - name: is_latest_cycle
+        description: >
+          Latest available reporting cycle within the
+          provider, activity month and recipient stream.
+        data_tests:
+          - not_null
+
+      - name: current_submission_year
+        description: >
+          Latest genuine submission financial-year start
+          from the contracting registry.
+
+      - name: current_submission_month
+        description: >
+          Latest genuine submission month for the provider
+          and LSACM feed.
+
+      - name: cycles_behind
+        description: >
+          Difference between the current registry period
+          and the represented submission period.
+          Zero means the periods agree.
+
+      - name: is_current_reporting_cycle
+        description: >
+          True when this record belongs to the provider's
+          current genuine submission cycle.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: is_current_stream_position
+        description: >
+          True when the record is both the latest available
+          representation within its recipient stream and
+          belongs to the current genuine reporting cycle.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: has_cycle_changed
+        description: >
+          Whether the monitored measures changed from the
+          preceding selected reporting cycle.
+        data_tests:
+          - not_null
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - financial_year
+              - activity_financial_month
+              - meta_provider_code
+              - meta_recipient_code
+              - file_site_code
+              - submission_financial_year
+              - submission_financial_month
