@@ -31,7 +31,7 @@ with contacts as (
     select referral_source_record_id
         , count(*) as n_service_team_relationships
         , count(distinct service_or_team_id) as n_recorded_service_teams
-    from {{ ref('rel_mhsds_referral_service_team_mhs102') }}
+    from {{ ref('rel_mhsds_referral_service_team') }}
     group by referral_source_record_id
 )
 select

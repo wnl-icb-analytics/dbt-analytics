@@ -401,7 +401,7 @@ select
     , a.uniq_clust_id as source_assessment_id
     , a.is_assessment_parent_linked as is_assessment_parent_linked
     , a.is_assessment_parent_person_consistent as is_assessment_parent_person_consistent
-from {{ ref('int_mhsds_clustering_assessment_response') }} as a
+from {{ ref('int_mhsds_clustering_assessment_response_mhs802') }} as a
 
 union all
 

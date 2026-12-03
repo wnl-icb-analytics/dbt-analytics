@@ -14,7 +14,7 @@ For a short introduction to the layers and where to start, see
 |---|---|---|
 | What happened to this referral? | `fct_mhsds_referral_mhs101` | Latest recorded service request |
 | How much care followed each referral, and when was its first attended contact? | `fct_mhsds_referral_summary` | Referral with contact, service and recorded-spell measures |
-| Which teams were involved, and in which roles? | `rel_mhsds_referral_service_team_mhs102` | Referral, team and relationship role |
+| Which teams were involved, and in which roles? | `rel_mhsds_referral_service_team` | Referral, team and relationship role |
 | What contacts were recorded, including DNAs and cancellations? | `fct_mhsds_care_contact_mhs201` | Latest recorded referral/contact pair |
 | How does activity vary by service and month? | `fct_mhsds_contact_activity_monthly` | Provider, resolved team identifiers, team type and contact month |
 | What work and clinical components were submitted within a contact? | `fct_mhsds_care_activity_mhs202` | Accepted provider-period activity occurrence |
@@ -29,7 +29,7 @@ For a short introduction to the layers and where to start, see
 | What legal-status periods were recorded? | `fct_mhsds_mental_health_act_period_mhs401` | Latest recorded legal-status period |
 | What evidence and recent activity do we have for each person? | `fct_mhsds_person_summary` | Identifiable MHSDS person |
 | What was the recorded monthly referral state? | `fct_mhsds_referral_period_mhs101` | Referral and accepted submission |
-| Which teams were involved in that period? | `rel_mhsds_referral_service_team_period_mhs102` | Submission, referral, team and relationship role |
+| Which teams were involved in that period? | `rel_mhsds_referral_service_team_period` | Submission, referral, team and relationship role |
 | Who is on the current recorded caseload? | `fct_mhsds_current_caseload_referral`, `fct_mhsds_current_caseload_person` | Open referral, or person/provider, in the dataset latest month |
 | What was each provider's latest caseload evidence, including old submissions? | `fct_mhsds_latest_provider_caseload_referral` | Open referral in that provider's latest period |
 | What RTT clocks were submitted? | `fct_mhsds_referral_to_treatment_period_mhs104` | Accepted RTT source occurrence |
@@ -81,7 +81,7 @@ inclusive admission-to-end date exclusion.
 `int_mhsds_currency_referral_service_type` retains the currency-specific choice
 of one service type per referral. It resolves MHS102, then MHS902, then MHS101
 information. This is different from the primary, referred-to and additional
-relationships in `rel_mhsds_referral_service_team_mhs102`.
+relationships in `rel_mhsds_referral_service_team`.
 
 The `currencies` folder contains `fct_mhsds_currency_contacts`,
 `fct_mhsds_currency_bed_days`, `fct_mhsds_currency_referral_summary` and
