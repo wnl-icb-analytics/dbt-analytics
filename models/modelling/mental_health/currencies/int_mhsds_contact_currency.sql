@@ -1,7 +1,7 @@
 with eligible_contacts as (
     select
         c.*
-    from {{ ref('int_mhsds_latest_care_contact') }} as c
+    from {{ ref('int_mhsds_latest_care_contact_mhs201') }} as c
     where not exists (
         select 1
         from {{ ref('int_mhsds_inpatient_occupancy') }} as s
@@ -18,7 +18,7 @@ with eligible_contacts as (
         , c.uniq_care_cont_id
         , d.icd10_3
     from eligible_contacts as c
-    left join {{ ref('int_mhsds_currency_primary_diagnosis') }} as d
+    left join {{ ref('int_mhsds_currency_primary_diagnosis_mhs604') }} as d
         on c.uniq_serv_req_id = d.uniq_serv_req_id
         and d.coded_diag_timestamp < dateadd(day, 1, c.care_cont_date)
     qualify row_number() over (

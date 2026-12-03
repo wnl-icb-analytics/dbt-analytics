@@ -92,8 +92,8 @@ orders, recalls and readiness periods. No CSDS onward referral conflicts with it
 ECDS referrals take their person key from the attendance and cannot conflict.
 
 About 59% of discharge-readiness periods name a hospital spell absent from
-`fct_mhsds_hospital_provider_spell`, and their referral is also absent from
-`fct_mhsds_referral`. Following the established rule for an absent parent, the
+`fct_mhsds_hospital_provider_spell_mhs501`, and their referral is also absent from
+`fct_mhsds_referral_mhs101`. Following the established rule for an absent parent, the
 recorded spell ID is still promoted. MHSDS onward referrals keep the same
 convention for the ~0.2% whose referral is absent.
 

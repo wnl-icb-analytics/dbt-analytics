@@ -175,7 +175,7 @@ select
     , iff(c.source_record_id is null, null, a.uniq_care_cont_id is not distinct from c.uniq_care_cont_id) as is_care_activity_contact_consistent
     , c.is_care_contact_person_consistent as is_care_contact_person_consistent
 from {{ ref('stg_mhsds_activity_assessment') }} as a
-left join {{ ref('fct_mhsds_care_activity') }} as c
+left join {{ ref('fct_mhsds_care_activity_mhs202') }} as c
     on a.uniq_submission_id = c.uniq_submission_id
     and a.org_id_prov = c.provider_organisation_code
     and a.reporting_period_end_date::date = c.reporting_period_end_date
@@ -231,7 +231,7 @@ select
     , true as is_care_activity_referral_consistent
     , true as is_care_activity_contact_consistent
     , a.is_care_contact_person_consistent as is_care_contact_person_consistent
-from {{ ref('fct_mhsds_care_activity') }} as a
+from {{ ref('fct_mhsds_care_activity_mhs202') }} as a
 where a.has_procedure
 
 union all
@@ -284,7 +284,7 @@ select
     , true as is_care_activity_referral_consistent
     , true as is_care_activity_contact_consistent
     , a.is_care_contact_person_consistent as is_care_contact_person_consistent
-from {{ ref('fct_mhsds_care_activity') }} as a
+from {{ ref('fct_mhsds_care_activity_mhs202') }} as a
 where a.has_finding
 
 union all
@@ -337,7 +337,7 @@ select
     , true as is_care_activity_referral_consistent
     , true as is_care_activity_contact_consistent
     , a.is_care_contact_person_consistent as is_care_contact_person_consistent
-from {{ ref('fct_mhsds_care_activity') }} as a
+from {{ ref('fct_mhsds_care_activity_mhs202') }} as a
 where a.has_observation
 
 )
@@ -456,7 +456,7 @@ select
     , null::varchar as source_assessment_id
     , null::boolean as is_assessment_parent_linked
     , null::boolean as is_assessment_parent_person_consistent
-from {{ ref('int_mhsds_presenting_complaint') }} as a
+from {{ ref('int_mhsds_presenting_complaint_mhs609') }} as a
 
 union all
 
@@ -514,4 +514,4 @@ select
     , null::varchar as source_assessment_id
     , null::boolean as is_assessment_parent_linked
     , null::boolean as is_assessment_parent_person_consistent
-from {{ ref('int_mhsds_social_circumstance') }} as s
+from {{ ref('int_mhsds_social_circumstance_mhs011') }} as s

@@ -18,7 +18,7 @@ with provider_periods as (
         , legacy_person_stated_gender_description is not null
             and legacy_person_stated_gender_code != 'X' as is_known_legacy_gender
         , source_age_at_period_end between 0 and 120 as is_valid_age
-    from {{ ref('dim_mhsds_person_provider_period') }}
+    from {{ ref('dim_mhsds_person_provider_period_mhs001') }}
 )
 
 , latest_values as (

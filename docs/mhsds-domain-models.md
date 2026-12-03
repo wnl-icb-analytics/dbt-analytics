@@ -12,42 +12,42 @@ For a short introduction to the layers and where to start, see
 
 | Question | Model | One row represents |
 |---|---|---|
-| What happened to this referral? | `fct_mhsds_referral` | Latest recorded service request |
+| What happened to this referral? | `fct_mhsds_referral_mhs101` | Latest recorded service request |
 | How much care followed each referral, and when was its first attended contact? | `fct_mhsds_referral_summary` | Referral with contact, service and recorded-spell measures |
-| Which teams were involved, and in which roles? | `rel_mhsds_referral_service_team` | Referral, team and relationship role |
-| What contacts were recorded, including DNAs and cancellations? | `fct_mhsds_care_contact` | Latest recorded referral/contact pair |
+| Which teams were involved, and in which roles? | `rel_mhsds_referral_service_team_mhs102` | Referral, team and relationship role |
+| What contacts were recorded, including DNAs and cancellations? | `fct_mhsds_care_contact_mhs201` | Latest recorded referral/contact pair |
 | How does activity vary by service and month? | `fct_mhsds_contact_activity_monthly` | Provider, resolved team identifiers, team type and contact month |
-| What work and clinical components were submitted within a contact? | `fct_mhsds_care_activity` | Accepted provider-period activity occurrence |
-| Which professionals were linked to an activity? | `rel_mhsds_care_activity_staff` | Recorded activity/professional relationship |
-| What were the professional's attributes at that time? | `dim_mhsds_care_professional_period` | Accepted professional snapshot |
-| What admissions and discharges did providers record? | `fct_mhsds_hospital_provider_spell` | Latest recorded provider-qualified spell |
-| How did a person move between wards? | `fct_mhsds_ward_stay` | Latest recorded ward stay |
+| What work and clinical components were submitted within a contact? | `fct_mhsds_care_activity_mhs202` | Accepted provider-period activity occurrence |
+| Which professionals were linked to an activity? | `rel_mhsds_care_activity_staff_mhs206` | Recorded activity/professional relationship |
+| What were the professional's attributes at that time? | `dim_mhsds_care_professional_period_mhs901` | Accepted professional snapshot |
+| What admissions and discharges did providers record? | `fct_mhsds_hospital_provider_spell_mhs501` | Latest recorded provider-qualified spell |
+| How did a person move between wards? | `fct_mhsds_ward_stay_mhs502` | Latest recorded ward stay |
 | What occupancy intervals do the agreed overlap and recency rules retain? | `fct_mhsds_inpatient_occupancy` | Retained inferred interval |
 | Who has evidence of a current inpatient stay? | `fct_mhsds_current_inpatients` | Retained open interval, including unidentified people |
 | What diagnoses were recorded? | `fct_mhsds_diagnosis` | Retained diagnosis evidence item |
 | What assessment responses were recorded? | `fct_mhsds_assessment_observation` | Accepted assessment question, dimension or score occurrence |
-| What legal-status periods were recorded? | `fct_mhsds_mental_health_act_period` | Latest recorded legal-status period |
+| What legal-status periods were recorded? | `fct_mhsds_mental_health_act_period_mhs401` | Latest recorded legal-status period |
 | What evidence and recent activity do we have for each person? | `fct_mhsds_person_summary` | Identifiable MHSDS person |
-| What was the recorded monthly referral state? | `fct_mhsds_referral_period` | Referral and accepted submission |
-| Which teams were involved in that period? | `rel_mhsds_referral_service_team_period` | Submission, referral, team and relationship role |
+| What was the recorded monthly referral state? | `fct_mhsds_referral_period_mhs101` | Referral and accepted submission |
+| Which teams were involved in that period? | `rel_mhsds_referral_service_team_period_mhs102` | Submission, referral, team and relationship role |
 | Who is on the current recorded caseload? | `fct_mhsds_current_caseload_referral`, `fct_mhsds_current_caseload_person` | Open referral, or person/provider, in the dataset latest month |
 | What was each provider's latest caseload evidence, including old submissions? | `fct_mhsds_latest_provider_caseload_referral` | Open referral in that provider's latest period |
-| What RTT clocks were submitted? | `fct_mhsds_referral_to_treatment_period` | Accepted RTT source occurrence |
-| Where were patients referred on to? | `fct_mhsds_onward_referral` | Latest recorded onward referral |
-| Who receives care by age, ethnicity, gender and deprivation? | `dim_mhsds_person_provider_period` | Person, provider and accepted period |
-| What care happened without the patient present? | `fct_mhsds_indirect_activity` | Accepted indirect-activity occurrence |
-| What anonymous group activity and drop-ins were reported? | `fct_mhsds_group_session`, `fct_mhsds_drop_in_contact` | Accepted session or anonymous contact |
-| Which patients had group-therapy contacts? | `fct_mhsds_group_therapy_contact` | Group-marked referral/contact pair, with attendance state |
-| What accommodation, employment, disability and circumstances were recorded? | `fct_mhsds_accommodation_observation`, `fct_mhsds_employment_observation`, `fct_mhsds_disability_observation`, `fct_mhsds_social_circumstance_observation` | Accepted circumstance evidence occurrence |
-| What plans and agreements were recorded? | `fct_mhsds_care_plan_period`, `fct_mhsds_care_plan_agreement` | Plan snapshot or agreement occurrence |
-| What symptoms or complaints were presented? | `fct_mhsds_presenting_complaint` | Retained complaint evidence item |
+| What RTT clocks were submitted? | `fct_mhsds_referral_to_treatment_period_mhs104` | Accepted RTT source occurrence |
+| Where were patients referred on to? | `fct_mhsds_onward_referral_mhs105` | Latest recorded onward referral |
+| Who receives care by age, ethnicity, gender and deprivation? | `dim_mhsds_person_provider_period_mhs001` | Person, provider and accepted period |
+| What care happened without the patient present? | `fct_mhsds_indirect_activity_mhs204` | Accepted indirect-activity occurrence |
+| What anonymous group activity and drop-ins were reported? | `fct_mhsds_group_session_mhs301`, `fct_mhsds_drop_in_contact_mhs302` | Accepted session or anonymous contact |
+| Which patients had group-therapy contacts? | `fct_mhsds_group_therapy_contact_mhs201` | Group-marked referral/contact pair, with attendance state |
+| What accommodation, employment, disability and circumstances were recorded? | `fct_mhsds_accommodation_observation_mhs003`, `fct_mhsds_employment_observation_mhs004`, `fct_mhsds_disability_observation_mhs007`, `fct_mhsds_social_circumstance_observation_mhs011` | Accepted circumstance evidence occurrence |
+| What plans and agreements were recorded? | `fct_mhsds_care_plan_period_mhs008`, `fct_mhsds_care_plan_agreement_mhs009` | Plan snapshot or agreement occurrence |
+| What symptoms or complaints were presented? | `fct_mhsds_presenting_complaint_mhs609` | Retained complaint evidence item |
 | Which assessment responses belong together, and how did scores change? | `fct_mhsds_assessment_instance`, `fct_mhsds_assessment_score_change` | Response group or adjacent eligible score pair |
-| What community legal restrictions and hospital recalls occurred? | `fct_mhsds_community_treatment_order`, `fct_mhsds_community_treatment_order_recall` | Order or recall period |
-| What restrictive incidents and interventions occurred? | `fct_mhsds_restrictive_intervention_incident`, `fct_mhsds_restrictive_intervention_type` | Incident or intervention type |
-| What leave was recorded? | `fct_mhsds_home_leave`, `fct_mhsds_leave_of_absence`, `fct_mhsds_absence_without_leave` | Retained leave period |
-| Who commissioned an admission during each period? | `fct_mhsds_spell_commissioner_period` | Recorded commissioner assignment period |
-| Why did discharge wait after readiness? | `fct_mhsds_discharge_readiness_period` | Recorded readiness/reason period |
-| What ward capacity was reported, and what stays were evidenced alongside it? | `fct_mhsds_ward_capacity_period` | Ward and accepted submission |
+| What community legal restrictions and hospital recalls occurred? | `fct_mhsds_community_treatment_order_mhs404`, `fct_mhsds_community_treatment_order_recall_mhs405` | Order or recall period |
+| What restrictive incidents and interventions occurred? | `fct_mhsds_restrictive_intervention_incident_mhs505`, `fct_mhsds_restrictive_intervention_type_mhs515` | Incident or intervention type |
+| What leave was recorded? | `fct_mhsds_home_leave_mhs509`, `fct_mhsds_leave_of_absence_mhs510`, `fct_mhsds_absence_without_leave_mhs511` | Retained leave period |
+| Who commissioned an admission during each period? | `fct_mhsds_spell_commissioner_period_mhs512` | Recorded commissioner assignment period |
+| Why did discharge wait after readiness? | `fct_mhsds_discharge_readiness_period_mhs518` | Recorded readiness/reason period |
+| What ward capacity was reported, and what stays were evidenced alongside it? | `fct_mhsds_ward_capacity_period_mhs903` | Ward and accepted submission |
 | How recent are each provider's accepted submissions? | `dq_mhsds_provider_submission` | Provider and accepted reporting period |
 
 `fct_mhsds_clinical_record` remains the full clinical-item history, combining
@@ -81,7 +81,7 @@ inclusive admission-to-end date exclusion.
 `int_mhsds_currency_referral_service_type` retains the currency-specific choice
 of one service type per referral. It resolves MHS102, then MHS902, then MHS101
 information. This is different from the primary, referred-to and additional
-relationships in `rel_mhsds_referral_service_team`.
+relationships in `rel_mhsds_referral_service_team_mhs102`.
 
 The `currencies` folder contains `fct_mhsds_currency_contacts`,
 `fct_mhsds_currency_bed_days`, `fct_mhsds_currency_referral_summary` and
@@ -125,7 +125,7 @@ by itself prove an incomplete submission.
 ## Counting and joining
 
 A contact joins its recorded referral using
-`referral_source_record_id = fct_mhsds_referral.source_record_id`. Use a left join
+`referral_source_record_id = fct_mhsds_referral_mhs101.source_record_id`. Use a left join
 when retaining contacts whose referral is absent.
 
 That join supplies the latest referral revision. The contact fact also exposes
@@ -136,7 +136,7 @@ does not establish that the historical contact belongs to a different patient.
 The referral summary counts those disagreements but keeps all linked contacts
 and its descriptive intervals. No person identifiers are remapped.
 
-`int_mhsds_care_contact_context` resolves the delivering team within each contact
+`int_mhsds_care_contact_context_mhs201` resolves the delivering team within each contact
 submission. An explicit additional-team pointer takes precedence, followed by
 the legacy contact pointer. In v6, a contact without either pointer uses the
 primary team on its same-submission referral. An explicit unmatched pointer
@@ -312,7 +312,7 @@ remove the fact. IMD 2019 and IMD 2025 are fixed reference editions; applying th
 ## Group activity and assessment changes
 
 MHS301 anonymous sessions and MHS302 drop-ins have no patient link. Identifiable
-group therapy is recorded as MHS201 contacts. `fct_mhsds_group_therapy_contact`
+group therapy is recorded as MHS201 contacts. `fct_mhsds_group_therapy_contact_mhs201`
 provides that patient/contact view and preserves attendance states. There is no
 shared session identifier in these contacts. Date, site or team cannot establish
 which contacts belong to the same session. These contacts already contribute to
