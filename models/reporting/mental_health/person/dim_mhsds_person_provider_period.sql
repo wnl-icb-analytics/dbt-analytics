@@ -36,6 +36,7 @@ select
     , gender_birth.description as gender_same_at_birth_description
     , m.age_rep_period_start as source_age_at_period_start
     , m.age_rep_period_end as source_age_at_period_end
+    , m.pers_death_date::date as person_death_date
     , m.lsoa2011 as residence_lsoa_2011
     , m.lsoa2021 as residence_lsoa_2021
     , m.la_district_auth as residence_local_authority_code
