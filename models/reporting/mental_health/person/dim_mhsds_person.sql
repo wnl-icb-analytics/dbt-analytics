@@ -1,8 +1,10 @@
 {#
     One row per MHSDS person. Each attribute takes its latest known value across all
     providers and periods, so a later "not known" or "not stated" submission does not
-    hide an earlier recorded value. Codes 99/Z (ethnicity) and X/Z (gender) mean not
-    known or not stated. Ages outside 0-120 are treated as invalid.
+    hide an earlier recorded value. Known means the code matches the Data Dictionary
+    list and is not 99/Z (ethnicity) or X/Z (gender). When nothing known was recorded,
+    the latest recorded code is kept so "not stated" stays distinct from no record.
+    Ages outside 0-120 are invalid. Residence fields come together from one record.
 #}
 {% set latest_first = "over (partition by person_id order by reporting_period_end_date desc, source_file_received_at desc nulls last, submission_id desc, source_row_id desc)" %}
 
@@ -17,78 +19,89 @@ with provider_periods as (
             and gender_same_at_birth_code not in ('X', 'Z') as is_known_gender_same_at_birth
         , legacy_person_stated_gender_description is not null
             and legacy_person_stated_gender_code != 'X' as is_known_legacy_gender
+        , iff(ethnicity_2001_code is not null, object_construct(
+            'code', ethnicity_2001_code
+            , 'description', ethnicity_2001_description
+            , 'broad_group', ethnicity_2001_broad_group
+        ), null) as ethnicity
+        , iff(gender_identity_code is not null, object_construct(
+            'code', gender_identity_code, 'description', gender_identity_description
+        ), null) as gender_identity
+        , iff(gender_same_at_birth_code is not null, object_construct(
+            'code', gender_same_at_birth_code, 'description', gender_same_at_birth_description
+        ), null) as gender_same_at_birth
+        , iff(legacy_person_stated_gender_code is not null, object_construct(
+            'code', legacy_person_stated_gender_code, 'description', legacy_person_stated_gender_description
+        ), null) as legacy_gender
         , source_age_at_period_end between 0 and 120 as is_valid_age
+        , coalesce(residence_lsoa_2021, residence_local_authority_code, residence_sub_icb_code)
+            is not null as has_residence
     from {{ ref('dim_mhsds_person_provider_period_mhs001') }}
 )
 
 , latest_values as (
     select
         person_id
-        , first_value(provider_organisation_code) {{ latest_first }} as latest_provider_organisation_code
-        , first_value(provider_organisation_name) {{ latest_first }} as latest_provider_organisation_name
-        , first_value(iff(is_known_ethnicity, object_construct(
-            'code', ethnicity_2001_code
-            , 'description', ethnicity_2001_description
-            , 'broad_group', ethnicity_2001_broad_group
-        ), null)) ignore nulls {{ latest_first }} as ethnicity
-        , first_value(iff(is_known_gender_identity, object_construct(
-            'code', gender_identity_code, 'description', gender_identity_description
-        ), null)) ignore nulls {{ latest_first }} as gender_identity
-        , first_value(iff(is_known_gender_same_at_birth, object_construct(
-            'code', gender_same_at_birth_code, 'description', gender_same_at_birth_description
-        ), null)) ignore nulls {{ latest_first }} as gender_same_at_birth
-        , first_value(iff(is_known_legacy_gender, object_construct(
-            'code', legacy_person_stated_gender_code, 'description', legacy_person_stated_gender_description
-        ), null)) ignore nulls {{ latest_first }} as legacy_gender
+        , provider_organisation_code as latest_provider_organisation_code
+        , provider_organisation_name as latest_provider_organisation_name
+        , coalesce(
+            first_value(iff(is_known_ethnicity, ethnicity, null)) ignore nulls {{ latest_first }}
+            , first_value(ethnicity) ignore nulls {{ latest_first }}
+        ) as ethnicity
+        , coalesce(
+            first_value(iff(is_known_gender_identity, gender_identity, null)) ignore nulls {{ latest_first }}
+            , first_value(gender_identity) ignore nulls {{ latest_first }}
+        ) as gender_identity
+        , coalesce(
+            first_value(iff(is_known_gender_same_at_birth, gender_same_at_birth, null)) ignore nulls {{ latest_first }}
+            , first_value(gender_same_at_birth) ignore nulls {{ latest_first }}
+        ) as gender_same_at_birth
+        , coalesce(
+            first_value(iff(is_known_legacy_gender, legacy_gender, null)) ignore nulls {{ latest_first }}
+            , first_value(legacy_gender) ignore nulls {{ latest_first }}
+        ) as legacy_gender
         , first_value(iff(is_valid_age, object_construct(
             'age', source_age_at_period_end, 'period_end', reporting_period_end_date
         ), null)) ignore nulls {{ latest_first }} as age
-        , first_value(iff(residence_lsoa_2021 is not null, object_construct(
-            'lsoa', residence_lsoa_2021
-            , 'imd_decile', residence_imd_2025_decile
-            , 'period_end', reporting_period_end_date
-        ), null)) ignore nulls {{ latest_first }} as residence_2021
-        , first_value(iff(residence_lsoa_2011 is not null, object_construct(
-            'lsoa', residence_lsoa_2011, 'imd_decile', residence_imd_2019_decile
-        ), null)) ignore nulls {{ latest_first }} as residence_2011
-        , first_value(residence_local_authority_code) ignore nulls {{ latest_first }}
-            as residence_local_authority_code
-        , first_value(iff(residence_sub_icb_code is not null, object_construct(
-            'icb_code', residence_icb_code
+        , first_value(iff(has_residence, object_construct(
+            'lsoa_2021', residence_lsoa_2021
+            , 'imd_2025_decile', residence_imd_2025_decile
+            , 'local_authority_code', residence_local_authority_code
+            , 'icb_code', residence_icb_code
             , 'icb_name', residence_icb_name
             , 'sub_icb_code', residence_sub_icb_code
             , 'sub_icb_name', residence_sub_icb_name
-        ), null)) ignore nulls {{ latest_first }} as residence_commissioner
+            , 'period_end', reporting_period_end_date
+        ), null)) ignore nulls {{ latest_first }} as residence
+        , first_value(iff(residence_lsoa_2011 is not null, object_construct(
+            'lsoa', residence_lsoa_2011
+            , 'imd_decile', residence_imd_2019_decile
+            , 'period_end', reporting_period_end_date
+        ), null)) ignore nulls {{ latest_first }} as residence_2011
         , first_value(iff(registration_sub_icb_code is not null, object_construct(
             'icb_code', registration_icb_code
             , 'icb_name', registration_icb_name
             , 'sub_icb_code', registration_sub_icb_code
             , 'sub_icb_name', registration_sub_icb_name
-        ), null)) ignore nulls {{ latest_first }} as registration_commissioner
-        , min(reporting_period_end_date) over (partition by person_id) as first_demographic_period_end_date
-        , max(reporting_period_end_date) over (partition by person_id) as last_demographic_period_end_date
-        , count(distinct provider_organisation_code) over (partition by person_id) as n_demographic_providers
-        , count(distinct iff(is_known_ethnicity, ethnicity_2001_code, null)) over (partition by person_id)
-            > 1 as has_conflicting_ethnicity_records
-        , count(distinct iff(is_known_gender_identity, gender_identity_code, null)) over (partition by person_id)
-            > 1 as has_conflicting_gender_identity_records
+        ), null)) ignore nulls {{ latest_first }} as registration
+        , first_value(person_death_date) ignore nulls {{ latest_first }} as person_death_date
     from provider_periods
     qualify row_number() {{ latest_first }} = 1
 )
 
-, death_dates as (
-    -- Latest submitted death date; MHS001 rows without one do not clear an earlier date.
+, history as (
     select
         person_id
-        , pers_death_date::date as death_date
-    from {{ ref('stg_mhsds_mpi_history') }}
-    where person_id is not null
-        and pers_death_date is not null
-    qualify row_number() over (
-        partition by person_id
-        order by reporting_period_end_date desc, effective_from desc nulls last,
-            uniq_submission_id desc, mhs001_uniq_id desc
-    ) = 1
+        , min(reporting_period_end_date) as first_demographic_period_end_date
+        , max(reporting_period_end_date) as last_demographic_period_end_date
+        , count(distinct provider_organisation_code) as n_demographic_providers
+        , count(distinct iff(is_known_ethnicity, ethnicity_2001_code, null)) > 1
+            as has_conflicting_ethnicity_records
+        , count(distinct iff(is_known_gender_identity, gender_identity_code, null)) > 1
+            as has_conflicting_gender_identity_records
+        , count(distinct person_death_date) > 1 as has_conflicting_death_dates
+    from provider_periods
+    group by person_id
 )
 
 , people as (
@@ -111,29 +124,31 @@ select
     , l.legacy_gender:description::varchar as legacy_person_stated_gender_description
     , l.age:age::number as recorded_age
     , l.age:period_end::date as recorded_age_period_end_date
-    , d.death_date
-    , l.residence_2021:lsoa::varchar as residence_lsoa_2021
-    , l.residence_2021:imd_decile::number as residence_imd_2025_decile
-    , l.residence_2021:period_end::date as residence_lsoa_2021_recorded_period_end_date
+    , l.person_death_date
+    , l.residence:lsoa_2021::varchar as residence_lsoa_2021
+    , l.residence:imd_2025_decile::number as residence_imd_2025_decile
+    , l.residence:local_authority_code::varchar as residence_local_authority_code
+    , l.residence:icb_code::varchar as residence_icb_code
+    , l.residence:icb_name::varchar as residence_icb_name
+    , l.residence:sub_icb_code::varchar as residence_sub_icb_code
+    , l.residence:sub_icb_name::varchar as residence_sub_icb_name
+    , l.residence:period_end::date as residence_recorded_period_end_date
     , l.residence_2011:lsoa::varchar as residence_lsoa_2011
     , l.residence_2011:imd_decile::number as residence_imd_2019_decile
-    , l.residence_local_authority_code
-    , l.residence_commissioner:icb_code::varchar as residence_icb_code
-    , l.residence_commissioner:icb_name::varchar as residence_icb_name
-    , l.residence_commissioner:sub_icb_code::varchar as residence_sub_icb_code
-    , l.residence_commissioner:sub_icb_name::varchar as residence_sub_icb_name
-    , l.registration_commissioner:icb_code::varchar as registration_icb_code
-    , l.registration_commissioner:icb_name::varchar as registration_icb_name
-    , l.registration_commissioner:sub_icb_code::varchar as registration_sub_icb_code
-    , l.registration_commissioner:sub_icb_name::varchar as registration_sub_icb_name
+    , l.residence_2011:period_end::date as residence_lsoa_2011_recorded_period_end_date
+    , l.registration:icb_code::varchar as registration_icb_code
+    , l.registration:icb_name::varchar as registration_icb_name
+    , l.registration:sub_icb_code::varchar as registration_sub_icb_code
+    , l.registration:sub_icb_name::varchar as registration_sub_icb_name
     , l.latest_provider_organisation_code
     , l.latest_provider_organisation_name
-    , l.n_demographic_providers
-    , l.first_demographic_period_end_date
-    , l.last_demographic_period_end_date
-    , coalesce(l.has_conflicting_ethnicity_records, false) as has_conflicting_ethnicity_records
-    , coalesce(l.has_conflicting_gender_identity_records, false) as has_conflicting_gender_identity_records
+    , h.n_demographic_providers
+    , h.first_demographic_period_end_date
+    , h.last_demographic_period_end_date
+    , h.has_conflicting_ethnicity_records
+    , h.has_conflicting_gender_identity_records
+    , h.has_conflicting_death_dates
 from people as p
 left join latest_values as l on p.person_id = l.person_id
-left join death_dates as d on p.person_id = d.person_id
+left join history as h on p.person_id = h.person_id
 left join {{ ref('stg_mhsds_bridging') }} as b on p.person_id = b.person_id
