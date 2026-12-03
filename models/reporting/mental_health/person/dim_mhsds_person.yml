@@ -1,0 +1,99 @@
+version: 2
+models:
+- name: dim_mhsds_person
+  description: >-
+    Demographics for every person known to MHSDS. Each row is one MHSDS person ID found in any
+    modelled MHSDS evidence. Each attribute takes the latest known value recorded in MHS001
+    across all providers and periods, so a later "not known" or "not stated" submission does not
+    replace an earlier recorded value. Attributes can therefore come from different providers
+    and periods. Ethnicity codes 99 and Z and gender codes X and Z count as not known; ages
+    outside 0-120 count as invalid. People without an MHS001 record have null demographics.
+    Use dim_mhsds_person_provider_period for history as each provider submitted it. National ID
+    changes can split one person across rows.
+  config:
+    meta:
+      primary_key: [person_id]
+      owner:
+        name: Eddie Davison
+  columns:
+  - name: person_id
+    description: MHSDS person identifier.
+    data_tests:
+    - unique
+    - not_null
+  - name: sk_patient_id
+    description: Cross-system patient key; null when bridging is unavailable.
+  - name: has_demographic_record
+    description: True when the person has at least one accepted MHS001 record.
+  - name: ethnicity_2001_code
+    description: Latest known 2001 ethnic category; null when only not known (99) or not stated (Z)
+      was recorded.
+  - name: ethnicity_2001_description
+    description: Description of ethnicity_2001_code.
+  - name: ethnicity_2001_broad_group
+    description: Broad 2001 ethnic group of ethnicity_2001_code.
+  - name: gender_identity_code
+    description: Latest known gender identity; null when only not known (X) or not stated (Z) was
+      recorded. Not filled from legacy gender.
+  - name: gender_identity_description
+    description: Description of gender_identity_code.
+  - name: gender_same_at_birth_code
+    description: Latest known indicator of whether gender identity matches gender assigned at
+      birth; X and Z are treated as not known.
+  - name: gender_same_at_birth_description
+    description: Description of gender_same_at_birth_code.
+  - name: legacy_person_stated_gender_code
+    description: Latest known legacy person-stated gender; X is treated as not known. Kept separate
+      from gender identity.
+  - name: legacy_person_stated_gender_description
+    description: Description of legacy_person_stated_gender_code.
+  - name: recorded_age
+    description: Latest valid source age in years (0-120) at the end of recorded_age_period_end_date's
+      period. MHSDS has no date of birth, so this is not current age.
+  - name: recorded_age_period_end_date
+    description: Reporting-period end date that recorded_age refers to.
+  - name: death_date
+    description: Latest submitted MHS001 date of death; null when none has been submitted.
+  - name: residence_lsoa_2021
+    description: Latest recorded 2021 LSOA of residence.
+  - name: residence_imd_2025_decile
+    description: 2025 IMD decile for residence_lsoa_2021. 1 is most deprived and 10 least deprived.
+  - name: residence_lsoa_2021_recorded_period_end_date
+    description: Reporting-period end date of the record that supplied residence_lsoa_2021.
+  - name: residence_lsoa_2011
+    description: Latest recorded 2011 LSOA of residence. Can be older than residence_lsoa_2021.
+  - name: residence_imd_2019_decile
+    description: 2019 IMD decile for residence_lsoa_2011. 1 is most deprived and 10 least deprived.
+  - name: residence_local_authority_code
+    description: Latest recorded local authority district of residence.
+  - name: residence_icb_code
+    description: Residence ICB from the latest record with a residence sub-ICB.
+  - name: residence_icb_name
+    description: Name of residence_icb_code; null when unmatched.
+  - name: residence_sub_icb_code
+    description: Latest recorded residence sub-ICB.
+  - name: residence_sub_icb_name
+    description: Name of residence_sub_icb_code; null when unmatched.
+  - name: registration_icb_code
+    description: GP registration ICB from the latest record with a registration sub-ICB.
+  - name: registration_icb_name
+    description: Name of registration_icb_code; null when unmatched.
+  - name: registration_sub_icb_code
+    description: Latest recorded GP registration sub-ICB.
+  - name: registration_sub_icb_name
+    description: Name of registration_sub_icb_code; null when unmatched.
+  - name: latest_provider_organisation_code
+    description: Provider of the most recent MHS001 record.
+  - name: latest_provider_organisation_name
+    description: Name of latest_provider_organisation_code.
+  - name: n_demographic_providers
+    description: Providers that submitted an MHS001 record for the person.
+  - name: first_demographic_period_end_date
+    description: Earliest reporting-period end with an MHS001 record.
+  - name: last_demographic_period_end_date
+    description: Latest reporting-period end with an MHS001 record.
+  - name: has_conflicting_ethnicity_records
+    description: More than one known ethnicity code has been recorded across providers and periods.
+  - name: has_conflicting_gender_identity_records
+    description: More than one known gender identity code has been recorded across providers and
+      periods.
