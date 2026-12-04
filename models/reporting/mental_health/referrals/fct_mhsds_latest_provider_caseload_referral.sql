@@ -9,7 +9,7 @@ select
         when r.last_recorded_attended_contact_date >= r.reporting_period_start_date then 'attended_in_latest_provider_period'
         else 'attendance_recorded_in_earlier_period'
     end as recorded_caseload_contact_state
-from {{ ref('fct_mhsds_referral_period') }} as r
+from {{ ref('fct_mhsds_referral_period_mhs101') }} as r
 inner join {{ ref('dq_mhsds_provider_submission') }} as p
     on r.provider_organisation_code = p.provider_organisation_code
     and r.reporting_period_end_date = p.reporting_period_end_date

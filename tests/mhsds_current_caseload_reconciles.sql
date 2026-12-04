@@ -1,7 +1,7 @@
 {{ config(tags=['reconciliation']) }}
 with expected as (
     select count(*) as open_referrals, count(distinct r.person_id) as people
-    from {{ ref('fct_mhsds_referral_period') }} as r
+    from {{ ref('fct_mhsds_referral_period_mhs101') }} as r
     inner join {{ ref('dq_mhsds_provider_submission') }} as p
         on r.provider_organisation_code = p.provider_organisation_code
         and r.reporting_period_end_date = p.reporting_period_end_date

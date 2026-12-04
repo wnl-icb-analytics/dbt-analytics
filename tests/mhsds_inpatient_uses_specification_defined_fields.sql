@@ -36,7 +36,7 @@ with spell_expected as (
             when fact.mhsds_specification_version < 5
                 then source.disch_dest_code_hosp_prov_spell
         end as expected_discharge_destination_code
-    from {{ ref('fct_mhsds_hospital_provider_spell') }} as fact
+    from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }} as fact
     inner join {{ ref('stg_mhsds_spell') }} as source
         on fact.source_record_id = source.uniq_hosp_prov_spell_id
 )
@@ -142,7 +142,7 @@ with spell_expected as (
                 end
             ))
         end as expected_locked_ward_indicator_code
-    from {{ ref('fct_mhsds_ward_stay') }} as fact
+    from {{ ref('fct_mhsds_ward_stay_mhs502') }} as fact
     inner join {{ ref('stg_mhsds_mhs502wardstay') }} as source
         on fact.source_record_id = source.uniq_ward_stay_id
     left join {{ ref('stg_mhsds_mhs903warddetails') }} as details
