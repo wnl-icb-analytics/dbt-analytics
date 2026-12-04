@@ -8,6 +8,11 @@ with ranked as (
             age_rep_period_end, lsoa2011, lsoa2021)) over (
             partition by person_id, org_id_prov, reporting_period_end_date
         ) > 1 as has_conflicting_demographic_records
+        , first_value(pers_death_date) ignore nulls over (
+            partition by person_id, org_id_prov, reporting_period_end_date
+            order by effective_from desc nulls last, uniq_submission_id desc,
+                row_number desc nulls last, mhs001_uniq_id desc
+        ) as latest_death_date
     from {{ ref('stg_mhsds_mpi_history') }} as m
     where person_id is not null
     qualify row_number() over (
@@ -36,7 +41,7 @@ select
     , gender_birth.description as gender_same_at_birth_description
     , m.age_rep_period_start as source_age_at_period_start
     , m.age_rep_period_end as source_age_at_period_end
-    , m.pers_death_date::date as person_death_date
+    , m.latest_death_date::date as person_death_date
     , m.lsoa2011 as residence_lsoa_2011
     , m.lsoa2021 as residence_lsoa_2021
     , m.la_district_auth as residence_local_authority_code

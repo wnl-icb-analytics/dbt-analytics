@@ -34,7 +34,7 @@ with provider_periods as (
             'code', legacy_person_stated_gender_code, 'description', legacy_person_stated_gender_description
         ), null) as legacy_gender
         , source_age_at_period_end between 0 and 120 as is_valid_age
-        , coalesce(residence_lsoa_2021, residence_local_authority_code, residence_sub_icb_code)
+        , coalesce(residence_lsoa_2021, residence_local_authority_code, residence_icb_code, residence_sub_icb_code)
             is not null as has_residence
     from {{ ref('dim_mhsds_person_provider_period') }}
 )
