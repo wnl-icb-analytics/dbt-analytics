@@ -117,7 +117,7 @@ SELECT
     acm.dv_actual_market_forces_factor,
     acm.activity_treatment_function_code,
     -- this specialty code is null but keep in as placeholder
-    acm.main_specialty_code,
+    -- acm.main_specialty_code,
     to_varchar(local_sub_specialty_code) AS local_sub_specialty_code,
     to_varchar(
         decode(
@@ -164,7 +164,7 @@ SELECT
     hrg.hrg_description as tariff_description,
     hrg.hrg_chapter,
     hrg.hrg_subchapter,
-    sp.specialty_name,
+    sp.specialty_name as treatment_function,
     sp.specialty_category,
     CASE
         WHEN left(acm.dv_provider_code, 3) in ('RAL', 'RAP') then 'RFL'
@@ -240,10 +240,8 @@ LEFT JOIN {{ ref('stg_dictionary_dbo_hrg')}} hrg
 --simplified join for TFC because main_specialty_code is not populated in LSACM
 LEFT JOIN {{ ref('stg_dictionary_dbo_specialties')}} sp
 --LEFT JOIN STAGING.DICTIONARY.STG_DICTIONARY_DBO_SPECIALTIES SP
-    ON COALESCE(
-        ACM.ACTIVITY_TREATMENT_FUNCTION_CODE,
-        LEFT(ACM.LOCAL_SUB_SPECIALTY_CODE, 3)
-    ) = SP.BK_SPECIALTY_CODE
+    --simplfy to TFC only
+ON  ACM.ACTIVITY_TREATMENT_FUNCTION_CODE = SP.BK_SPECIALTY_CODE
 
 LEFT JOIN {{ ref('stg_reference_wnl_reporting_names') }} prov
 --LEFT JOIN STAGING.REFERENCE.STG_REFERENCE_WNL_REPORTING_NAMES prov
