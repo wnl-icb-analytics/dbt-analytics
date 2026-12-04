@@ -276,6 +276,34 @@ comparison_values as (
         ) as previous_planned_value,
 
         -- =================================================
+        -- Original selected reporting-cycle identity
+        -- =================================================
+
+        first_value(submission_financial_month) over (
+            partition by
+                table_id,
+                provider_code,
+                financial_year,
+                activity_financial_month,
+                meta_provider_code,
+                meta_recipient_code,
+                file_site_code
+            order by cycle_sequence
+        ) as original_cycle_month,
+
+        first_value(submission_version) over (
+            partition by
+                table_id,
+                provider_code,
+                financial_year,
+                activity_financial_month,
+                meta_provider_code,
+                meta_recipient_code,
+                file_site_code
+            order by cycle_sequence
+        ) as original_cycle_version,
+
+        -- =================================================
         -- Original selected reporting-cycle measures
         -- =================================================
 
@@ -494,7 +522,9 @@ select
     previous_cycle_month,
     previous_cycle_version,
     previous_cycle_file_id,
-
+    original_cycle_month,
+    original_cycle_version,
+    
     -- Current selected measures
     row_count,
     actual_activity,

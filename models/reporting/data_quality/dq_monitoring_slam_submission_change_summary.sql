@@ -140,7 +140,9 @@ select
     previous_cycle_month,
     previous_cycle_version,
     previous_cycle_file_id,
-
+    original_cycle_month,
+    original_cycle_version,
+    
     -- Current measures
     row_count,
     actual_activity,
