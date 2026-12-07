@@ -131,11 +131,11 @@ ELSE 'Unknown' END::VARCHAR(10) AS site_name
     WHEN ws.SOURCE_DERIVED_HOSPITAL_BED_TYPE_NAME = 'Adult Mental Health Rehabilitation (Mainstream Service)' THEN 'Adult Mental Health Rehabilitation'
     WHEN ws.SOURCE_DERIVED_HOSPITAL_BED_TYPE_NAME = 'General Child and Young Person - Young Person (13 years up to and including 17 years)' THEN 'General Child and Young Person'
     ELSE ws.SOURCE_DERIVED_HOSPITAL_BED_TYPE_NAME END AS ward_type
-FROM {{ ref('fct_mhsds_hospital_provider_spell') }} sp
---FROM REPORTING.MENTAL_HEALTH.FCT_MHSDS_HOSPITAL_PROVIDER_SPELL sp
+FROM {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }} sp
+--FROM REPORTING.MENTAL_HEALTH.FCT_MHSDS_HOSPITAL_PROVIDER_SPELL_MHS501 sp
 INNER JOIN SMIPOPULATION p ON p.mpi_person_id = sp.person_id
-LEFT JOIN {{ ref('fct_mhsds_ward_stay') }} ws on sp.source_record_id = ws.RECORDED_HOSPITAL_PROVIDER_SPELL_ID
---LEFT JOIN REPORTING.MENTAL_HEALTH.FCT_MHSDS_WARD_STAY ws on sp.source_record_id = ws.RECORDED_HOSPITAL_PROVIDER_SPELL_ID
+LEFT JOIN {{ ref('fct_mhsds_ward_stay_mhs502') }} ws on sp.source_record_id = ws.RECORDED_HOSPITAL_PROVIDER_SPELL_ID
+--LEFT JOIN REPORTING.MENTAL_HEALTH.FCT_MHSDS_WARD_STAY_MHS502 ws on sp.source_record_id = ws.RECORDED_HOSPITAL_PROVIDER_SPELL_ID
 WHERE sp.source_derived_icb_commissioner_code = '93C'
 and sp.provider_organisation_code = 'G6V2S' --use NLFT code only C&I legacy patients are not found in the NLFT EPR system
 --deduplicate selecting latest ward_start_date only

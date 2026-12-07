@@ -4,7 +4,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_referral') }}
+from {{ ref('fct_mhsds_referral_mhs101') }}
 where person_id is not null
 group by person_id
 
@@ -16,7 +16,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_care_contact') }}
+from {{ ref('fct_mhsds_care_contact_mhs201') }}
 where person_id is not null
 group by person_id
 
@@ -28,7 +28,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_care_activity') }}
+from {{ ref('fct_mhsds_care_activity_mhs202') }}
 where person_id is not null
 group by person_id
 
@@ -52,7 +52,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_hospital_provider_spell') }}
+from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }}
 where person_id is not null
 group by person_id
 
@@ -64,7 +64,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_ward_stay') }}
+from {{ ref('fct_mhsds_ward_stay_mhs502') }}
 where person_id is not null
 group by person_id
 
@@ -76,7 +76,7 @@ select
     , count(*) as n_records
     , min(last_submission_period_end_date) as first_reporting_period_end_date
     , max(last_submission_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_mental_health_act_period') }}
+from {{ ref('fct_mhsds_mental_health_act_period_mhs401') }}
 where person_id is not null
 group by person_id
 
@@ -112,7 +112,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('rel_mhsds_care_activity_staff') }}
+from {{ ref('rel_mhsds_care_activity_staff_mhs206') }}
 where person_id is not null
 group by person_id
 
@@ -136,7 +136,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_indirect_activity') }}
+from {{ ref('fct_mhsds_indirect_activity_mhs204') }}
 where person_id is not null
 group by person_id
 
@@ -172,7 +172,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_accommodation_observation') }}
+from {{ ref('fct_mhsds_accommodation_observation_mhs003') }}
 where person_id is not null
 group by person_id
 
@@ -184,7 +184,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_employment_observation') }}
+from {{ ref('fct_mhsds_employment_observation_mhs004') }}
 where person_id is not null
 group by person_id
 
@@ -196,7 +196,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_disability_observation') }}
+from {{ ref('fct_mhsds_disability_observation_mhs007') }}
 where person_id is not null
 group by person_id
 
@@ -208,7 +208,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_social_circumstance_observation') }}
+from {{ ref('fct_mhsds_social_circumstance_observation_mhs011') }}
 where person_id is not null
 group by person_id
 
@@ -220,7 +220,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_care_plan_period') }}
+from {{ ref('fct_mhsds_care_plan_period_mhs008') }}
 where person_id is not null
 group by person_id
 
@@ -232,7 +232,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_care_plan_agreement') }}
+from {{ ref('fct_mhsds_care_plan_agreement_mhs009') }}
 where person_id is not null
 group by person_id
 
@@ -244,7 +244,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_referral_to_treatment_period') }}
+from {{ ref('fct_mhsds_referral_to_treatment_period_mhs104') }}
 where person_id is not null
 group by person_id
 
@@ -256,7 +256,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_community_treatment_order') }}
+from {{ ref('fct_mhsds_community_treatment_order_mhs404') }}
 where person_id is not null
 group by person_id
 
@@ -268,7 +268,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_community_treatment_order_recall') }}
+from {{ ref('fct_mhsds_community_treatment_order_recall_mhs405') }}
 where person_id is not null
 group by person_id
 
@@ -280,7 +280,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_restrictive_intervention_incident') }}
+from {{ ref('fct_mhsds_restrictive_intervention_incident_mhs505') }}
 where person_id is not null
 group by person_id
 
@@ -292,7 +292,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_restrictive_intervention_type') }}
+from {{ ref('fct_mhsds_restrictive_intervention_type_mhs515') }}
 where person_id is not null
 group by person_id
 
@@ -304,7 +304,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_home_leave') }}
+from {{ ref('fct_mhsds_home_leave_mhs509') }}
 where person_id is not null
 group by person_id
 
@@ -316,7 +316,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_leave_of_absence') }}
+from {{ ref('fct_mhsds_leave_of_absence_mhs510') }}
 where person_id is not null
 group by person_id
 
@@ -328,7 +328,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_absence_without_leave') }}
+from {{ ref('fct_mhsds_absence_without_leave_mhs511') }}
 where person_id is not null
 group by person_id
 
@@ -340,7 +340,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_spell_commissioner_period') }}
+from {{ ref('fct_mhsds_spell_commissioner_period_mhs512') }}
 where person_id is not null
 group by person_id
 
@@ -352,7 +352,7 @@ select
     , count(*) as n_records
     , min(reporting_period_end_date) as first_reporting_period_end_date
     , max(reporting_period_end_date) as last_reporting_period_end_date
-from {{ ref('fct_mhsds_discharge_readiness_period') }}
+from {{ ref('fct_mhsds_discharge_readiness_period_mhs518') }}
 where person_id is not null
 group by person_id
 

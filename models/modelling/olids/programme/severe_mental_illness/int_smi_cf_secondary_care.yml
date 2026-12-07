@@ -58,7 +58,7 @@ unit_tests:
       AS is_on_lithium, NULL::VARCHAR AS has_declined, NULL::VARCHAR AS incomp12m_ct, NULL::VARCHAR AS incomp12m_list,
       NULL::VARCHAR AS smok_miss, NULL::VARCHAR AS alc_miss, NULL::VARCHAR AS bp_miss, NULL::VARCHAR AS chol_miss,
       NULL::VARCHAR AS bmi_miss, NULL::VARCHAR AS hba1c_miss WHERE FALSE
-  - input: ref('fct_mhsds_hospital_provider_spell')
+  - input: ref('fct_mhsds_hospital_provider_spell_mhs501')
     format: sql
     rows: |-
       SELECT column1::VARCHAR AS person_id,
@@ -69,7 +69,7 @@ unit_tests:
               'G6V2S'::VARCHAR AS provider_organisation_code
               FROM VALUES ('SYN_MPI1','SYN_Z_OLD',9), ('SYN_MPI1','SYN_A_NEW',15),
                   ('SYN_MPI2','SYN_A2',9), ('SYN_MPI2','SYN_Z2',9), ('SYN_MPI3','SYN_NO_WARD',9)
-  - input: ref('fct_mhsds_ward_stay')
+  - input: ref('fct_mhsds_ward_stay_mhs502')
     format: sql
     rows: |-
       SELECT column1::VARCHAR AS recorded_hospital_provider_spell_id,
