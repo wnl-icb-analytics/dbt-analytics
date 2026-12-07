@@ -1,0 +1,305 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_submission_month_variance
+
+    description: >
+      Version-aware SLAM submission-month variance model.
+
+      Initially covers LSACM for the configured WNL core providers.
+
+      Compares each eligible representation of an activity financial
+      month with both its immediately preceding submission and its
+      first eligible submission.
+
+      Future-month representations are excluded from actual-restatement
+      comparisons. The underlying submission-month metrics model
+      retains the complete physical submission history.
+
+      Every eligible submission version is retained, including
+      superseded versions and unchanged resubmissions.
+
+      The model supports historical-month restatement analysis,
+      version-on-version comparison and analyst-facing change events.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+    columns:
+
+      - name: table_id
+        description: SLAM feed identifier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - SLAM_LSACM
+
+      - name: provider_code
+        description: Configured provider organisation code.
+        data_tests:
+          - not_null
+
+      - name: provider_name
+        description: Configured provider name.
+        data_tests:
+          - not_null
+
+      - name: financial_year
+        description: Financial year represented by the activity.
+        data_tests:
+          - not_null
+
+      - name: activity_financial_month
+        description: >
+          Financial month whose submitted activity and financial
+          values are being compared.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+
+      - name: submission_financial_year
+        description: Financial year recorded in the file registry.
+        data_tests:
+          - not_null
+
+      - name: submission_financial_month
+        description: >
+          YTD submission month recorded in the file registry.
+          Must be greater than or equal to the activity month
+          for this actual-restatement comparison.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+
+      - name: submission_version
+        description: >
+          Physical submission version derived from the
+          standardised SDL file name.
+
+      - name: file_id
+        description: Physical SDL source file identifier.
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        description: SDL load batch identifier.
+        data_tests:
+          - not_null
+
+      - name: file_name
+        description: Standardised platform file name.
+
+      - name: original_file_name
+        description: Original provider-submitted file name.
+
+      - name: meta_provider_code
+        description: Submitting provider code from staging metadata.
+
+      - name: meta_recipient_code
+        description: Recipient organisation code from staging metadata.
+
+      - name: file_site_code
+        description: Site code derived from the standardised file name.
+
+      - name: submission_loaded_at
+        description: >
+          Reliable platform processing timestamp used to
+          order successive submissions.
+        data_tests:
+          - not_null
+
+      - name: submission_sent_at
+        description: Original submission sent timestamp, where available.
+
+      - name: submitted_file_row_count
+        description: Total physical file rows recorded in the SDL registry.
+
+      - name: submission_sequence
+        description: >
+          Chronological sequence of eligible submissions for the
+          provider, feed, financial year, activity month and stream.
+        data_tests:
+          - not_null
+
+      - name: is_original_submission
+        description: >
+          True for the first eligible submission representing
+          the selected activity financial month.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: is_latest_submission
+        description: >
+          True for the most recently loaded eligible representation
+          of the activity month within the same provider/stream.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: previous_submission_month
+        description: Submission month of the preceding representation.
+
+      - name: previous_submission_version
+        description: Version of the preceding representation.
+
+      - name: previous_file_id
+        description: File identifier of the preceding representation.
+
+      - name: row_count
+        description: Number of rows in this submitted activity-month slice.
+        data_tests:
+          - not_null
+
+      - name: actual_activity
+        description: Submitted actual activity for this activity month.
+
+      - name: actual_value
+        description: Submitted actual financial value.
+
+      - name: planned_activity
+        description: Submitted planned activity.
+
+      - name: planned_value
+        description: Submitted planned financial value.
+
+      - name: previous_row_count
+        description: Row count in the preceding eligible submission.
+
+      - name: previous_actual_activity
+        description: Actual activity in the preceding eligible submission.
+
+      - name: previous_actual_value
+        description: Actual financial value in the preceding submission.
+
+      - name: previous_planned_activity
+        description: Planned activity in the preceding submission.
+
+      - name: previous_planned_value
+        description: Planned financial value in the preceding submission.
+
+      - name: original_row_count
+        description: Row count in the first eligible submission.
+
+      - name: original_actual_activity
+        description: Actual activity in the first eligible submission.
+
+      - name: original_actual_value
+        description: Actual financial value in the first eligible submission.
+
+      - name: original_planned_activity
+        description: Planned activity in the first eligible submission.
+
+      - name: original_planned_value
+        description: Planned financial value in the first eligible submission.
+
+      - name: row_change_previous
+        description: Row-count movement since the preceding submission.
+
+      - name: actual_activity_change_previous
+        description: Actual activity movement since the preceding submission.
+
+      - name: actual_value_change_previous
+        description: Actual financial movement since the preceding submission.
+
+      - name: planned_activity_change_previous
+        description: Planned activity movement since the preceding submission.
+
+      - name: planned_value_change_previous
+        description: Planned financial movement since the preceding submission.
+
+      - name: row_change_original
+        description: Net row-count movement since the original submission.
+
+      - name: actual_activity_change_original
+        description: Net actual activity restatement since original.
+
+      - name: actual_value_change_original
+        description: Net actual financial restatement since original.
+
+      - name: planned_activity_change_original
+        description: Net planned activity restatement since original.
+
+      - name: planned_value_change_original
+        description: Net planned financial restatement since original.
+
+      - name: row_change_previous_pct
+        description: Percentage row-count movement since previous submission.
+
+      - name: actual_activity_change_previous_pct
+        description: Percentage actual activity movement since previous.
+
+      - name: actual_value_change_previous_pct
+        description: Percentage actual financial movement since previous.
+
+      - name: planned_activity_change_previous_pct
+        description: Percentage planned activity movement since previous.
+
+      - name: planned_value_change_previous_pct
+        description: Percentage planned financial movement since previous.
+
+      - name: row_change_original_pct
+        description: Percentage row-count movement since original.
+
+      - name: actual_activity_change_original_pct
+        description: Percentage actual activity movement since original.
+
+      - name: actual_value_change_original_pct
+        description: Percentage actual financial movement since original.
+
+      - name: planned_activity_change_original_pct
+        description: Percentage planned activity movement since original.
+
+      - name: planned_value_change_original_pct
+        description: Percentage planned financial movement since original.
+
+      - name: has_changed
+        description: >
+          True when any monitored row-count, actual or planned measure
+          differs from the immediately preceding eligible submission.
+          The original submission is false because it establishes
+          the baseline. NULL-to-value transitions count as changes.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: unchanged_from_previous
+        description: >
+          True when a non-baseline submission contains identical
+          monitored measures to its immediate predecessor.
+          The original submission is false.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - financial_year
+              - activity_financial_month
+              - file_id
+              - batch_id
