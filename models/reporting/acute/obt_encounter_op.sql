@@ -42,6 +42,7 @@ select
     , referral_acuity
     , referral_acuity_desc
     , commissioner_code_at_event
+    , service_agreement_commissioner
     , commissioner_name_at_event
     , commissioner_source_at_event
     , spec_comm_flag

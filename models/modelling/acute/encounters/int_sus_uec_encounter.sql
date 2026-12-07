@@ -236,6 +236,7 @@ select
     , core.patient_residence_ccg_from_patient_postcode as residence_area_code_at_event
     , {{ sus_commissioner_organisation_name('residence_commissioner') }}
         as residence_area_name_at_event
+    , core.commissioning_service_agreement_commissioner as service_agreement_commissioner
     , coalesce(
         core.commissioning_commissioner_assignment_commissioner
         , core.commissioning_service_agreement_commissioner

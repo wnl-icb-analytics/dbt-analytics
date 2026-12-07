@@ -42,6 +42,7 @@ select
     , referral_source_op_desc
     , referral_acuity
     , referral_acuity_desc
+    , service_agreement_commissioner
     , spec_comm_flag
     , spec_comm_code
     , spec_comm_desc

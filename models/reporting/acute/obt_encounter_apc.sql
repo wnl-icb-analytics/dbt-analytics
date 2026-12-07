@@ -43,6 +43,7 @@ select
     , treatment_function_code
     , treatment_function_code_desc
     , commissioner_code_at_event
+    , service_agreement_commissioner
     , commissioner_name_at_event
     , commissioner_source_at_event
     , hrg_code

@@ -139,6 +139,7 @@ select
     , dict_treat.specialty_name as treatment_function_code_desc
 
     /* Commissioning information */
+    , core.spell_commissioning_service_agreement_commissioner as service_agreement_commissioner
     , coalesce(
         core.spell_commissioning_commissioner_assignment_commissioner
         , core.spell_commissioning_service_agreement_commissioner

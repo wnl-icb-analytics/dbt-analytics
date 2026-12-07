@@ -96,6 +96,7 @@ select
     , dict_appt_priority.priority_type_desc as referral_acuity_desc
 
     /* Commissioning information */
+    , core.appointment_commissioning_service_agreement_commissioner as service_agreement_commissioner
     , coalesce(
         core.appointment_commissioning_commissioner_assignment_commissioner
         , core.appointment_commissioning_service_agreement_commissioner

@@ -134,6 +134,7 @@ select
     , residence_area_code_at_event
     , residence_area_name_at_event
     , commissioner_code_at_event
+    , service_agreement_commissioner
     , commissioner_name_at_event
     , commissioner_source_at_event
     , age_at_event
