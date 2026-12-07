@@ -8,12 +8,14 @@
 --Gets the latest LSACM file for each provider.
 WITH latest_files AS (
 SELECT
-    dv_provider_code,
-    file_id AS fileid,
-    CONCAT(financial_year,RIGHT(TO_VARCHAR(financial_year + 1), 2) ) AS financial_year,
-    financial_month
-FROM {{ ref('stg_sdl_meta_file_registry') }}
---FROM STAGING.SDL.STG_SDL_META_FILE_REGISTRY
+    r.dv_provider_code,
+    r.file_id AS fileid,
+    CONCAT(r.financial_year,RIGHT(TO_VARCHAR(r.financial_year + 1), 2) ) AS financial_year,
+    r.financial_month
+FROM {{ ref('stg_sdl_meta_file_registry') }} r
+--FROM STAGING.SDL.STG_SDL_META_FILE_REGISTRY r
+LEFT JOIN {{ ref('fa_lsacm_submission_dates') }} s on s.submission_year = r.financial_year and s.fy_submission_month_number = r.financial_month
+--LEFT JOIN MODELLING.CONTRACTING.FA_LSACM_SUBMISSION_DATES s on s.submission_year = r.financial_year and s.fy_submission_month_number = r.financial_month
 WHERE dv_provider_code IN (
         'RAP','RAL','RKE','RRV','RAN','RP4','RP6','R1K','RYJ','RQM','RAS',
         'R1H', -- Barts
@@ -27,11 +29,12 @@ WHERE dv_provider_code IN (
         'RWH', -- East AND North Hertfordshire Teaching NHS Trust
           -- ,'NT411', -- Clementine Churchill Hospital - excluded as not in log processing event table
         'RDU') -- Frimley Health NHS Foundation Trust
-AND feed = 'LSACM'
---latest financial year AND latest month submitted AND latest version submitted
-AND financial_year = (SELECT MAX(financial_year) FROM {{ ref('stg_sdl_meta_file_registry') }} WHERE feed = 'LSACM')
---AND financial_year = (SELECT MAX(financial_year) FROM STAGING.SDL.STG_SDL_META_FILE_REGISTRY WHERE feed = 'LSACM')
-QUALIFY ROW_NUMBER() OVER (PARTITION BY dv_provider_code ORDER BY financial_month DESC,file_version DESC) = 1
+AND r.feed = 'LSACM'
+--latest financial year AND latest month submitted AND latest version submitted and exc;lude early submissions
+AND r.financial_year = (SELECT MAX(financial_year) FROM {{ ref('stg_sdl_meta_file_registry') }} WHERE feed = 'LSACM')
+--AND r.financial_year = (SELECT MAX(financial_year) FROM STAGING.SDL.STG_SDL_META_FILE_REGISTRY WHERE feed = 'LSACM') 
+AND s.submission_date < CURRENT_DATE()
+QUALIFY ROW_NUMBER() OVER (PARTITION BY r.dv_provider_code ORDER BY r.financial_month DESC,file_version DESC) = 1
 )
 --make a new freeze file CTE from latest LSACM - historical files from 2024-25 onwards
 ,freeze_files AS (
@@ -164,7 +167,7 @@ SELECT
     hrg.hrg_description as tariff_description,
     hrg.hrg_chapter,
     hrg.hrg_subchapter,
-    sp.specialty_name as treatment_function,
+    sp.specialty_name,
     sp.specialty_category,
     CASE
         WHEN left(acm.dv_provider_code, 3) in ('RAL', 'RAP') then 'RFL'
