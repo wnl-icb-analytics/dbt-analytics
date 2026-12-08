@@ -1,0 +1,134 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_submission_trends
+
+    description: >
+      Version-aware LSACM submission trend observations for
+      configured WNL core providers.
+
+      Retains one final processed submission version per
+      reporting cycle and activity month, preserving separate
+      provider, recipient and site streams.
+
+      Supports originally reported monthly trends, latest
+      restated monthly positions and historical-month
+      restatement trends.
+
+      Future activity-month representations are excluded.
+      Existing daily DQ history models are unchanged.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+
+    columns:
+
+      - name: table_id
+        description: SLAM feed identifier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [SLAM_LSACM]
+
+      - name: provider_code
+        description: Configured provider organisation code.
+        data_tests:
+          - not_null
+
+      - name: provider_name
+        description: Configured provider name.
+        data_tests:
+          - not_null
+
+      - name: financial_year
+        description: Activity financial year.
+        data_tests:
+          - not_null
+
+      - name: activity_financial_month
+        description: Financial month represented by the activity.
+        data_tests:
+          - not_null
+
+      - name: submission_financial_year
+        description: Financial year of the YTD submission.
+        data_tests:
+          - not_null
+
+      - name: submission_financial_month
+        description: Reporting month of the YTD submission.
+        data_tests:
+          - not_null
+
+      - name: submission_version
+        description: Final selected version within the reporting cycle.
+
+      - name: file_id
+        description: Selected physical file identifier.
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        description: Selected load batch identifier.
+        data_tests:
+          - not_null
+
+      - name: submission_loaded_at
+        description: Platform processing timestamp.
+        data_tests:
+          - not_null
+
+      - name: meta_provider_code
+        description: Submitting provider code.
+
+      - name: meta_recipient_code
+        description: Recipient stream identifier.
+
+      - name: file_site_code
+        description: Submitting site code.
+
+      - name: row_count
+        description: Rows representing the activity month.
+        data_tests:
+          - not_null
+
+      - name: planned_activity
+        description: Planned activity reported in the selected submission.
+
+      - name: actual_activity
+        description: Actual activity reported in the selected submission.
+
+      - name: planned_value
+        description: Planned financial value.
+
+      - name: actual_value
+        description: Actual financial value.
+
+      - name: is_latest_representation
+        description: >
+          True for the latest selected reporting-cycle
+          representation of the activity month within
+          its recipient/site stream.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - financial_year
+              - activity_financial_month
+              - submission_financial_year
+              - submission_financial_month
+              - meta_provider_code
+              - meta_recipient_code
+              - file_site_code
