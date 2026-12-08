@@ -10,15 +10,24 @@
 #   06:00 Sun,Tue-Sat  daily         build --select +tag:daily source:olids+
 #                                    resource_type:snapshot+ tag:indicator_definitions+
 #                                    --indirect-selection cautious --exclude tag:monthly-full
-#   06:00 Mon          weekly        build --select +staging+ tag:indicator_definitions+
-#                                    --exclude tag:monthly-full (skips the 1st)
+#                                    (skips the 1st)
+#   06:00 Mon          weekly        build --select +staging+ +tag:daily source:olids+
+#                                    tag:indicator_definitions+ --exclude tag:monthly-full
+#                                    (skips the 1st)
 #   06:00 1st          monthly-full-refresh
-#                                    build --select +staging+ tag:indicator_definitions+
-#                                    --full-refresh
+#                                    build --select +staging+ +tag:daily source:olids+
+#                                    tag:indicator_definitions+ --full-refresh
 #   09:00, 13:00       sdl-intraday  SDL refresh procs, then
 #                                    build --select source:sdl_wnl+ stg_reference_pod_group_mapping
 #   20:17 1st          dev-monthly-full-refresh
 #                                    build --full-refresh --target dev, from latest main
+#
+# The daily and weekly builds skip the 1st: the monthly full refresh rebuilds
+# everything they select from the same OLIDS data. +tag:daily and source:olids+
+# keep the weekly and monthly selections a superset of the daily one; +staging+
+# alone misses nodes that are neither ancestors nor descendants of staging, such
+# as int_date_spine, the data dictionary assessment models and OLIDS raw views
+# with no staging model.
 #
 # 06:00 follows dbt-olids (04:00). OLIDS snapshots finish by about 02:20 and
 # dbt-olids takes 25-45 minutes, so dbt-analytics reads a fresh OLIDS build.
@@ -62,8 +71,8 @@
 name: dbt Scheduled Runs
 
 # Failure reporting finds the previous green run of a type by this title.
-# Weekly-on-the-1st still titles itself "dbt weekly" even though it skips -
-# run-name resolves before the job runs.
+# Daily and weekly on the 1st still title themselves "dbt daily" or "dbt weekly"
+# even though they skip - run-name resolves before the job runs.
 run-name: dbt ${{ inputs.run_type }}
 
 on:
@@ -80,6 +89,10 @@ on:
           - dev-monthly-full-refresh
           - snapshots
           - sdl-intraday
+      force:
+        description: Run daily or weekly on the 1st, e.g. to recover a failed monthly run
+        type: boolean
+        default: false
 
 # Dev refreshes also share the merge-validation lock before joining the prod queue.
 # Other schedules retain independent workflow runs and use only the job queue below.
@@ -114,6 +127,7 @@ jobs:
         id: plan
         env:
           DISPATCH_RUN_TYPE: ${{ inputs.run_type }}
+          FORCE: ${{ inputs.force }}
         run: |
           case "$DISPATCH_RUN_TYPE" in
             daily|weekly|monthly-full-refresh|dev-monthly-full-refresh|snapshots|sdl-intraday)
@@ -121,17 +135,18 @@ jobs:
             *) echo "Unknown run type: $DISPATCH_RUN_TYPE" >&2; exit 1 ;;
           esac
 
-          # Weekly skips the 1st of the month - the monthly full refresh covers it.
-          if [ "$run_type" = "weekly" ] && [ "$(date -u +%d)" = "01" ]; then
-            echo "1st of month - monthly full refresh covers this; skipping weekly"
+          # Daily and weekly skip the 1st of the month - the monthly full refresh covers them.
+          # force=true runs them anyway, e.g. to rebuild nodes a failed monthly run skipped.
+          if [ "$FORCE" != "true" ] && { [ "$run_type" = "daily" ] || [ "$run_type" = "weekly" ]; } && [ "$(date -u +%d)" = "01" ]; then
+            echo "1st of month - monthly full refresh covers this; skipping $run_type"
             run_type=skip
           fi
 
           dbt_target=prod
           case "$run_type" in
             daily)                dbt_args="build --select +tag:daily source:olids+ resource_type:snapshot+ tag:indicator_definitions+ --indirect-selection cautious --exclude tag:monthly-full" ;;
-            weekly)               dbt_args="build --select +staging+ tag:indicator_definitions+ --exclude tag:monthly-full" ;;
-            monthly-full-refresh) dbt_args="build --select +staging+ tag:indicator_definitions+ --full-refresh" ;;
+            weekly)               dbt_args="build --select +staging+ +tag:daily source:olids+ tag:indicator_definitions+ --exclude tag:monthly-full" ;;
+            monthly-full-refresh) dbt_args="build --select +staging+ +tag:daily source:olids+ tag:indicator_definitions+ --full-refresh" ;;
             dev-monthly-full-refresh) dbt_args="build --full-refresh"; dbt_target=dev ;;
             snapshots)            dbt_args="snapshot" ;;
             sdl-intraday)         dbt_args="build --select source:sdl_wnl+ stg_reference_pod_group_mapping" ;;

@@ -31,7 +31,7 @@ select
     'care_contact' as model_name,
     null::varchar as offending_column,
     count(*) as sentinel_row_count
-from {{ ref('fct_mhsds_care_contact') }}
+from {{ ref('fct_mhsds_care_contact_mhs201') }}
 where least_ignore_nulls(
     care_contact_date,
     earliest_reasonable_offer_date,
@@ -50,7 +50,7 @@ select
     'referral' as model_name,
     null::varchar as offending_column,
     count(*) as sentinel_row_count
-from {{ ref('fct_mhsds_referral') }}
+from {{ ref('fct_mhsds_referral_mhs101') }}
 where least_ignore_nulls(
     referral_received_date,
     decision_to_treat_date,
@@ -72,7 +72,7 @@ select
     'hospital_provider_spell' as model_name,
     null::varchar as offending_column,
     count(*) as sentinel_row_count
-from {{ ref('fct_mhsds_hospital_provider_spell') }}
+from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }}
 where least_ignore_nulls(
     admission_date,
     decided_to_admit_date,
@@ -92,7 +92,7 @@ select
     'ward_stay' as model_name,
     null::varchar as offending_column,
     count(*) as sentinel_row_count
-from {{ ref('fct_mhsds_ward_stay') }}
+from {{ ref('fct_mhsds_ward_stay_mhs502') }}
 where least_ignore_nulls(
     ward_stay_start_date,
     ward_stay_end_date,

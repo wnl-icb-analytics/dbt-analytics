@@ -6,5 +6,5 @@ select
         referral_received_date > reporting_period_end_date
         or referral_rejection_date <= reporting_period_end_date
         or referral_discharge_date <= reporting_period_end_date)) as invalid_open_records
-from {{ ref('fct_mhsds_referral_period') }}
+from {{ ref('fct_mhsds_referral_period_mhs101') }}
 having future_attendance_records > 0 or invalid_open_records > 0

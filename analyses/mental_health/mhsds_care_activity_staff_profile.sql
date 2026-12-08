@@ -1,13 +1,13 @@
 with activity as (
-    select * from {{ ref('fct_mhsds_care_activity') }}
+    select * from {{ ref('fct_mhsds_care_activity_mhs202') }}
 )
 
 , professional as (
-    select * from {{ ref('dim_mhsds_care_professional_period') }}
+    select * from {{ ref('dim_mhsds_care_professional_period_mhs901') }}
 )
 
 , relationship as (
-    select * from {{ ref('rel_mhsds_care_activity_staff') }}
+    select * from {{ ref('rel_mhsds_care_activity_staff_mhs206') }}
 )
 
 , activity_parent_checks as (

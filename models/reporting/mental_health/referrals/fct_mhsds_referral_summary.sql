@@ -14,7 +14,7 @@ with contacts as (
         , max(care_contact_date) as latest_contact_date
         , min(iff(is_attended, care_contact_date, null))
             as first_attended_contact_date
-    from {{ ref('fct_mhsds_care_contact') }}
+    from {{ ref('fct_mhsds_care_contact_mhs201') }}
     group by referral_source_record_id
 )
 , indirect_activity as (
@@ -24,7 +24,7 @@ with contacts as (
 )
 , spells as (
     select referral_source_record_id, count(*) as n_recorded_hospital_spells
-    from {{ ref('fct_mhsds_hospital_provider_spell') }}
+    from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }}
     group by referral_source_record_id
 )
 , teams as (
@@ -64,7 +64,7 @@ select
         and (c.first_attended_contact_date is null or c.first_attended_contact_date > d.as_of_date),
         datediff(day, r.referral_received_date, d.as_of_date), null)
         as days_since_referral_without_attended_contact
-from {{ ref('fct_mhsds_referral') }} as r
+from {{ ref('fct_mhsds_referral_mhs101') }} as r
 cross join {{ ref('int_mhsds_reporting_date') }} as d
 left join contacts as c on r.source_record_id = c.referral_source_record_id
 left join indirect_activity as i on r.source_record_id = i.uniq_serv_req_id
