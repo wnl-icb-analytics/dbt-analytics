@@ -36,6 +36,12 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What's covered
 
+History comes in two forms. **Recalculated** history (`_by_month` models)
+re-runs today's rules over today's records at each past month-end, usually
+the last 60, so later corrections change earlier months. **Tracked** history
+(dbt snapshots) records what each build produced, so values stay as they were
+seen at the time.
+
 - **Longitudinal patient record.** One cross-setting history per person from
   GP, SUS inpatient and outpatient, ECDS, MHSDS, CSDS and e-RS data:
   healthcare events (appointments, contacts, referrals, admissions,
@@ -52,26 +58,31 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
   - around 35 medication groups, such as lipid-lowering, antihypertensives, SGLT2
     inhibitors, GLP-1 agonists, anticoagulants and valproate, plus
     polypharmacy
-  - demographics, ethnicity, registration history, residence and geography
+  - demographics, ethnicity, registration history, residence and geography,
+    with demographics, registration and geography also tracked
   - status flags: carers, care home and hospice residents, homelessness,
     housebound status, looked-after children, pregnancy, smoking, alcohol
     and national data opt-out
 - **Disease registers.** QOF v51 registers alongside NICE-defined and local
   registers such as multimorbidity, frailty, ADHD, autism, MASLD, sickle cell
-  and familial hypercholesterolaemia: around 50 in all, combined per person,
-  most tracked monthly.
+  and familial hypercholesterolaemia: around 50 in all, combined per person. Most
+  have recalculated monthly history, and the combined conditions view is
+  tracked.
 - **NICE indicators.** Around 150 person-level general practice indicators
   across diabetes, CVD, CKD, SMI, asthma, COPD, immunisation and prevention,
-  current and by month, compared with published QOF and national figures.
+  current, recalculated by month and tracked, compared with published QOF
+  and national figures.
 - **Risk stratification.** Cambridge Multimorbidity Score (CCMS) and
-  electronic Frailty Index 2 (eFI2) calculated from GP records, with monthly
-  eFI2 history and CCMS change history; recorded QRisk scores.
+  electronic Frailty Index 2 (eFI2) calculated from GP records, both tracked,
+  with recalculated monthly history for eFI2; recorded QRisk scores, also
+  tracked.
 - **Population segmentation.** Each person with GP registration history
-  placed in one of eight segments, with history.
+  placed in one of eight segments, with recalculated monthly and annual
+  history, also tracked.
 - **Immunisations.** The full routine childhood schedule (6-in-1, rotavirus,
   MenB, PCV, Hib/MenC, MMR/MMRV, 4-in-1 and adolescent doses) and adult
   shingles, pneumococcal and RSV vaccination, with eligibility, uptake and
-  history.
+  recalculated historical uptake.
 - **Flu and COVID.** Seasonal campaign eligibility by clinical risk group
   and vaccination status for each campaign.
 - **Other clinical programmes.** Long term conditions LCS case finding and
