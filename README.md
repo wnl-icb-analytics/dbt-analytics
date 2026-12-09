@@ -132,7 +132,7 @@ automatically. See **[Developing in GitHub Codespaces](docs/codespaces.md)**.
 
 | Script | Description |
 |--------|-------------|
-| `.\start_dbt.ps1` | Installs dbt Fusion if missing, configures git hooks, sets up and loads `.env`, syncs Python tooling, installs dbt packages (auto-runs on terminal open; `start_dbt.sh` on macOS) |
+| `.\start_dbt.ps1` | Installs dbt Fusion if missing, configures git hooks, sets up and loads `.env`, syncs Python tooling, installs dbt packages (auto-runs on terminal open; `start_dbt.sh` on macOS and Linux) |
 | `.\build_changed.ps1` | Build only changed models (auto-detects from git diff) |
 
 **Flags for `build_changed`:**
@@ -146,7 +146,7 @@ automatically. See **[Developing in GitHub Codespaces](docs/codespaces.md)**.
 
 ## Common commands
 
-The VS Code workspace runs `start_dbt.ps1` (Windows) or `start_dbt.sh` (macOS) when you open a terminal.
+The VS Code workspace runs `start_dbt.ps1` (Windows) or `start_dbt.sh` (macOS) when you open a terminal. On Linux, run `source start_dbt.sh` yourself; Codespaces doesn't need it.
 
 | Command | Description |
 |---------|-------------|
