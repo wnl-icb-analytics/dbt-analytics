@@ -45,9 +45,10 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
   through national code clusters and our own ECL-defined SNOMED clusters:
   - around 130 observation concepts, such as blood pressure, HbA1c, lipids,
     eGFR and urine ACR, BMI, spirometry, screening and vaccinations, with
-    units standardised, implausible values flagged, results categorised
-    against clinical and QOF thresholds, and full history alongside the
-    latest value
+    full history alongside the latest value. Key measures such as HbA1c,
+    blood pressure and eGFR also have units standardised, implausible values
+    flagged and results categorised against clinical and QOF thresholds;
+    others, such as blood glucose, keep their source units
   - around 35 medication groups, such as lipid-lowering, antihypertensives, SGLT2
     inhibitors, GLP-1 agonists, anticoagulants and valproate, plus
     polypharmacy
