@@ -132,8 +132,8 @@ automatically. See **[Developing in GitHub Codespaces](docs/codespaces.md)**.
 
 | Script | Description |
 |--------|-------------|
-| `.\start_dbt.ps1` | Installs dbt Fusion if missing, configures git hooks, sets up and loads `.env`, syncs Python tooling, installs dbt packages (auto-runs on terminal open; `start_dbt.sh` on macOS and Linux) |
-| `.\build_changed.ps1` | Build only changed models (auto-detects from git diff) |
+| `start_dbt.ps1` | Sets up the environment: Fusion if missing, git hooks, `.env`, Python tooling, dbt packages. Runs on terminal open. `start_dbt.sh` on macOS and Linux |
+| `build_changed.ps1` | Builds only changed models (auto-detects from git diff) |
 
 **Flags for `build_changed`:**
 
