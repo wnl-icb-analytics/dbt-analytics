@@ -255,14 +255,35 @@ SELECT
         )
         then 'Elective' ELSE 'Fixed'
     END AS api_type,
-     --define SPEC_COMM_FLAG for reporting. icb_delegation_26_27 = 'BLUE' is locally commissioned so use the CSSC code for Funding Status. 202526 is the same delegation as 202627
+   --define SPEC_COMM_FLAG for reporting. icb_delegation_26_27 = 'BLUE' is locally commissioned so use the CSSC code for Funding Status. 202526 is the same delegation as 202627
 CASE
-        WHEN acm.commissioner_code in ('13Q','13R') then 'Retained'
-        WHEN acm.service_code = 'NULL' or acm.service_code is null or acm.service_code = '99999' then 'ICB-commissioned'
-        WHEN upper(acm.service_code) like '%XXX' AND ser.service_code is not null then cs.funding_status
-        WHEN ser.icb_delegation_26_27 <> 'BLUE' then ser.current_funding_status
-        WHEN ser.icb_delegation_26_27 = 'BLUE' then cs.funding_status
-        ELSE 'Invalid Service Code' END AS spec_comm_flag,       
+    WHEN acm.commissioner_code IN ('13Q','13R')
+        THEN 'Retained'
+
+    WHEN acm.service_code = 'NCBPSXXX'
+        THEN COALESCE(cs.funding_status, 'Retained')
+
+    WHEN upper(acm.service_code) LIKE '%TOP%'
+        THEN COALESCE(cs.funding_status, 'Retained')
+
+    WHEN acm.service_code = 'CCGPS08S_EXC'
+         OR acm.service_code = 'NULL'
+         OR acm.service_code IS NULL
+         OR acm.service_code LIKE '%99999%'
+        THEN 'ICB-commissioned'
+
+    WHEN upper(acm.service_code) LIKE '%XXX'
+         AND ser.service_code IS NOT NULL
+        THEN cs.funding_status
+
+    WHEN ser.icb_delegation_26_27 <> 'BLUE'
+        THEN ser.current_funding_status
+
+    WHEN ser.icb_delegation_26_27 = 'BLUE'
+        THEN cs.funding_status
+
+    ELSE 'Invalid Service Code'
+END AS spec_comm_flag,        
 CASE 
     WHEN tariff_code = 'UZ01Z' then 'Uncoded HRG'
       WHEN ifnull(national_tariff_indicator,national_tariff_pb_r_flag) in ('Y','y','1') then 'National'
