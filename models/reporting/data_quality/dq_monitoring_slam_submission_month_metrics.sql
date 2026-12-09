@@ -31,17 +31,27 @@
 
 with slam_providers as (
 
+    -- =================================================
+    -- Analytical provider eligibility.
+    --
+    -- Includes configured CORE providers and enabled
+    -- OUT_OF_SECTOR pilot providers.
+    --
+    -- Operational DQ monitoring remains unchanged.
+    -- =================================================
+
     select
         provider_code,
         provider_name
 
-    from {{ ref('dq_monitoring_provider_config') }}
+    from {{
+        ref('dq_monitoring_slam_analysis_provider_config')
+    }}
 
-    where dataset_group = 'SLAM'
-      and provider_scope = 'CORE'
-      and monitor_individually = true
+    where analysis_enabled = true
 
 ),
+
 
 
 submission_files as (
