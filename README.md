@@ -36,12 +36,6 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What's covered
 
-History comes in two forms. **Recalculated** history (`_by_month` models)
-re-runs today's rules over today's records at each past month-end, usually
-the last 60, so later corrections change earlier months. **Tracked** history
-(dbt snapshots) records what each build produced, so values stay as they were
-seen at the time.
-
 - **Longitudinal patient record.** One cross-setting history per person from
   GP, SUS inpatient and outpatient, ECDS, MHSDS, CSDS and e-RS data:
   healthcare events (appointments, contacts, referrals, admissions,
@@ -99,6 +93,12 @@ seen at the time.
 - **Semantic views.** Around 20 Snowflake semantic views (population,
   conditions, NICE indicators, prescribing, vaccinations, acute activity,
   MHSDS, CSDS) for BI and natural-language querying.
+
+History above comes in two forms. **Recalculated** history (`_by_month`
+models) re-runs today's rules over today's records at each past month-end, usually
+the last 60, so later corrections change earlier months. **Tracked** history
+(dbt snapshots) records what each build produced, so values stay as they were
+seen at the time.
 
 ## Quick start
 
