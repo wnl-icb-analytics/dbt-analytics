@@ -14,17 +14,19 @@ This model prepares the Ambulance source data (DATA_LAKE.SDL.AMB source table),
 for downstream modelling and reporting.
 
 Grain:
-One row per ambulance incident.
+One row per incident per submission (incident ID + flex/freeze + meta version ID). 
+Every incident has 1 freeze row and 1 or 2 flex rows.
 
 Key Features:
-• Retains all records from the source table
+• Retains all records from the source table for submissions 2025 onwards
+• Submissions have not been de-duplicated
 • Includes only columns required for downstream modelling and reporting
 • Standardises column names to ICB snake-case naming convention
 • Converts dates and timestamps to the correct data types.
 • Removes unused columns.
 
 Inclusion Criteria:
-• All records from MASTER_AMB_DATA.
+• All records from MASTER_AMB_DATA from 2025 onwards (DLP_FINANCIAL_YEAR > 2024)
 
 Known Limitations:
 • Some fields are awaiting confirmation from the legacy reporting model.
@@ -39,6 +41,8 @@ SELECT
     , "DLP_FINANCIAL_MONTH" as dlp_financial_month
     , "DLP_FINANCIAL_YEAR" as dlp_financial_year
     , "DLP_BASELINE_FINANCIAL_MONTH" as dlp_baseline_financial_month
+    , "META_VERSION_ID" as meta_version_id
+    , "META_SK_ROW_ID" as meta_sk_row_id
 
     -------------------------------------------------------------------------
     -- Incident Identifiers
@@ -130,3 +134,5 @@ SELECT
     , "CONVEYANCE_GROUP_REVISED" as conveyance_group_revised
 
 FROM {{ ref('raw_sdl_wnl_amb') }}
+-- TEMPORARY: 2025 onwards while building to remove once pre-2025 data is investigated.
+WHERE DLP_FINANCIAL_YEAR >2024

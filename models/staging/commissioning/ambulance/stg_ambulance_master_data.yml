@@ -3,23 +3,35 @@ version: 2
 models:
   - name: stg_ambulance_master_data
     description: >-
-      Staging model for the London Ambulance Service data landed in Snowflake. Grain to be confirmed.
-      Note each incident (identifid by IncidentID) appears in both the Flex version and Freeze version.
+      Ambulance incidents from London Ambulance Service (LAS).
+      Grain: one row per incident per submission (incident ID + flex/freeze + meta version ID). 
+      Each incident usually has 1 freeze row and 1 or 2 flex rows.
+      Only includes financial year 2025 onwards for now, as earlier data is being investigated.
+     
     config:
       meta:
         owner:
           name: SusieRahman
          
     tests:
-      - dbt_expectations.expect_table_row_count_to_be_between:
+      - dbt_utils.unique_combination_of_columns:
           arguments:
-            min_value: 1
+            combination_of_columns:
+              - incident_id
+              - dlp_flex_or_freeze
+              - meta_version_id
+          config:
+            severity: warn
        
             
     columns:
-       # TODO: replace with the real key once confirmed in exploration
        - name: dlp_flex_or_freeze
          description: 'Indicates whether the record is in the flex or frozen data submission'
+         tests:
+            - not_null
+            - accepted_values:
+                arguments:
+                  values: ['Flex','Freeze']
           
        - name: dlp_commissioner_code
          description: 'Code of the commissioner (ICB) responsible for the activity'
@@ -32,9 +44,22 @@ models:
           
        - name: dlp_baseline_financial_month
          description: 'Financial month used for baseline comparison'
-       
+
+       - name: meta_version_id
+         description: "Identifies the submission version the row came from."
+         tests:
+          - not_null
+
+       - name: meta_sk_row_id
+         description: "Unique row identifier added by the data lake."
+         tests:
+          - unique
+          - not_null
+ 
        - name: incident_id
-         description: 'Unique identifier for ambulance incident'
+         description: 'Ambulance incident identifier'
+         tests:
+            - not_null
     
        - name: cad_number
          description: 'Computer Aided Dispatch reference for the incident'
@@ -177,13 +202,13 @@ models:
        - name: mh_callsign_s_t
          description: 'Mental health callsign for see and treat'
 
-       - name: hmh_callsign_s_t_base
+       - name: mh_callsign_s_t_base
          description: 'Base or station of the S&T mental health vehicle'
 
        - name: mh_callsign_s_c
          description: 'Mental health callsign for see and convey'
 
-       - name: mh_callsign_mhta
+       - name: callsign_mhta
          description: 'Mental health response callsign'
 
        - name: mh_S136
@@ -198,10 +223,10 @@ models:
        - name: h_t_clinically_closed
          description: 'Whether a clinician closed the call after hear and treat'
 
-       - name: outcome_dispostion
+       - name: outcome_disposition
          description: 'Final disposition of the incident'
 
-       - name: outcome_dispostion_code
+       - name: outcome_disposition_code
          description: 'Code for the disposition'
 
        - name: conveyance_group_revised
