@@ -127,6 +127,8 @@ LEFT JOIN {{ ref('stg_reference_wnl_reporting_names') }} n using (provider_code)
     --FROM STAGING.SLAM.STG_LSACM acm
     INNER JOIN all_files fr
         ON acm.meta_file_id = fr.fileid
+        --prevent other site activity from being included for WH and Kings under the same file identifier
+        AND acm.dv_provider_code = fr.provider_code
     LEFT JOIN latest_files lf
         ON acm.dv_provider_code = lf.provider_code
     WHERE acm.commissioner_code IN (
