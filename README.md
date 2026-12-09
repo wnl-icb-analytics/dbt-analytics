@@ -24,10 +24,12 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
 - **National definitions first.** Shared models follow published
   specifications (QOF business rules, NICE indicators, the NHS Data Model and
   Dictionary, ECDS) and document where they differ.
-- **One WNL-wide platform.** Models cover the whole WNL footprint and replace
-  legacy pipelines such as MAIN_DATA and DATA_LAKE__NCL.
+- **One WNL-wide platform.** Models are being extended to the whole WNL
+  footprint, replacing legacy pipelines such as MAIN_DATA and the
+  DATA_LAKE__NCL reporting objects.
 - **Checked against published figures.** Outputs are compared with QOF,
-  Fingertips and NHS England publications, and gaps are documented (see
+  CVDPREVENT, the National Diabetes Audit, UKHSA and other NHS England
+  publications, and gaps are documented (see
   [NICE indicator benchmarks](docs/nice-benchmarks.md)).
 - **Open by default.** Code, rules and validation are public so other NHS
   organisations can reuse or challenge them. No patient data is committed.
@@ -41,12 +43,12 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
   medications), keeping the original coding and dates.
 - **Primary care (OLIDS).** GP data modelled by clinical concept, read
   through national code clusters and our own ECL-defined SNOMED clusters:
-  - over 150 observation concepts, such as blood pressure, HbA1c, lipids,
+  - around 130 observation concepts, such as blood pressure, HbA1c, lipids,
     eGFR and urine ACR, BMI, spirometry, screening and vaccinations, with
     units standardised, implausible values flagged, results categorised
     against clinical and QOF thresholds, and full history alongside the
     latest value
-  - around 40 medication groups, such as statins, antihypertensives, SGLT2
+  - around 35 medication groups, such as lipid-lowering, antihypertensives, SGLT2
     inhibitors, GLP-1 agonists, anticoagulants and valproate, plus
     polypharmacy
   - demographics, ethnicity, registration history, residence and geography
@@ -55,16 +57,16 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
     and national data opt-out
 - **Disease registers.** QOF v51 registers alongside NICE-defined and local
   registers such as multimorbidity, frailty, ADHD, autism, MASLD, sickle cell
-  and familial hypercholesterolaemia: around 50 in all, combined per person
-  and tracked monthly.
+  and familial hypercholesterolaemia: around 50 in all, combined per person,
+  most tracked monthly.
 - **NICE indicators.** Around 150 person-level general practice indicators
   across diabetes, CVD, CKD, SMI, asthma, COPD, immunisation and prevention,
   current and by month, compared with published QOF and national figures.
 - **Risk stratification.** Cambridge Multimorbidity Score (CCMS) and
   electronic Frailty Index 2 (eFI2) calculated from GP records, with monthly
-  history; recorded QRisk scores.
-- **Population segmentation.** Every registered person placed in one of eight
-  segments, with history.
+  eFI2 history and CCMS change history; recorded QRisk scores.
+- **Population segmentation.** Each person with GP registration history
+  placed in one of eight segments, with history.
 - **Immunisations.** The full routine childhood schedule (6-in-1, rotavirus,
   MenB, PCV, Hib/MenC, MMR/MMRV, 4-in-1 and adolescent doses) and adult
   shingles, pneumococcal and RSV vaccination, with eligibility, uptake and
@@ -78,7 +80,7 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
   encounters, cancer waiting time pathways and waiting lists.
 - **Mental health and community services.** MHSDS and CSDS referrals,
   contacts, caseloads, inpatient spells, Mental Health Act periods and
-  currencies, using NHS England table numbers.
+  currencies; MHSDS models use NHS England table numbers.
 - **Resource and cost.** Cost and resource indices across settings.
 - **Reference data.** NHS Data Dictionary code lists from UKHFD, clinical
   terminology and organisation hierarchies.
@@ -88,16 +90,18 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Quick start
 
+New to the project? Follow
+[Set up your development environment](https://dbt-onboarding.vercel.app/practice/setup)
+on the onboarding site. The short version:
+
 ```powershell
-# Clone
 git clone https://github.com/wnl-icb-analytics/dbt-analytics && cd dbt-analytics
 
-# Configure credentials
-Copy-Item env.example .env    # Edit with your Snowflake credentials
+# Once per machine: allow local PowerShell scripts
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
-# Bootstrap: installs the dbt Fusion engine, configures git hooks, loads .env
+# Bootstrap: git hooks, dbt Fusion, Python tooling, .env (prompts on first run), dbt packages
 .\start_dbt.ps1
-dbt deps
 dbt debug
 ```
 
@@ -108,15 +112,15 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup including commit signing.
 
 ## Codespaces
 
-Cloud dev with no local install: add your Snowflake secrets once (a PAT is the
-recommended auth), create a codespace, and Fusion + packages are set up
+Cloud dev with no local install: add your Snowflake secrets once, including a
+PAT (browser SSO can't complete inside a codespace), create a codespace, and Fusion + packages are set up
 automatically. See **[Developing in GitHub Codespaces](docs/codespaces.md)**.
 
 ## Helper scripts
 
 | Script | Description |
 |--------|-------------|
-| `.\start_dbt.ps1` | Installs/updates dbt Fusion, configures hooks, loads `.env` (auto-runs on terminal open; `start_dbt.sh` on macOS) |
+| `.\start_dbt.ps1` | Installs dbt Fusion if missing, configures git hooks, sets up and loads `.env`, syncs Python tooling, installs dbt packages (auto-runs on terminal open; `start_dbt.sh` on macOS) |
 | `.\build_changed.ps1` | Build only changed models (auto-detects from git diff) |
 
 **Flags for `build_changed`:**
@@ -125,10 +129,12 @@ automatically. See **[Developing in GitHub Codespaces](docs/codespaces.md)**.
 - `-d` downstream dependents
 - `-r` run only (no tests)
 - `-t` test only
+- `-Base <branch>` compare against another branch (default `main`)
+- `-DryRun` print the dbt command without running it
 
 ## Common commands
 
-The VS Code workspace runs `.\start_dbt.ps1` automatically when you open a terminal.
+The VS Code workspace runs `start_dbt.ps1` (Windows) or `start_dbt.sh` (macOS) when you open a terminal.
 
 | Command | Description |
 |---------|-------------|
@@ -162,7 +168,7 @@ models/
 └── partner/       # Governed partner datasets and access rules
 ```
 
-Source data (mainly `DATA_LAKE`, `DATA_LAKE__NCL` and `UKHFD`) follows source
+Source data (mainly `DATA_LAKE`, `DATA_LAKE__NCL`, `UKHFD` and `Dictionary`) follows source
 to raw to staging. Only staging models may
 reference `raw_` models. Published, partner and semantic models serve downstream
 consumers.
@@ -207,7 +213,7 @@ Older learning guides now live in [docs/archive/](docs/archive/), superseded by 
 
 | Layer | Purpose |
 |-------|---------|
-| DATA_LAKE, DATA_LAKE__NCL, UKHFD | Source data read by generated raw models |
+| DATA_LAKE, DATA_LAKE__NCL, UKHFD, Dictionary | Source data read by generated raw models |
 | STAGING | Raw passthrough views (DBT_RAW) and cleaned source data (schema per source) |
 | REFERENCE | Shared lookups, code lists, terminology and organisation data |
 | MODELLING | Named, tested transformations and shared domain rules |
@@ -215,10 +221,11 @@ Older learning guides now live in [docs/archive/](docs/archive/), superseded by 
 | REPORTING | Analytics-ready datasets with business metrics |
 | REPORTING.SEMANTIC | Snowflake semantic views over established models |
 | PUBLISHED_REPORTING__SECONDARY_USE | Population health and operational analytics |
-| PUBLISHED_REPORTING__DIRECT_CARE | Individual patient care (consent-based access) |
+| PUBLISHED_REPORTING__DIRECT_CARE | Direct care use; opt-out filtering not applied |
 | PUBLISHED_REPORTING__PARTNER | Governed partner datasets |
 
-Development uses `DEV__` prefixed databases (e.g., `DEV__MODELLING`).
+Development uses `DEV__` prefixed databases (e.g., `DEV__MODELLING`). Seeds
+always build to `DATA_LAKE__NCL.DBT_SEEDS`.
 
 ### Where models land in Snowflake
 
@@ -240,7 +247,7 @@ Development uses `DEV__` prefixed databases (e.g., `DEV__MODELLING`).
 **How it works:**
 
 - **Database**: Set by `+database` in `dbt_project.yml`, prefixed with `DEV__` in dev
-- **Schema**: Explicit `+schema` wins. Otherwise staging uses the source-system folder, reference the subfolder, `olids` and `cancer` use `{DOMAIN}_{SUBDOMAIN}` (`cancer` with a double underscore), and other modelling and reporting domains use the domain folder
+- **Schema**: Explicit `+schema` wins. Otherwise staging uses the source-system folder, reference the subfolder, `olids` and `cancer` use `{DOMAIN}_{SUBDOMAIN}` (`cancer` with a double underscore), published `olids` subfolders use `OLIDS_{SUBFOLDER}`, and other modelling and reporting domains use the domain folder. Anything else falls back to the profile schema (`DBT_DEV`/`DBT_PROD`)
 
 The naming logic is in `macros/overrides/generate_database_name.sql` and `generate_schema_name.sql`.
 
