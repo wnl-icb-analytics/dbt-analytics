@@ -42,7 +42,10 @@ are in [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Primary care (OLIDS).** GP data modelled by clinical concept, read
   through national code clusters and our own ECL-defined SNOMED clusters:
   - over 150 observation concepts, such as blood pressure, HbA1c, lipids,
-    eGFR and urine ACR, BMI, spirometry, screening and vaccinations
+    eGFR and urine ACR, BMI, spirometry, screening and vaccinations, with
+    units standardised, implausible values flagged, results categorised
+    against clinical and QOF thresholds, and full history alongside the
+    latest value
   - around 40 medication groups, such as statins, antihypertensives, SGLT2
     inhibitors, GLP-1 agonists, anticoagulants and valproate, plus
     polypharmacy
