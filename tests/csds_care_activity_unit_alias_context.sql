@@ -1,5 +1,5 @@
 -- An alias label requires its documented measurement context and cannot replace an exact match.
-select a.source_record_id
+select a.activity_occurrence_id
 from {{ ref('fct_csds_care_activity') }} as a
 left join {{ ref('clinical_unit_of_measurement') }} as exact_unit
     on trim(a.observation_unit_code) = exact_unit.code

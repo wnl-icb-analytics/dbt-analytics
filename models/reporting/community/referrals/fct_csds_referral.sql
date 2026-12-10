@@ -1,7 +1,6 @@
 select
-    r.unique_service_request_identifier as source_record_id
+    r.unique_service_request_identifier as referral_id
     , 'CSDS' as source_dataset
-    , r.unique_service_request_identifier as referral_id
     , r.service_request_identifier as local_referral_id
     , r.cyp101_unique_id as source_row_id
     , r.person_id

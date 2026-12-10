@@ -163,8 +163,8 @@ The facts keep their original populations and keys: 15,325,459 referrals and
 `local_referral_id`, `local_contact_id`, `team_id`, `local_team_id` and
 `submission_id`. Staging retains the source field names. `source_record_id`
 remains the standard key for the cross-source models. Contact `referral_id`
-joins the referral fact's `source_record_id`; the duplicate parent-key alias
-has been removed.
+joins the referral fact's `referral_id` (renamed from `source_record_id` in
+December 2026); the duplicate parent-key alias has been removed.
 
 Organisation codes now have names beside them. The shared `organisation`
 reference exposes 447,213 codes with their latest available names: 340,689 from
@@ -232,7 +232,7 @@ join reads the referral delivered with the contact:
 
 ```sql
 select
-    contact.source_record_id,
+    contact.referral_contact_id,
     contact.is_submitted_referral_person_consistent,
     submitted.referral_request_received_date as submitted_referral_received_date
 from {{ ref('fct_csds_care_contact') }} as contact

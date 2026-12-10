@@ -1,5 +1,5 @@
 select
-    {{ dbt_utils.generate_surrogate_key(['a.unique_submission_id', 'a.unique_care_activity_identifier']) }} as source_record_id
+    {{ dbt_utils.generate_surrogate_key(['a.unique_submission_id', 'a.unique_care_activity_identifier']) }} as activity_occurrence_id
     , 'CSDS' as source_dataset
     , a.cyp202_unique_id as source_row_id
     , a.unique_care_activity_identifier as activity_id
@@ -9,7 +9,7 @@ select
     , c.unique_service_request_identifier as referral_id
     , case when c.cyp201_unique_id is not null then
         {{ dbt_utils.generate_surrogate_key(['c.unique_service_request_identifier', 'c.unique_care_contact_identifier']) }}
-    end as contact_source_record_id
+    end as referral_contact_id
     , c.cyp201_unique_id as contact_source_row_id
     , a.person_id
     , b.sk_patient_id
@@ -33,7 +33,7 @@ select
     , loc.description as activity_location_type_name
     , a.community_care_activity_type as activity_type_code
     , activity_type.description as activity_type_name
-    , a.clinical_contact_duration_of_care_activity as clinical_contact_duration_minutes
+    , a.clinical_contact_duration_of_care_activity as care_activity_duration_minutes
     , a.care_professional_local_identifier as local_lead_professional_id
     , a.unique_care_professional_id_local as lead_professional_id
     , a.procedure_scheme_in_use_community_care as procedure_scheme_code
@@ -75,10 +75,10 @@ select
     , a.effective_from as source_file_received_at
     , a.csds_version
     , a.file_type
-    , latest_parent.source_record_id is not null as is_contact_linked
-    , case when latest_parent.source_record_id is null or a.person_id is null or latest_parent.person_id is null then null
+    , latest_parent.referral_contact_id is not null as is_contact_linked
+    , case when latest_parent.referral_contact_id is null or a.person_id is null or latest_parent.person_id is null then null
         else a.person_id = latest_parent.person_id end as is_contact_person_consistent
-    , case when latest_parent.source_record_id is null or c.cyp201_unique_id is null then null
+    , case when latest_parent.referral_contact_id is null or c.cyp201_unique_id is null then null
         else c.cyp201_unique_id = latest_parent.source_row_id end as is_contact_occurrence_consistent
 from {{ ref('stg_csds_care_activity_history') }} as a
 left join {{ ref('stg_csds_care_contact_history') }} as c

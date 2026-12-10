@@ -6,15 +6,15 @@
     cluster_by=['sk_patient_id', 'coalesce(event_at, event_date::timestamp_ntz)'],
     tags=['healthcare_event_stream', 'daily'],
     pre_hook="{{ navigation_build_warehouse() }}",
-    post_hook=["{{ navigation_remove_withdrawn_records([('referral', 'fct_csds_referral', 'source_record_id'), ('care_contact', 'fct_csds_care_contact', 'source_record_id'), ('onward_referral', 'fct_csds_onward_referral', 'source_record_id')]) }}", "{{ navigation_build_warehouse(restore=true) }}"]
+    post_hook=["{{ navigation_remove_withdrawn_records([('referral', 'fct_csds_referral', 'referral_id'), ('care_contact', 'fct_csds_care_contact', 'referral_contact_id'), ('onward_referral', 'fct_csds_onward_referral', 'onward_referral_id')]) }}", "{{ navigation_build_warehouse(restore=true) }}"]
 ) }}
 
 -- One recorded milestone per source record; the primary milestone retains unknown dates.
 with referral_team_types as (
     select
         referral_id,
-        iff(count(distinct service_type_code) = 1, max(service_type_code), null)::varchar as service_or_team_type_code,
-        iff(count(distinct service_type_code) = 1, max(iff(service_type_code is not null, service_type_name, null)), null)::varchar as service_or_team_type_name
+        iff(count(distinct service_or_team_type_code) = 1, max(service_or_team_type_code), null)::varchar as service_or_team_type_code,
+        iff(count(distinct service_or_team_type_code) = 1, max(iff(service_or_team_type_code is not null, service_or_team_type_name, null)), null)::varchar as service_or_team_type_name
     from {{ ref('fct_csds_referral_service') }}
     -- Services recorded for a different person do not describe this referral.
     where is_referral_person_consistent is distinct from false
@@ -24,7 +24,7 @@ select
     s.sk_patient_id::varchar as sk_patient_id,
     s.person_id::varchar as source_person_id,
     'referral'::varchar as source_record_type,
-    s.source_record_id::varchar as source_record_id,
+    s.referral_id::varchar as source_record_id,
     'fct_csds_referral'::varchar as source_model_name,
     'community'::varchar as care_setting,
     null::varchar as attendance_code,
@@ -77,7 +77,7 @@ select
     s.sk_patient_id::varchar as sk_patient_id,
     s.person_id::varchar as source_person_id,
     'care_contact'::varchar as source_record_type,
-    s.source_record_id::varchar as source_record_id,
+    s.referral_contact_id::varchar as source_record_id,
     'fct_csds_care_contact'::varchar as source_model_name,
     'community'::varchar as care_setting,
     s.attendance_code::varchar as attendance_code,
@@ -122,7 +122,7 @@ select
     s.sk_patient_id::varchar as sk_patient_id,
     s.person_id::varchar as source_person_id,
     'onward_referral'::varchar as source_record_type,
-    s.source_record_id::varchar as source_record_id,
+    s.onward_referral_id::varchar as source_record_id,
     'fct_csds_onward_referral'::varchar as source_model_name,
     'community'::varchar as care_setting,
     null::varchar as attendance_code,
@@ -142,10 +142,10 @@ select
     null::varchar as referring_organisation_name,
     s.receiving_organisation_code::varchar as receiving_organisation_code,
     s.receiving_organisation_name::varchar as receiving_organisation_name,
-    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'referral', null)::varchar as parent_record_type,
-    iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null)::varchar as parent_record_id,
-    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'fct_csds_referral', null)::varchar as parent_model_name,
-    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
+    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_id, null) is not null, 'referral', null)::varchar as parent_record_type,
+    iff(s.is_referral_person_consistent is distinct from false, s.referral_id, null)::varchar as parent_record_id,
+    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_id, null) is not null, 'fct_csds_referral', null)::varchar as parent_model_name,
+    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
     null::varchar as priority_code,

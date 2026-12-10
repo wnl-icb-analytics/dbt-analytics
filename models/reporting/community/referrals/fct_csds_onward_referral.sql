@@ -1,12 +1,12 @@
 select
-    {{ dbt_utils.generate_surrogate_key(['s.unique_service_request_identifier', 's.onward_referral_date', 's.onward_referral_reason']) }} as source_record_id
+    {{ dbt_utils.generate_surrogate_key(['s.unique_service_request_identifier', 's.onward_referral_date', 's.onward_referral_reason']) }} as onward_referral_id
     , s.cyp105_unique_id as source_row_id
     , s.person_id
     , b.sk_patient_id
-    , s.unique_service_request_identifier as referral_source_record_id
-    , p.source_record_id is not null as is_referral_linked
+    , s.unique_service_request_identifier as referral_id
+    , p.referral_id is not null as is_referral_linked
     , case
-        when p.source_record_id is null or s.person_id is null or p.person_id is null then null
+        when p.referral_id is null or s.person_id is null or p.person_id is null then null
         else s.person_id = p.person_id
     end as is_referral_person_consistent
     , s.onward_referral_date
@@ -26,7 +26,7 @@ from {{ ref('stg_csds_onward_referral') }} as s
 left join {{ ref('stg_csds_referral_history') }} as r
     on s.unique_submission_id = r.unique_submission_id
     and s.unique_service_request_identifier = r.unique_service_request_identifier
-left join {{ ref('fct_csds_referral') }} as p on s.unique_service_request_identifier = p.source_record_id
+left join {{ ref('fct_csds_referral') }} as p on s.unique_service_request_identifier = p.referral_id
 left join {{ ref('stg_csds_bridging') }} as b on s.person_id = b.person_id
 left join {{ ref('organisation') }} as provider
     on upper(trim(s.organisation_code_provider)) = provider.organisation_code

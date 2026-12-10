@@ -8,25 +8,36 @@ models:
       borough. Rows without an sk_patient_id, or whose patient has no in-area registered
       or residence borough, are visible to no partner. sk_patient_id is cast to VARCHAR
       to match the policy; all other columns are as in fct_csds_currency_contacts.
-      Costed CSDS community contact currencies. Grain: one row per
-      unique_service_request_identifier and unique_care_contact_identifier; providers
-      reuse local contact identifiers across referrals. Population: all classified
+      Costed CSDS community contact currencies. Grain: one row per referral and
+      contact, joining fct_csds_care_contact on referral_contact_id; providers reuse local contact
+      identifiers across referrals. Population: all classified
       CYP201 contacts. Time semantics: each contact is allocated to the fiscal year
       containing care_contact_date and rebased from 2026/27 with the GDP deflator.
 
     config:
       meta:
+        primary_key: [referral_contact_id]
         owner:
           name: Partner Manager
 
     columns:
-      - name: unique_service_request_identifier
+      - name: referral_contact_id
         description: >
-          Unique service request identifier.
+          Key of the referral and contact identifiers; joins referral_contact_id in
+          fct_csds_care_contact.
+        data_tests:
+          - unique
+          - not_null
 
-      - name: unique_care_contact_identifier
+      - name: referral_id
         description: >
-          Unique care contact identifier.
+          Provider-qualified referral identifier; joins referral_id in
+          fct_csds_referral.
+
+      - name: contact_id
+        description: >
+          Provider-qualified contact identifier; with referral_id, joins
+          fct_csds_care_contact.
 
       - name: sk_patient_id
         description: >
@@ -37,7 +48,7 @@ models:
         description: >
           CSDS person identifier.
 
-      - name: org_id_prov
+      - name: provider_organisation_code
         description: >
           Provider organisation code.
 
@@ -45,13 +56,15 @@ models:
         description: >
           Care contact date.
 
-      - name: dm_icb_commissioner
+      - name: attributed_icb_commissioner_code
         description: >
-          Derived ICB commissioner code.
+          Source-derived ICB commissioner of the contact, or of its referral
+          when the contact has none.
 
-      - name: dm_sub_icb_commissioner
+      - name: attributed_sub_icb_commissioner_code
         description: >
-          Derived sub-ICB commissioner code.
+          Source-derived sub-ICB commissioner of the contact, or of its referral
+          when the contact has none.
 
       - name: practice_code
         description: >
@@ -84,15 +97,15 @@ models:
         description: >
           Borough where the GP practice is registered.
 
-      - name: lsoa21_residence
+      - name: residence_lsoa_2021_code
         description: >
           2021 LSOA code for latest submitted residence.
 
-      - name: residence_borough
+      - name: residence_local_authority_name
         description: >
-          Borough for latest submitted residence.
+          Local authority (borough) of latest submitted residence.
 
-      - name: sub_icb_of_residence
+      - name: residence_sub_icb_code
         description: >
           Sub-ICB location code of latest submitted residence.
 
@@ -100,9 +113,9 @@ models:
         description: >
           Fiscal year containing the care contact date.
 
-      - name: attendance_status
+      - name: source_attendance_status_code
         description: >
-          Care contact attendance status.
+          Supplied attendance status field, as on fct_csds_care_contact.
 
       - name: is_costed_attendance
         description: >
@@ -137,9 +150,3 @@ models:
           Price multiplied by MFF and GDP deflator ratio, or zero for uncosted
           attendance.
 
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - unique_service_request_identifier
-              - unique_care_contact_identifier

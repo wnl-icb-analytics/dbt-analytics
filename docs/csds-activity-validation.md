@@ -136,9 +136,9 @@ Compile it with the established DEV target; no patient rows are returned.
 
 Reporting uses `activity_id`, `contact_id`, `referral_id`, `team_id` and
 `submission_id`. Local provider identifiers have a `local_` prefix. Staging
-retains source field names. Each fact retains its own `source_record_id` for the
-common adapter interface. `referral_id` joins directly to the referral fact's
-`source_record_id`; `contact_source_record_id` is the distinct hashed contact key.
+retains source field names. Since December 2026 each fact's grain key is named
+after its subject (`referral_id`, `referral_contact_id`, `activity_occurrence_id`)
+and children join on the same name; the facts no longer expose `source_record_id`.
 Lead professional identifiers are labelled explicitly. CYP901 staffing fields
 are not included because their submission-level linkage needs separate source work.
 

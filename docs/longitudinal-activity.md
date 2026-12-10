@@ -316,7 +316,8 @@ Existing source key names remain available:
 
 | Detail model | Key represented by `source_record_id` |
 |---|---|
-| MHSDS and CSDS facts | `source_record_id`; MHSDS legal-status, order, recall, leave, restrictive-intervention and discharge-readiness facts use their entity ID, such as `mental_health_act_period_id` |
+| CSDS facts | Each fact's grain key: `referral_id`, `referral_contact_id`, `onward_referral_id` or `clinical_record_id` |
+| MHSDS facts | `source_record_id`; MHSDS legal-status, order, recall, leave, restrictive-intervention and discharge-readiness facts use their entity ID, such as `mental_health_act_period_id` |
 | `fct_gp_appointment` | `appointment_id` |
 | `fct_gp_referral_request` | `source_record_id` |
 | `fct_gp_clinical_record` | `source_record_id` together with `source_record_type` |
@@ -332,8 +333,8 @@ Existing source key names remain available:
 | `int_sus_uec_injury_alcohol_drug` | `involvement_id` |
 | `int_sus_uec_mental_health_legal_status` | `legal_status_id` |
 
-Recorded parents follow `parent_model_name`. MHSDS/CSDS parents use
-`source_record_id`, except MHSDS legal-status periods, which use
+Recorded parents follow `parent_model_name`. CSDS parents use `referral_id` or
+`activity_occurrence_id`. MHSDS parents use `source_record_id`, except MHSDS legal-status periods, which use
 `mental_health_act_period_id`; e-RS referrals use `ubrn_id`; acute encounters use
 `visit_occurrence_id`; APC episodes use `source_record_id`; OLIDS encounters
 use `id`. A parent link is source evidence, not a completed journey. Additional

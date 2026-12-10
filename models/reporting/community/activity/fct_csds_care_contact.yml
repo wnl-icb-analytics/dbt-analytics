@@ -7,20 +7,20 @@ models:
     visible; parent context is not substituted.
   config:
     meta:
-      primary_key: [source_record_id]
+      primary_key: [referral_contact_id]
       owner:
         name: Emily Baldwin
   columns:
-  - name: source_record_id
-    description: Hash of referral and contact identifiers, stable across accepted revisions of that pair.
+  - name: referral_contact_id
+    description: Key of the referral and contact identifiers, stable across accepted revisions of that
+      pair. Joins referral_contact_id in fct_csds_care_activity and fct_csds_currency_contacts.
     data_tests:
     - unique
     - not_null
   - name: source_dataset
     description: CSDS.
   - name: referral_id
-    description: Provider-qualified referral identifier. The same value is exposed as source_record_id
-      on the referral fact.
+    description: Provider-qualified referral identifier; joins referral_id in fct_csds_referral.
   - name: contact_id
     description: Provider-qualified contact identifier. Use referral_id with this identifier; a contact
       identifier alone is reused across referrals.

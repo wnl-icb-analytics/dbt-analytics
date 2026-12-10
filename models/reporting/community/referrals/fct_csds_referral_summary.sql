@@ -32,17 +32,17 @@ with contact_measures as (
     select
         referral_id
         , count(*) as n_service_team_relationships
-        , count(distinct service_type_code) as n_service_team_types
+        , count(distinct service_or_team_type_code) as n_service_team_types
     from {{ ref('fct_csds_referral_service') }}
     group by referral_id
 )
 
 , rtt_measures as (
     select
-        referral_source_record_id
+        referral_id
         , count_if(is_latest_clock_record) as n_rtt_clocks
     from {{ ref('fct_csds_referral_to_treatment_period') }}
-    group by referral_source_record_id
+    group by referral_id
 )
 
 -- Providers more than three months behind the dataset are treated as no longer
@@ -106,7 +106,7 @@ left join provider_feed as pl on r.provider_organisation_code = pl.provider_orga
 left join {{ ref('fct_csds_referral_period') }} as p
     on r.source_row_id = p.source_row_id
     and r.submission_id = p.submission_id
-left join contact_measures as c on r.source_record_id = c.referral_id
-left join activity_measures as a on r.source_record_id = a.referral_id
-left join team_measures as t on r.source_record_id = t.referral_id
-left join rtt_measures as rtt on r.source_record_id = rtt.referral_source_record_id
+left join contact_measures as c on r.referral_id = c.referral_id
+left join activity_measures as a on r.referral_id = a.referral_id
+left join team_measures as t on r.referral_id = t.referral_id
+left join rtt_measures as rtt on r.referral_id = rtt.referral_id
