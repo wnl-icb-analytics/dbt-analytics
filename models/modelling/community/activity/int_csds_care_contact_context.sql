@@ -173,7 +173,7 @@ with contact as (
 
 select
     {{ dbt_utils.generate_surrogate_key(['c.unique_service_request_identifier', 'c.unique_care_contact_identifier']) }}
-        as care_contact_source_record_id
+        as referral_contact_id
     , c.unique_service_request_identifier
     , c.unique_care_contact_identifier
     , c.cyp201_unique_id

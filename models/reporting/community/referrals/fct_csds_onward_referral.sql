@@ -1,5 +1,5 @@
 select
-    {{ dbt_utils.generate_surrogate_key(['s.unique_service_request_identifier', 's.onward_referral_date', 's.onward_referral_reason']) }} as onward_referral_id
+    s.onward_referral_id
     , s.cyp105_unique_id as source_row_id
     , s.person_id
     , b.sk_patient_id

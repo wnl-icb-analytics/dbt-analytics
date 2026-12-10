@@ -74,12 +74,8 @@ reuse the shared dictionary interfaces.
 
 ## Existing consumers
 
-`stg_csds_cyp202careactivity` remains the existing latest contact/activity
-projection, with its original file-receipt ordering and output columns. It now
-reads the accepted history. `int_csds_activities_summary` and
-`int_csds_contacts_activity_summary` continue to consume that projection.
-The new occurrence fact preserves more rows deliberately and is not interchangeable
-with those latest summaries.
+`stg_csds_cyp202careactivity` and the `int_csds_*_summary` models that read it
+were removed in December 2026; `fct_csds_referral_summary` replaced the summaries.
 
 The existing single-team currency selector and its consumers are unchanged.
 The relationship fact does not feed a one-to-many join into currency pricing.

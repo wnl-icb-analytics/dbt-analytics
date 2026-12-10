@@ -34,13 +34,19 @@ models:
     contact, so a missing activity person cannot conceal a conflict. No person identity is inferred.
   config:
     meta:
+      primary_key: [source_table, originating_source_record_id, clinical_record_type]
       owner:
         name: Eddie Davison
   columns:
+  - name: source_table
+    description: CSDS table the item comes from, such as CYP501 or CYP202.
+    data_tests: [not_null]
   - name: originating_source_record_id
     description: Retained record key, accepted assessment or activity-linked occurrence, or activity occurrence key.
+    data_tests: [not_null]
   - name: clinical_record_type
     description: Clinical item type; see fct_csds_clinical_record.
+    data_tests: [not_null]
   - name: source_clinical_date
     description: Submitted administration, diagnosis, screening, examination, social circumstance recorded or assessment completion date;
       no time-of-day precision is inferred.

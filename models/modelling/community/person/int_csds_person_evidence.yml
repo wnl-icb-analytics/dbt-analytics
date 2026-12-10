@@ -9,6 +9,7 @@ models:
     fct_csds_person_summary. The patient bridge does not create or remove people here.
   config:
     meta:
+      primary_key: [person_id, evidence_type]
       owner:
         name: Eddie Davison
   data_tests:
@@ -25,6 +26,7 @@ models:
   - name: evidence_type
     description: Source family the evidence comes from.
     data_tests:
+    - not_null
     - accepted_values:
         arguments:
           values: [patient_record, gp_registration, referral, service_team, referral_to_treatment, care_contact, care_activity, clinical_record]

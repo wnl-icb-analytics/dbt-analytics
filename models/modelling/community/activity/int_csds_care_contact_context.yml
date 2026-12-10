@@ -11,17 +11,12 @@ models:
       registration covering the contact date, else the person's latest known registration.
     config:
       meta:
+        primary_key: [referral_contact_id]
         owner:
           name: Eddie Davison
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - unique_service_request_identifier
-              - unique_care_contact_identifier
     columns:
-      - name: care_contact_source_record_id
-        description: Key of the same pair in fct_csds_care_contact (referral_contact_id).
+      - name: referral_contact_id
+        description: Key of the referral and contact pair; equals referral_contact_id in fct_csds_care_contact.
         data_tests: [not_null, unique]
       - name: unique_service_request_identifier
         description: Provider-qualified referral identifier.
