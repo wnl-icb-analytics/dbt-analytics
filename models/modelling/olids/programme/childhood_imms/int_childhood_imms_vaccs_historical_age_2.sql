@@ -3,14 +3,14 @@
         materialized='table',
         tags=['childhood_imms'])
 }}
-
+/* AMENDMENTS IN DECEMBER 2026 */
 WITH HIST2YRBASE AS (
 select distinct
 p.PERSON_ID
 ,p.practice_name
 ,p.age
 ,p.BIRTH_DATE_APPROX
-,p.BORN_SEP_2022_FLAG
+--,p.BORN_SEP_2022_FLAG
 ,p.BORN_JUL_2024_FLAG
 ,p.BORN_JAN_2025_FLAG
 ,p.FIRST_BDAY
@@ -21,7 +21,9 @@ p.PERSON_ID
 ,v.EVENT_TYPE
 ,v.AGE_AT_EVENT
 FROM {{ ref('int_childhood_imms_historical_population') }} p
+--FROM MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_HISTORICAL_POPULATION p
 LEFT JOIN {{ ref('int_childhood_imms_vaccination_events_historical') }} v using (PERSON_ID)
+--LEFT JOIN MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_VACCINATION_EVENTS_HISTORICAL v using (PERSON_ID)
 --restrict by AGE not by VACCINE as for currently aged 2 - otherwise base population is not correct
 where p.age = 2 
 )
@@ -41,7 +43,7 @@ where p.age = 2
     LEFT JOIN HIST2YRBASE v2 ON v1.PERSON_ID = v2.PERSON_ID AND v2.VACCINE_ID = '6IN1_2' AND v2.EVENT_TYPE LIKE 'Admin%'
     LEFT JOIN HIST2YRBASE v3 ON v1.PERSON_ID = v3.PERSON_ID AND v3.VACCINE_ID = '6IN1_3' AND v3.EVENT_TYPE LIKE 'Admin%'
     WHERE v1.VACCINE_ID = '6IN1_1'  AND v1.EVENT_TYPE LIKE 'Admin%'
-    AND (v1.BORN_JUL_2024_FLAG = FALSE AND v1.BORN_JAN_2025_FLAG = FALSE)
+    --AND (v1.BORN_JUL_2024_FLAG = FALSE AND v1.BORN_JAN_2025_FLAG = FALSE) --this was incorrect as children born from 1 July 2024 cannot qualify for sixin1_comp_by_2, even if they have received all three doses.
 )
 -- Creating CTE for 6in1 (dose 1,2,3,4) born on or after 1st July 2024 OR BORN on or after 1st January 2025 - 4th dose added at 18 months to replace HibMenC 
 ,SIXIN1B AS (
@@ -161,6 +163,8 @@ ROUND(MONTHS_BETWEEN(v2.EVENT_DATE, v1.FIRST_BDAY)) AS pcv_second_first_bday_mth
 ,COMBINED AS (
 SELECT DISTINCT
 v.PERSON_ID 
+,v.BORN_JUL_2024_FLAG
+,v.BORN_JAN_2025_FLAG
 ,v.PRACTICE_NAME
 ,v.AGE
 ---------------------------------------------------------------------------------------------------------------------------------------
@@ -212,6 +216,8 @@ left join PCV p using (PERSON_ID)
 ,FINAL_PREJOIN AS (
 SELECT 
 person_id
+,born_jul_2024_flag
+,born_jan_2025_flag
 ,practice_name
 ,age
 ,sixin1_comp_by_2
@@ -222,17 +228,39 @@ person_id
 ,mmrv2_comp_by_2
 ,menb_comp_by_2
 ,pcv_comp_by_2
---Define conditions for when all vaccs are completed
-,CASE WHEN 
-    --FOR THOSE BORN BEFORE 1st JULY 2024
-	(sixin1_comp_by_2 = 1 AND hibmc_comp_by_2 = 1 AND mmr1_comp_by_2 = 1 AND menb_comp_by_2 = 1 AND pcv_comp_by_2 = 1)
-    --FOR THOSE BORN ON OR AFTER 1st JULY 2024
-    OR (sixin1_4_comp_by_2 = 1 AND mmrv1_comp_by_2 = 1 AND menb_comp_by_2 = 1 AND pcv_comp_by_2 = 1)
-    --FOR THOSE BORN ON OR AFTER 1st JANUARY 2025
-    OR (sixin1_4_comp_by_2 = 1 AND mmrv1_comp_by_2 = 1 AND mmrv2_comp_by_2 = 1 AND menb_comp_by_2 = 1 AND pcv_comp_by_2 = 1)
-    THEN 1 ELSE 0 END AS all_comp_by_2 
+--Define conditions for when all vaccs are completed - corrections December 2026
+,CASE
+    -- Born on or after 1st January 2025
+    WHEN born_jan_2025_flag = TRUE THEN
+        CASE WHEN sixin1_4_comp_by_2 = 1
+              AND mmrv1_comp_by_2 = 1
+              AND mmrv2_comp_by_2 = 1
+              AND menb_comp_by_2 = 1
+              AND pcv_comp_by_2 = 1
+             THEN 1 ELSE 0 END
+
+    -- Born 1st July to 31st December 2024
+    WHEN born_jul_2024_flag = TRUE THEN
+        CASE WHEN sixin1_4_comp_by_2 = 1
+              AND mmr1_comp_by_2 = 1
+              AND mmrv1_comp_by_2 = 1
+              AND menb_comp_by_2 = 1
+              AND pcv_comp_by_2 = 1
+             THEN 1 ELSE 0 END
+
+    -- Born before 1st July 2024
+    ELSE
+        CASE WHEN sixin1_comp_by_2 = 1
+              AND hibmc_comp_by_2 = 1
+              AND mmr1_comp_by_2 = 1
+              AND menb_comp_by_2 = 1
+              AND pcv_comp_by_2 = 1
+             THEN 1 ELSE 0 END
+
+END AS all_comp_by_2
 FROM COMBINED
 )
+
 --add back in demographics and person months
 select 
 p.ANALYSIS_MONTH
@@ -258,7 +286,7 @@ p.ANALYSIS_MONTH
 ,v.pcv_comp_by_2
 ,v.all_comp_by_2
 FROM {{ ref('int_childhood_imms_historical_population') }} p 
+--FROM MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_HISTORICAL_POPULATION p
 LEFT JOIN FINAL_PREJOIN v
  on p.person_id = v.person_id and p.age= v.age and p.practice_name = v.practice_name
  where p.age = 2
-
