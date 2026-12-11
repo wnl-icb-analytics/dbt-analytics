@@ -139,6 +139,7 @@ select
     , sub_icb_of_residence
     , age_category
     , attendance_status
+    , attendance_code
     , is_costed_attendance
     , team_type_code
     , team_type_name

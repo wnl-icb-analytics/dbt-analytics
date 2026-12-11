@@ -56,8 +56,8 @@ select
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('5', '6') as is_attended
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('3', '7') as is_dna
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('2', '4') as is_cancelled
-    , r.attendance_status as source_attendance_status_code
-    , source_attendance.description as source_attendance_status_name
+    , r.attendance_status as attendance_status_code
+    , source_attendance.description as attendance_status_name
     , r.consultation_mechanism_community_care as consultation_mechanism_code
     , cm.description as consultation_mechanism_name
     , r.consultation_medium_used as legacy_consultation_medium_code

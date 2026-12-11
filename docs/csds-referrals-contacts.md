@@ -62,7 +62,7 @@ Current referral details are not copied onto a conflicting contact.
 
 `attendance_code` uses the original submitted attended-or-did-not-attend field.
 The later `attendance_status` field is retained separately as
-`source_attendance_status_code`. Where both are populated they agree after
+`attendance_status_code`. Where both are populated they agree after
 zero-padding is removed. The later field is absent throughout version 1.0 and
 mostly absent in 1.5. The new fact retains unknown, cancelled and did-not-attend
 records. Existing currency and encounter attendance rules are unchanged.
@@ -192,7 +192,7 @@ match:
 | Contact subject | 44,577 |
 | Group therapy | 11,406 |
 
-The later `source_attendance_status_code` now has its own name column, with
+The later `attendance_status_code` now has its own name column, with
 109,098 populated codes unmatched. `group_therapy_code` and `group_therapy_name`
 make clear that the source indicator is a category, not a derived boolean.
 The source commissioner derivation reason remains without a verified label

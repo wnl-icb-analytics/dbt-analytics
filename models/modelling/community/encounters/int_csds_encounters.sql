@@ -18,4 +18,4 @@ select
     , care_contact_date as start_date
     , 'CSDS' as source
 from {{ ref('fct_csds_care_contact') }}
-where source_attendance_status_code in ('5', '6')
+where attendance_status_code in ('5', '6')

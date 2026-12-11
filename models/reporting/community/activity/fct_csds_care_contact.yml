@@ -47,15 +47,16 @@ models:
     description: timestamp when source date and time are both present; date when only the date is supplied;
       null when the date is absent. Date-only timestamps use midnight and must be read with this field.
   - name: attendance_code
-    description: Submitted attended-or-did-not-attend code, populated across dataset versions. Null remains
-      unknown; no attendance-based exclusion is applied.
+    description: Attendance code to use for analysis. Takes the attended-or-did-not-attend field, falling
+      back to the newer attendance status field when blank, so it is populated across dataset versions. Null
+      remains unknown; no attendance-based exclusion is applied.
   - name: attendance_name
     description: Newest authoritative reference description of the accompanying code, including retired
       definitions. Null when the supplied code is unmatched.
-  - name: source_attendance_status_code
-    description: Later source attendance_status field, retained separately. Earlier submissions often
-      leave this null even when the submitted attendance code is populated.
-  - name: source_attendance_status_name
+  - name: attendance_status_code
+    description: The newer attendance status field only, as submitted. Earlier submissions often leave it
+      null even when attendance_code is populated; use attendance_code for analysis.
+  - name: attendance_status_name
     description: Latest UKHFD attendance description for the later source attendance_status field, including
       retired codes. Null for absent or unmatched codes.
   - name: consultation_mechanism_code

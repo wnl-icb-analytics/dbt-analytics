@@ -65,7 +65,8 @@ select
     , p.residence_borough as residence_local_authority_name
     , p.sub_icb_of_residence as residence_sub_icb_code
     , fy.fiscal_year_start
-    , p.attendance_status as source_attendance_status_code
+    , p.attendance_code
+    , p.attendance_status as attendance_status_code
     , p.is_costed_attendance
     , p.age_category
     , p.currency_code
