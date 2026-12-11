@@ -51,7 +51,7 @@ select
         when r.care_contact_time is null then 'date'
         else 'timestamp'
     end as care_contact_time_precision
-    , r.attended_or_did_not_attend_code as attendance_code
+    , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} as attendance_code
     , att.description as attendance_name
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('5', '6') as is_attended
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('3', '7') as is_dna
@@ -138,7 +138,8 @@ left join {{ ref('int_csds_care_contact_context') }} as ctx
     and r.unique_care_contact_identifier = ctx.unique_care_contact_identifier
 left join {{ ref('csds_service_or_team_type') }} as team_type
     on trim(ctx.service_or_team_type_code) = team_type.code
-left join {{ ref('nhs_dd_attendance_status') }} as att on nullif(ltrim(trim(r.attended_or_did_not_attend_code), '0'), '') = att.code
+left join {{ ref('nhs_dd_attendance_status') }} as att
+    on {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} = att.code
 left join {{ ref('nhs_dd_consultation_mechanism') }} as cm on trim(r.consultation_mechanism_community_care) = cm.code
 left join {{ ref('nhs_dd_activity_location_type') }} as loc on trim(r.activity_location_type_code) = loc.code
 left join {{ ref('nhs_dd_administrative_category') }} as admin
