@@ -6,8 +6,9 @@
 # feedback on each dbt commit. Once "Merge when ready" is selected, merge_group
 # validates the exact candidate GitHub would merge into main:
 #
-#   1. dbt compile against production metadata (ci-prod).
-#   2. dbt build of state:modified nodes in Snowflake DEV - the same selection
+#   1. The required Fusion compile workflow checks production metadata
+#      (ci-prod) on the same merge group. Manual and label runs compile here.
+#   2. This workflow builds state:modified nodes in Snowflake DEV - the same selection
 #      the post-merge deploy will run (minus downstream), against the same
 #      deployed-state manifest. This is a dress rehearsal of the deploy: nodes
 #      merged but not yet deployed (e.g. behind a [skip deploy] or an
@@ -44,8 +45,8 @@
 # Prerequisites:
 #   - Snowflake secrets: SNOWFLAKE_ACCOUNT, SNOWFLAKE__USERNAME,
 #     SNOWFLAKE__PRIVATE_KEY, SNOWFLAKE__PASSPHRASE
-#   - DBT_ADMIN role with USAGE on WH_WNL_ENGINEERING_M and WH_WNL_OLIDS_L
-#     (eFI2 history models)
+#   - DBT_ADMIN role with USAGE on WH_NCL_ENGINEERING_XS, WH_WNL_ENGINEERING_M
+#     and WH_WNL_OLIDS_L (eFI2 history models)
 
 name: dbt PR Validation
 
@@ -227,7 +228,9 @@ jobs:
         run: dbt deps
 
       - name: Compile against production metadata
-        if: env.RUNTIME_BUILD == 'true'
+        if: env.RUNTIME_BUILD == 'true' && github.event_name != 'merge_group'
+        env:
+          SNOWFLAKE_WAREHOUSE: WH_NCL_ENGINEERING_XS
         run: dbt compile --target ci-prod --profiles-dir .
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
