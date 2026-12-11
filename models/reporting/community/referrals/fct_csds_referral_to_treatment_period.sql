@@ -6,7 +6,7 @@ select
     , iff(s.person_id is null, null,
         {{ dbt_utils.generate_surrogate_key(['s.person_id', 's.organisation_code_provider', 's.reporting_period_end_date::date']) }})
         as person_provider_period_id
-    , s.unique_service_request_identifier as referral_source_record_id
+    , s.unique_service_request_identifier as referral_id
     , s.waiting_time_measurement_type_community_care as waiting_time_measurement_type_code
     , measure_label.description as waiting_time_measurement_type_name
     , s.referral_to_treatment_period_start_date::date as rtt_start_date

@@ -4,43 +4,42 @@ models:
   - name: fct_csds_currency_contacts
     description: >
       Costed CSDS community contact currencies. Grain: one row per
-      unique_service_request_identifier and unique_care_contact_identifier;
+      referral and contact, joining fct_csds_care_contact on referral_contact_id;
       providers reuse local contact identifiers across referrals. Population:
       all classified CYP201 contacts. Time semantics: each contact is allocated
       to the fiscal year containing care_contact_date and rebased from 2026/27
       with the GDP deflator.
     config:
       meta:
-        primary_key: [unique_service_request_identifier, unique_care_contact_identifier]
+        primary_key: [referral_contact_id]
         owner:
           name: Eddie Davison
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - unique_service_request_identifier
-              - unique_care_contact_identifier
     columns:
-      - name: unique_service_request_identifier
-        description: Unique service request identifier.
+      - name: referral_contact_id
+        description: Key of the referral and contact identifiers; joins referral_contact_id in fct_csds_care_contact.
+        data_tests:
+          - unique
+          - not_null
+      - name: referral_id
+        description: Provider-qualified referral identifier; joins referral_id in fct_csds_referral.
         data_tests:
           - not_null
-      - name: unique_care_contact_identifier
-        description: Unique care contact identifier.
+      - name: contact_id
+        description: Provider-qualified contact identifier; with referral_id, joins fct_csds_care_contact.
         data_tests:
           - not_null
       - name: sk_patient_id
         description: Pseudonymised patient identifier.
       - name: person_id
         description: CSDS person identifier.
-      - name: org_id_prov
+      - name: provider_organisation_code
         description: Provider organisation code.
       - name: care_contact_date
         description: Care contact date.
-      - name: dm_icb_commissioner
-        description: Derived ICB commissioner code.
-      - name: dm_sub_icb_commissioner
-        description: Derived sub-ICB commissioner code.
+      - name: attributed_icb_commissioner_code
+        description: Source-derived ICB commissioner of the contact, or of its referral when the contact has none.
+      - name: attributed_sub_icb_commissioner_code
+        description: Source-derived sub-ICB commissioner of the contact, or of its referral when the contact has none.
       - name: practice_code
         description: GP practice code at or nearest to contact.
       - name: practice_attribution
@@ -68,16 +67,18 @@ models:
         description: Primary care network name.
       - name: practice_registered_borough
         description: Borough where the GP practice is registered.
-      - name: lsoa21_residence
+      - name: residence_lsoa_2021_code
         description: 2021 LSOA code for latest submitted residence.
-      - name: residence_borough
-        description: Borough for latest submitted residence.
-      - name: sub_icb_of_residence
+      - name: residence_local_authority_name
+        description: Local authority (borough) of latest submitted residence.
+      - name: residence_sub_icb_code
         description: Sub-ICB location code of latest submitted residence.
       - name: fiscal_year_start
         description: Fiscal year containing the care contact date.
-      - name: attendance_status
-        description: Care contact attendance status.
+      - name: attendance_code
+        description: Attendance code to use for analysis, as on fct_csds_care_contact.
+      - name: attendance_status_code
+        description: The newer attendance status field only, as on fct_csds_care_contact.
       - name: is_costed_attendance
         description: Whether the attendance is priced.
       - name: age_category

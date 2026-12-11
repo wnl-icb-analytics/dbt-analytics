@@ -114,8 +114,8 @@ The seed contains public specification metadata.
 
 ## Identity and validation
 
-The clinical item's `source_record_id` equals `clinical_record_id` and supports
-a one-row cross-source drill-down join. `originating_source_record_id` preserves
+`clinical_record_id` identifies the clinical item and is the key the cross-source
+navigation models use for a one-row drill-down join. `originating_source_record_id` preserves
 the immunisation revision or accepted source occurrence. An activity occurrence
 can have several clinical components. Assessment occurrence keys change when
 a replacement submission replaces the source row; they do not claim a durable

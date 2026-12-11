@@ -12,9 +12,10 @@ only includes care contacts that were attended
 */
 
 select
-    sk_patient_id
+    referral_contact_id
+    , sk_patient_id
     , clinical_contact_duration_minutes as duration
     , care_contact_date as start_date
     , 'CSDS' as source
 from {{ ref('fct_csds_care_contact') }}
-where source_attendance_status_code in ('5', '6')
+where attendance_status_code in ('5', '6')

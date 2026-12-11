@@ -34,9 +34,9 @@ models:
           - unique
           - not_null
 
-      - name: referral_source_record_id
+      - name: referral_id
         description: >
-          Provider-qualified referral identifier; joins to source_record_id in
+          Provider-qualified referral identifier; joins referral_id in
           fct_csds_referral.
 
       - name: source_row_id
@@ -81,7 +81,7 @@ models:
         description: >
           Referral received date as reported in this period.
 
-      - name: referral_discharge_date
+      - name: service_discharge_date
         description: >
           Service discharge date as reported in this period.
 
@@ -111,12 +111,12 @@ models:
           Team type when all same-submission teams share one; null when there are none
           or they differ.
 
-      - name: first_recorded_attended_contact_date
+      - name: first_attended_contact_date
         description: >
           Earliest attended contact (codes 5 or 6) evidenced by this period, across any
           submitted version.
 
-      - name: last_recorded_attended_contact_date
+      - name: latest_attended_contact_date
         description: >
           Latest attended contact evidenced by this period.
 
@@ -156,12 +156,14 @@ models:
           Days from receipt to period end for open referrals without attendance; null
           otherwise.
 
-      - name: observed_days_to_first_attendance
+      - name: observed_days_to_first_attended_contact
         description: >
-          Days from receipt to first evidenced attendance; null when either is missing
-          or attendance precedes receipt.
+          Days from receipt to first evidenced attendance; null when either is
+          missing or attendance precedes receipt. Unlike
+          fct_csds_referral_summary, it is not nulled for referrals received
+          before the provider's feed.
 
-      - name: has_pre_referral_attendance
+      - name: has_pre_referral_attended_contact
         description: >
           First evidenced attendance falls before the recorded receipt date.
 

@@ -27,7 +27,7 @@ with submitted_referral as (
     ) = 1
 )
 select
-    {{ dbt_utils.generate_surrogate_key(['r.unique_service_request_identifier', 'r.unique_care_contact_identifier']) }} as source_record_id
+    {{ dbt_utils.generate_surrogate_key(['r.unique_service_request_identifier', 'r.unique_care_contact_identifier']) }} as referral_contact_id
     , 'CSDS' as source_dataset
     , r.unique_service_request_identifier as referral_id
     , r.unique_care_contact_identifier as contact_id
@@ -51,13 +51,13 @@ select
         when r.care_contact_time is null then 'date'
         else 'timestamp'
     end as care_contact_time_precision
-    , r.attended_or_did_not_attend_code as attendance_code
+    , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} as attendance_code
     , att.description as attendance_name
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('5', '6') as is_attended
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('3', '7') as is_dna
     , {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} in ('2', '4') as is_cancelled
-    , r.attendance_status as source_attendance_status_code
-    , source_attendance.description as source_attendance_status_name
+    , r.attendance_status as attendance_status_code
+    , source_attendance.description as attendance_status_name
     , r.consultation_mechanism_community_care as consultation_mechanism_code
     , cm.description as consultation_mechanism_name
     , r.consultation_medium_used as legacy_consultation_medium_code
@@ -99,9 +99,9 @@ select
             or r.person_id is null or submitted_referral.person_id is null then null
         else r.person_id = submitted_referral.person_id
     end as is_submitted_referral_person_consistent
-    , p.source_record_id is not null as is_referral_linked
+    , p.referral_id is not null as is_referral_linked
     , case
-        when p.source_record_id is null or r.person_id is null or p.person_id is null then null
+        when p.referral_id is null or r.person_id is null or p.person_id is null then null
         else r.person_id = p.person_id
     end as is_referral_person_consistent
     , r.organisation_code_provider as provider_organisation_code
@@ -132,13 +132,14 @@ left join {{ ref('stg_csds_bridging') }} as b on r.person_id = b.person_id
 left join submitted_referral
     on r.unique_submission_id = submitted_referral.unique_submission_id
     and r.unique_service_request_identifier = submitted_referral.unique_service_request_identifier
-left join {{ ref('fct_csds_referral') }} as p on r.unique_service_request_identifier = p.source_record_id
+left join {{ ref('fct_csds_referral') }} as p on r.unique_service_request_identifier = p.referral_id
 left join {{ ref('int_csds_care_contact_context') }} as ctx
     on r.unique_service_request_identifier = ctx.unique_service_request_identifier
     and r.unique_care_contact_identifier = ctx.unique_care_contact_identifier
 left join {{ ref('csds_service_or_team_type') }} as team_type
     on trim(ctx.service_or_team_type_code) = team_type.code
-left join {{ ref('nhs_dd_attendance_status') }} as att on nullif(ltrim(trim(r.attended_or_did_not_attend_code), '0'), '') = att.code
+left join {{ ref('nhs_dd_attendance_status') }} as att
+    on {{ csds_attendance_code('r.attended_or_did_not_attend_code', 'r.attendance_status') }} = att.code
 left join {{ ref('nhs_dd_consultation_mechanism') }} as cm on trim(r.consultation_mechanism_community_care) = cm.code
 left join {{ ref('nhs_dd_activity_location_type') }} as loc on trim(r.activity_location_type_code) = loc.code
 left join {{ ref('nhs_dd_administrative_category') }} as admin

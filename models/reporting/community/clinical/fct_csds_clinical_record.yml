@@ -10,7 +10,7 @@ models:
     clinical items, not encounters. Missing labels, identities, times and parents remain visible.
   config:
     meta:
-      primary_key: [source_record_id]
+      primary_key: [clinical_record_id]
       owner:
         name: Eddie Davison
   columns:
@@ -19,9 +19,6 @@ models:
   - name: clinical_record_id
     description: Unique retained clinical item key. Immunisation identities survive repeated submissions;
       assessment occurrence identities change on replacement submissions.
-  - name: source_record_id
-    description: Unique clinical-item key for cross-source drill-down to this fact. Equal to clinical_record_id;
-      use originating_source_record_id for the original source occurrence.
     data_tests:
     - not_null
     - unique
@@ -154,12 +151,12 @@ models:
       and screening. Use with provider_organisation_code;
       it is not a national patient identifier.
   - name: referral_id
-    description: Provider-qualified referral ID, joining fct_csds_referral.source_record_id. Directly recorded
+    description: Provider-qualified referral ID, joining referral_id in fct_csds_referral. Directly recorded
       for referral assessments and provisional, primary and secondary diagnoses; obtained through the
       same-submission activity parent for activity-linked items.
-  - name: care_activity_source_record_id
-    description: Submission and activity occurrence key for fct_csds_care_activity. Retained for activity
-      assessments even when the parent is absent.
+  - name: activity_occurrence_id
+    description: Parent activity occurrence; joins activity_occurrence_id in fct_csds_care_activity. Retained
+      for activity assessments even when the parent is absent.
   - name: activity_id
     description: Provider-qualified activity identifier from the source. Join with submission_id
       to the accepted activity occurrence.

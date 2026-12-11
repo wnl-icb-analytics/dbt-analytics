@@ -19,11 +19,11 @@ with contact_evidence as (
         , min(first_attended_date_in_evidence) over (
             partition by unique_service_request_identifier order by evidence_usable_from_date
             rows between unbounded preceding and current row
-        ) as first_recorded_attended_contact_date
+        ) as first_attended_contact_date
         , max(last_attended_date_in_evidence) over (
             partition by unique_service_request_identifier order by evidence_usable_from_date
             rows between unbounded preceding and current row
-        ) as last_recorded_attended_contact_date
+        ) as latest_attended_contact_date
     from contact_evidence
 )
 
@@ -58,7 +58,7 @@ with contact_evidence as (
 select
     {{ dbt_utils.generate_surrogate_key(['r.unique_submission_id', 'r.unique_service_request_identifier']) }}
         as referral_period_id
-    , r.unique_service_request_identifier as referral_source_record_id
+    , r.unique_service_request_identifier as referral_id
     , r.cyp101_unique_id as source_row_id
     , r.person_id
     , b.sk_patient_id
@@ -74,7 +74,7 @@ select
     , r.period_start_date as reporting_period_start_date
     , r.period_end_date as reporting_period_end_date
     , r.referral_received_date
-    , r.referral_discharge_date
+    , r.referral_discharge_date as service_discharge_date
     , r.ic_age_at_service_referral_received_date as age_at_referral
     , r.primary_reason_for_referral_community_care as primary_reason_for_referral_code
     , reason.description as primary_reason_for_referral_name
@@ -86,8 +86,8 @@ select
     , coalesce(t.n_service_teams_ended, 0) as n_service_teams_ended
     , iff(t.n_service_team_types = 1, t.any_service_team_type_code, null) as service_or_team_type_code
     , team_type.description as service_or_team_type_name
-    , a.first_recorded_attended_contact_date
-    , a.last_recorded_attended_contact_date
+    , a.first_attended_contact_date
+    , a.latest_attended_contact_date
     , a.evidence_usable_from_date as attendance_evidence_available_by_date
     , r.referral_received_date <= r.period_end_date
         and (r.referral_discharge_date is null or r.referral_discharge_date > r.period_end_date)
@@ -99,19 +99,19 @@ select
         when r.referral_received_date > r.period_end_date then 'not_started'
         when r.referral_discharge_date <= r.period_end_date then 'discharged'
         when t.n_service_teams_ended = t.n_service_teams then 'all_teams_ended'
-        when a.first_recorded_attended_contact_date is not null then 'attended_contact_recorded'
+        when a.first_attended_contact_date is not null then 'attended_contact_recorded'
         else 'no_attended_contact_recorded'
     end as recorded_access_state
-    , is_recorded_open_at_period_end and a.first_recorded_attended_contact_date is null
+    , is_recorded_open_at_period_end and a.first_attended_contact_date is null
         as is_open_without_recorded_attendance
     , iff(is_open_without_recorded_attendance,
         datediff(day, r.referral_received_date, r.period_end_date), null)
         as days_open_without_recorded_attendance
-    , iff(a.first_recorded_attended_contact_date >= r.referral_received_date,
-        datediff(day, r.referral_received_date, a.first_recorded_attended_contact_date), null)
-        as observed_days_to_first_attendance
-    , coalesce(a.first_recorded_attended_contact_date < r.referral_received_date, false)
-        as has_pre_referral_attendance
+    , iff(a.first_attended_contact_date >= r.referral_received_date,
+        datediff(day, r.referral_received_date, a.first_attended_contact_date), null)
+        as observed_days_to_first_attended_contact
+    , coalesce(a.first_attended_contact_date < r.referral_received_date, false)
+        as has_pre_referral_attended_contact
     , r.unique_submission_id as submission_id
     , r.effective_from as source_file_received_at
     , r.csds_version
