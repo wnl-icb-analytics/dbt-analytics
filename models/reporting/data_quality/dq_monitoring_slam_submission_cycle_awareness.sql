@@ -130,6 +130,7 @@ select
     table_id,
     provider_code,
     provider_name,
+    submitting_organisation_name,
 
     financial_year,
     activity_financial_month,
