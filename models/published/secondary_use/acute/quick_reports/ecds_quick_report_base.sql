@@ -335,7 +335,67 @@ b.age_band_nhs,
 b.age_sort,
 b.gender,
 b.ethnicity_code,
-b.ethnicity,
+--create subcateory
+CASE
+    WHEN b.ethnicity = 'ASIAN: Bangladeshi or British Bangladeshi' THEN 'Asian: Bangladeshi'
+    WHEN b.ethnicity = 'ASIAN: Indian or British Indian' THEN 'Asian: Indian'
+    WHEN b.ethnicity = 'ASIAN: Other Asian, British Asian, Asian Unspecif' THEN 'Asian: Other Asian'
+    WHEN b.ethnicity = 'ASIAN: Pakistani or British Pakistani' THEN 'Asian: Pakistani'
+    WHEN b.ethnicity = 'BLACK: African' THEN 'Black: African'
+    WHEN b.ethnicity = 'BLACK: Any other Black background' THEN 'Black: Other Black'
+    WHEN b.ethnicity = 'BLACK: Caribbean' THEN 'Black: Caribbean'
+    WHEN b.ethnicity = 'MIXED: Other Mixed, Mixed Unspecified' THEN 'Mixed: Other Mixed'
+    WHEN b.ethnicity = 'MIXED: White and Asian' THEN 'Mixed: White and Asian'
+    WHEN b.ethnicity = 'MIXED: White and Black African' THEN 'Mixed: White and Black African'
+    WHEN b.ethnicity = 'MIXED: White and Black Caribbean' THEN 'Mixed: White and Black Caribbean'
+    WHEN b.ethnicity = 'OTHER: Any other ethnic group' THEN 'Other: Other'
+    WHEN b.ethnicity = 'OTHER: Chinese' THEN 'Asian: Chinese'
+    WHEN b.ethnicity = 'WHITE: Any other White background' THEN 'White: Other White'
+    WHEN b.ethnicity = 'WHITE: British (English, Scottish, Welsh)' THEN 'White: British'
+    WHEN b.ethnicity LIKE 'WHITE: Eastern European%' THEN 'White: Other White'
+    WHEN b.ethnicity = 'WHITE: Irish' THEN 'White: Irish'
+    WHEN b.ethnicity = 'NOT STATED' THEN 'Unknown'
+    ELSE 'Unknown'
+END AS ethnicity_subcategory,
+--use subcateogry to define sort (lateral column alias can be used in the same select)
+CASE ethnicity_subcategory
+    WHEN 'Asian: Bangladeshi' THEN 1
+    WHEN 'Asian: Chinese' THEN 2
+    WHEN 'Asian: Indian' THEN 3
+    WHEN 'Asian: Pakistani' THEN 4
+    WHEN 'Asian: Other Asian' THEN 5
+    WHEN 'Black: African' THEN 6
+    WHEN 'Black: Caribbean' THEN 7
+    WHEN 'Black: Other Black' THEN 8
+    WHEN 'Mixed: White and Asian' THEN 9
+    WHEN 'Mixed: White and Black African' THEN 10
+    WHEN 'Mixed: White and Black Caribbean' THEN 11
+    WHEN 'Mixed: Other Mixed' THEN 12
+    WHEN 'Other: Arab' THEN 13
+    WHEN 'Other: Other' THEN 14
+    WHEN 'White: British' THEN 15
+    WHEN 'White: Irish' THEN 16
+    WHEN 'White: Traveller' THEN 17
+    WHEN 'White: Other White' THEN 18
+    ELSE 19
+END AS ethsubcat_sort,
+--broader group
+CASE
+    WHEN ethsubcat_sort BETWEEN 1 AND 5 THEN 'Asian'
+    WHEN ethsubcat_sort BETWEEN 6 AND 8 THEN 'Black'
+    WHEN ethsubcat_sort BETWEEN 9 AND 12 THEN 'Mixed'
+    WHEN ethsubcat_sort BETWEEN 13 AND 14 THEN 'Other'
+    WHEN ethsubcat_sort BETWEEN 15 AND 18 THEN 'White'
+    ELSE 'Unknown'
+END AS ethnicity_category,
+CASE ethnicity_category
+    WHEN 'Asian' THEN 1
+    WHEN 'Black' THEN 2
+    WHEN 'Mixed' THEN 3
+    WHEN 'Other' THEN 4
+    WHEN 'White' THEN 5
+    ELSE 6
+END AS ethcat_sort,
 b.imd_decile_25,
 CASE 
 WHEN b.imd_decile_25 in (1,2)  THEN 'Most Deprived' 
@@ -388,7 +448,28 @@ WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL register
 ELSE health_borough END AS health_borough,
 NVL(icb_name,'Unknown') as icb_name,
 provider_code,
-provider_shorthand,
+CASE 
+    WHEN provider_code = 'RAP' THEN 'RFL'
+    WHEN provider_code = 'R1H' THEN 'Barts'
+    WHEN provider_code = 'RJ1' THEN 'GSTT'
+    WHEN provider_code = 'RJ7' THEN 'St Georges'
+    WHEN provider_code = 'RJZ' THEN 'Kings'
+    WHEN provider_code = 'RQX' THEN 'Homerton'
+    WHEN provider_code = 'RPY' THEN 'Royal Marsden'
+    WHEN provider_code = 'RTK' THEN 'Ashford St Peters'
+    WHEN provider_code = 'RWG' THEN 'West Herts'
+    WHEN provider_code = 'RWH' THEN 'East North Herts'
+    WHEN provider_code = 'RDU' THEN 'Frimley'
+    WHEN provider_code = 'AXA' THEN 'Tower Hamlets GP Care CIC'
+    WHEN provider_code = 'RAX' THEN 'Kingston Richmond'
+    WHEN provider_code = 'NTV' THEN 'CSH Surrey'
+    WHEN provider_code = 'RF4' THEN 'Barking, Havering and Redbridge'
+    WHEN provider_code = 'RJ2' THEN 'Lewisham Greenwich'
+    WHEN provider_code = 'RJ6' THEN 'Croydon Health Services'
+    WHEN provider_code = 'RC9' THEN 'Bedfordshire Hospitals'
+    WHEN provider_name IS NULL THEN 'Unknown'
+    WHEN provider_shorthand IS NULL THEN provider_name
+    ELSE provider_shorthand END AS provider_shorthand,
 provider_name,
 site_code,
 site_name,
@@ -424,7 +505,10 @@ residence_sort,
 age_band_nhs,
 age_sort,
 gender,
-ethnicity,
+ethnicity_category,
+ethcat_sort,
+ethnicity_subcategory,
+ethsubcat_sort,
 imd_decile_25,
 imd_quintile_25,
 imdquintile_order,
