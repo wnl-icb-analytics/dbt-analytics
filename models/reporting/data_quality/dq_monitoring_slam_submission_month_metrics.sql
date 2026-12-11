@@ -85,6 +85,26 @@ submission_files as (
 
 ),
 
+organisation_names as (
+
+    -- =================================================
+    -- Governed ODS organisation names.
+    --
+    -- Resolve the original submitting organisation
+    -- rather than the shortened DV_PROVIDER_CODE.
+    --
+    -- Names are the latest available names, not
+    -- necessarily historical names at submission.
+    -- =================================================
+
+    select
+        organisation_code,
+        organisation_name
+
+    from {{ ref('organisation') }}
+
+),
+
 
 monthly_metrics as (
 
@@ -172,6 +192,13 @@ combined as (
         r.original_file_name,
 
         m.meta_provider_code,
+
+        coalesce(
+            o_original.organisation_name,
+            o_cleaned.organisation_name,
+            m.meta_provider_code
+        ) as submitting_organisation_name,
+
         m.meta_recipient_code,
 
         r.file_site_code,
@@ -202,6 +229,13 @@ combined as (
        and m.meta_batch_id = r.batch_id
        and m.provider_code = r.dv_provider_code
 
+    left join organisation_names o_original
+        on upper(trim(m.meta_provider_code))
+            = o_original.organisation_code
+
+    left join organisation_names o_cleaned
+        on upper(trim(m.provider_code))
+            = o_cleaned.organisation_code
 )
 
 
