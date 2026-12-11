@@ -333,7 +333,13 @@ b.residence_group,
 b.residence_sort,
 b.age_band_nhs,
 b.age_sort,
-b.gender,
+CASE 
+WHEN b.gender in ('Not Known', 'Not Specified') OR b.gender IS NULL THEN 'Unknown'
+ELSE b.gender END AS gender,
+CASE 
+WHEN b.gender = 'Male' THEN 1
+WHEN b.gender = 'Female' THEN 2
+ELSE 3 END AS gender_sort,
 b.ethnicity_code,
 --create subcateory
 CASE
