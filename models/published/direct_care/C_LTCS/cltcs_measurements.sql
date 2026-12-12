@@ -126,10 +126,12 @@ urine_acr_measurements as(
         acr.id as measurement_id,
         acr.acr_value as value,
         acr.acr_category as category,
+        -- Keep the existing C-LTCS display colours independent of the NICE ACR bands.
         case
-            when acr.acr_category = 'A1 normal to mildly increased (<3)' then 0
-            when acr.acr_category = 'A2 moderately increased (3-30)' then 1
-            when acr.acr_category = 'A3 severely increased (>30)' then 2
+            when acr.acr_value < 3 then 0
+            when acr.acr_value < 30 then 1
+            when acr.acr_value < 300 then 2
+            when acr.acr_value >= 300 then 3
             else 10
         end as colour_mapping,
         'urine_acr' as measurement_type,

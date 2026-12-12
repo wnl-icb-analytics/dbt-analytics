@@ -44,11 +44,15 @@ models:
 
       - name: category
         data_type: varchar
-        description: "Clinical category of the measurement"
+        description: "Clinical category of the measurement. Urine ACR uses NICE NG203 bands in mg/mmol. A2 includes 30 and A3 starts above 30."
 
       - name: colour_mapping
         data_type: number
-        description: "Numeric colour mapping derived from category. Value 10 indicates an unmapped category."
+        description: >-
+          Display colour. Urine ACR keeps the C-LTCS thresholds in mg/mmol.
+          Values below 3 use 0, 3 to below 30 use 1, 30 to below 300 use 2
+          and 300 or more use 3. These colours do not define the NICE category.
+          Value 10 indicates an unmapped category.
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
@@ -61,7 +65,7 @@ models:
         description: "Type of measurement"
 
 unit_tests:
-- name: cltcs_acr_nice_category_colours
+- name: cltcs_acr_preserves_display_colours
   model: cltcs_measurements
   overrides:
     macros:
@@ -145,9 +149,11 @@ unit_tests:
       column4::BOOLEAN is_valid_acr FROM VALUES
       ('SYN_A1', 2.99, 'A1 normal to mildly increased (<3)', TRUE),
       ('SYN_A2_LOW', 3, 'A2 moderately increased (3-30)', TRUE),
+      ('SYN_BELOW_30', 29.99, 'A2 moderately increased (3-30)', TRUE),
       ('SYN_A2', 30, 'A2 moderately increased (3-30)', TRUE),
       ('SYN_A2_Z_COPY', 30, 'A2 moderately increased (3-30)', TRUE),
       ('SYN_A3_LOW', 30.01, 'A3 severely increased (>30)', TRUE),
+      ('SYN_BELOW_300', 299.99, 'A3 severely increased (>30)', TRUE),
       ('SYN_A3', 300, 'A3 severely increased (>30)', TRUE),
       ('SYN_INVALID', 10000, 'Invalid', FALSE)
   expect:
@@ -162,18 +168,28 @@ unit_tests:
       value: 3
       category: A2 moderately increased (3-30)
       colour_mapping: 1
+    - measurement_id: SYN_BELOW_30
+      measurement_type: urine_acr
+      value: 29.99
+      category: A2 moderately increased (3-30)
+      colour_mapping: 1
     - measurement_id: SYN_A2
       measurement_type: urine_acr
       value: 30
       category: A2 moderately increased (3-30)
-      colour_mapping: 1
+      colour_mapping: 2
     - measurement_id: SYN_A3_LOW
       measurement_type: urine_acr
       value: 30.01
+      category: A3 severely increased (>30)
+      colour_mapping: 2
+    - measurement_id: SYN_BELOW_300
+      measurement_type: urine_acr
+      value: 299.99
       category: A3 severely increased (>30)
       colour_mapping: 2
     - measurement_id: SYN_A3
       measurement_type: urine_acr
       value: 300
       category: A3 severely increased (>30)
-      colour_mapping: 2
+      colour_mapping: 3
