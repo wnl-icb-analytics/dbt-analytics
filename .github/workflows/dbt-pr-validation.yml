@@ -114,9 +114,9 @@ jobs:
         run: |
           git -c user.name=ci -c user.email=ci@localhost merge --no-edit origin/main
 
-      - name: Check validation selection
+      - name: Test dbt workflow scripts
         if: env.RUNTIME_BUILD == 'true'
-        run: python -m unittest discover -s .github/scripts -p test_validate_dbt_models.py
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Check full-refresh label
         id: refresh

@@ -155,6 +155,9 @@ jobs:
 
           echo "run_type=$run_type" >> "$GITHUB_OUTPUT"
           echo "dbt_args=$dbt_args" >> "$GITHUB_OUTPUT"
+          if [ "$run_type" = daily ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && [ "$FORCE" != true ]; then
+            echo "observe_csds=true" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$run_type" = "monthly-full-refresh" ]; then
             echo "EFI2_HISTORY_WAREHOUSE=WH_WNL_OLIDS_L" >> "$GITHUB_ENV"
           fi
@@ -179,7 +182,8 @@ jobs:
           "$HOME/.local/bin/dbt" --version
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        if: steps.plan.outputs.run_type == 'sdl-intraday'
+        if: steps.plan.outputs.run_type == 'sdl-intraday' || steps.plan.outputs.observe_csds == 'true'
+        continue-on-error: ${{ steps.plan.outputs.observe_csds == 'true' }}
         with:
           version: "0.9.x"
 
@@ -226,6 +230,15 @@ jobs:
         if: steps.plan.outputs.run_type != 'skip'
         run: dbt deps
 
+      # Advisory only. Sample the physical inputs before and after the normal
+      # build, without changing dbt selection or the deployed manifest.
+      - name: Observe CSDS inputs
+        id: csds
+        if: steps.plan.outputs.observe_csds == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: uv run --with snowflake-connector-python python .github/scripts/observe_csds.py before
+
       - name: dbt run
         id: build
         if: steps.plan.outputs.run_type != 'skip'
@@ -237,6 +250,25 @@ jobs:
           # Model, test and column metadata only changes on deploy, which
           # uploads it. Run and test results still upload here.
           dbt "${dbt_args[@]}" --target "$DBT_TARGET" --profiles-dir . --vars '{disable_dbt_artifacts_autoupload: true}'
+
+      - name: Compare CSDS inputs and rebuilt row counts
+        id: csds_report
+        if: steps.csds.outcome == 'success' && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --with snowflake-connector-python python .github/scripts/observe_csds.py after
+
+      - name: Save CSDS metadata hashes for the next daily run
+        if: steps.csds_report.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: csds-daily-v1
+          path: ${{ runner.temp }}/csds-state.json
+          retention-days: 4
+          if-no-files-found: ignore
 
       # Failure notifications ride the GitHub -> Teams app via issues (no
       # webhooks; NHS-tenant Teams blocks them). One open issue per run type,
