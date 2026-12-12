@@ -64,6 +64,7 @@ history as (
         r.query_id,
         r.status,
         i.selected,
+        i.yaml_selector,
         i.full_refresh,
         i.run_started_at::timestamp_ntz as started_utc,
         lag(iff(r.status = 'success', i.run_started_at::timestamp_ntz, null))
@@ -93,7 +94,7 @@ daily as (
         and a.start_time >= dateadd(day, -29, sysdate()::date)
     where h.started_utc >= dateadd(day, -28, sysdate()::date)
         and h.started_utc < sysdate()::date
-        and h.selected like '+tag:daily source:olids+ %'
+        and (h.selected like '+tag:daily source:olids+ %' or h.yaml_selector = 'daily_reuse')
         and not h.full_refresh and h.status = 'success'
 )
 
