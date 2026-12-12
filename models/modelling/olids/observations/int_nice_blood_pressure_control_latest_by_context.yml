@@ -8,6 +8,7 @@ models:
     Used by the NICE BP control indicators and their published Indicator Explorer, C-LTCS and semantic outputs.
   config:
     meta:
+      primary_key: [person_id, reporting_date, bp_context_group]
       owner:
         name: EddieDavison92
   data_tests:
@@ -19,12 +20,15 @@ models:
         - bp_context_group
   columns:
   - name: person_id
+    data_tests: [not_null]
     description: Eligible register member with complete numeric blood pressure evidence.
   - name: reporting_date
+    data_tests: [not_null]
     description: Build-date assessment date.
   - name: reading_date
     description: Latest eligible clinical date across all contexts through the reporting date.
   - name: bp_context_group
+    data_tests: [not_null]
     description: CLINIC, HOME or ABPM on the latest eligible date.
   - name: systolic_value
     description: Independent valid systolic minimum in mmHg within this date and context. Latest complete

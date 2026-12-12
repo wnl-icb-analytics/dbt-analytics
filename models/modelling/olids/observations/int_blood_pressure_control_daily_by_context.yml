@@ -10,6 +10,7 @@ models:
     use separate evidence. The NDA diabetes triple target retains its complete-pair selection.
   config:
     meta:
+      primary_key: [person_id, reading_date, bp_context_group]
       owner:
         name: EddieDavison92
   data_tests:
@@ -21,10 +22,13 @@ models:
         - bp_context_group
   columns:
   - name: person_id
+    data_tests: [not_null]
     description: Person with complete numeric blood pressure evidence, regardless of registration or death.
   - name: reading_date
+    data_tests: [not_null]
     description: Corrected clinical date of the contributing measurements.
   - name: bp_context_group
+    data_tests: [not_null]
     description: CLINIC, HOME or ABPM. Components never cross these groups.
   - name: systolic_value
     description: Independent minimum valid systolic in mmHg; latest complete reading value on an invalid-only
