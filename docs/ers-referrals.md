@@ -74,11 +74,15 @@ That is a request action. Recorded triage outcomes remain separate action and
 reason codes here. The published ERS_ALL_SOURCES report also applies provider
 and period filters. These facts do not replace its published definitions.
 
-Final full writes on the tracked Medium warehouse took about 82 seconds for
-actions and 24 seconds for referrals, including the additional label lookups.
-Both tables cluster by patient and date for person-history analysis. Due date
-and test-patient flag are omitted because both are entirely unpopulated. A
-missing test flag must not be interpreted as false.
+The daily build recreates the action table for the e-RS event history.
+Sorting all actions by patient and date on every rebuild spilled 101 GiB to
+local storage in DEV. Removing the sort made the referral roll-up slower,
+but reduced total time for the build and four downstream queries.
+The referral table and `int_ers_healthcare_event` retain patient and date
+clustering for person-history queries.
+
+Due date and test-patient flag are omitted because both are entirely
+unpopulated. A missing test flag must not be interpreted as false.
 
 A direct-reference check found 3,010,321 OLIDS/e-RS matches: 3,006,805 with
 matching patient keys, 2,359 with conflicting keys and 1,157 with missing keys.
