@@ -20,38 +20,23 @@ with base as (
     from {{ ref('int_ltc_lcs_cf_htn_base') }}
 ),
 
-clinic_systolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("9f24e551-90ff-610d-61e7-ca822a831953", "uclp_pg1_highest_risk_vs2") }})
-    where result_value >= 180
+systolic as (
+    {{ get_ltc_lcs_latest_bp_component(
+        "9f24e551-90ff-610d-61e7-ca822a831953", "uclp_pg1_highest_risk_vs2", "uclp_pg1_highest_risk_vs5"
+    ) }}
 ),
-
-clinic_diastolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_pg1_highest_risk_vs3", "uclp_pg1_highest_risk_vs4") }})
-    where result_value >= 120
-),
-
-home_systolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("9f24e551-90ff-610d-61e7-ca822a831953", "uclp_pg1_highest_risk_vs5") }})
-    where result_value >= 170
-),
-
-home_diastolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_pg1_highest_risk_vs3", "uclp_pg1_highest_risk_vs6") }})
-    where result_value >= 115
+diastolic as (
+    {{ get_ltc_lcs_latest_bp_component(
+        "uclp_pg1_highest_risk_vs3", "uclp_pg1_highest_risk_vs4", "uclp_pg1_highest_risk_vs6"
+    ) }}
 ),
 
 bp_eligible as (
-    select person_id from clinic_systolic
+    select person_id from systolic
+    where clinic_value >= 180 or home_value >= 170
     union
-    select person_id from clinic_diastolic
-    union
-    select person_id from home_systolic
-    union
-    select person_id from home_diastolic
+    select person_id from diastolic
+    where clinic_value >= 120 or home_value >= 115
 )
 
 select distinct b.person_id

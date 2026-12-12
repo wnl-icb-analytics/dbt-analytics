@@ -99,3 +99,20 @@ models:
           switched off (var qadmissions_impute_bmi). In
           qadmissions_predictions_history, months scored before imputation
           was added hold NULL in this and the three columns above.
+
+      - name: input_features_commit_sha
+        data_type: varchar
+        description: >
+          The dbt-analytics git commit that built the qadmissions_input_features
+          rows scored here (its build_commit_sha). It can differ from the commit
+          that ran this model, because the daily build refreshes the inputs and a
+          deploy can rebuild this model alone. NULL when the inputs were built
+          outside GitHub Actions, and in qadmissions_predictions_history for
+          months scored before this column was added.
+
+          A scheduled build can record an older commit than the code it ran
+          (see build_commit_sha in qadmissions_input_features). The deploy that
+          follows corrects this table, but qadmissions_predictions_history
+          never rewrites a captured month. So a history month can hold the
+          older commit when a merge that changed the inputs landed while the
+          build that captured the month was waiting to run.

@@ -1,13 +1,19 @@
 
 models:
   - name: int_csds_encounters
-    description: "Event history for community services encounters (contacts) from
-      CSDS data"
+    description: "Event history for community services encounters from CSDS data. One row per
+      attended referral/contact pair from fct_csds_care_contact."
     config:
       meta:
+        primary_key: [referral_contact_id]
         owner:
           name: Thomas Shallcross
     columns:
+      - name: referral_contact_id
+        description: Key of the referral and contact pair; equals referral_contact_id in fct_csds_care_contact.
+        data_tests:
+          - unique
+          - not_null
       - name: sk_patient_id
         data_type: varchar
         description: pseudo NHS number

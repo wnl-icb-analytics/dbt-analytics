@@ -23,38 +23,23 @@ htn_61_woex as (
     from {{ ref('int_ltc_lcs_cf_htn_61_woEX') }}
 ),
 
-clinic_systolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("dfa19d4f-2d74-deab-3a99-ab0ea818a3c5", "uclp_priority_group_2a_vs2") }})
-    where result_value >= 160
+systolic as (
+    {{ get_ltc_lcs_latest_bp_component(
+        "dfa19d4f-2d74-deab-3a99-ab0ea818a3c5", "uclp_priority_group_2a_vs2", "uclp_priority_group_2a_vs5"
+    ) }}
 ),
-
-clinic_diastolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_priority_group_2a_vs3", "uclp_priority_group_2a_vs4") }})
-    where result_value >= 100
-),
-
-home_systolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("dfa19d4f-2d74-deab-3a99-ab0ea818a3c5", "uclp_priority_group_2a_vs5") }})
-    where result_value >= 150
-),
-
-home_diastolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_priority_group_2a_vs3", "uclp_priority_group_2a_vs6") }})
-    where result_value >= 95
+diastolic as (
+    {{ get_ltc_lcs_latest_bp_component(
+        "uclp_priority_group_2a_vs3", "uclp_priority_group_2a_vs4", "uclp_priority_group_2a_vs6"
+    ) }}
 ),
 
 bp_eligible as (
-    select person_id from clinic_systolic
+    select person_id from systolic
+    where clinic_value >= 160 or home_value >= 150
     union
-    select person_id from clinic_diastolic
-    union
-    select person_id from home_systolic
-    union
-    select person_id from home_diastolic
+    select person_id from diastolic
+    where clinic_value >= 100 or home_value >= 95
 )
 
 select distinct b.person_id
