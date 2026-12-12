@@ -10,9 +10,8 @@
 # This workflow intentionally has no path filter. `Fusion compile` is a required
 # check, so every PR and merge-queue candidate must report the same status even
 # when GitHub's changed-path classification would otherwise skip the workflow.
-# The required dbt PR Validation check also compiles on merge_group immediately
-# before materialising models. That small duplication keeps the runtime build
-# self-contained while this check remains independently enforceable.
+# This is the required production compile for merge groups. PR Validation
+# runs the DEV build independently on the same candidate.
 #
 # Auth: key-pair (reuses the secrets the deploy workflow already uses).
 # Compile is read-only (no materialization); it only reads schema metadata.
