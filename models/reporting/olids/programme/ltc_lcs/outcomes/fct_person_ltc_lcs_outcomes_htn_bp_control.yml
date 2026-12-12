@@ -62,12 +62,11 @@ models:
       - dbt_utils.at_least_one:
           arguments:
             column_name: person_id
-      # Exclusion lists the shared macro reads by friendly name; a catalogue reload can rename them.
       - valuesets_have_codes:
           arguments:
             valuesets:
-              - htn_reg_without_outcome_exclusions_vs1
-              - htn_reg_without_outcome_exclusions_vs2
+              - 9198c8f9-beb9-db9a-b088-fa9414b683d0  # End of life care
+              - 3f6d66dd-d110-4d5a-86f6-f3f83a1b98d0  # Lives in a care home
     columns:
       - name: person_id
         description: Unique person identifier (one row per person in the ICS_HTN_21 denominator)

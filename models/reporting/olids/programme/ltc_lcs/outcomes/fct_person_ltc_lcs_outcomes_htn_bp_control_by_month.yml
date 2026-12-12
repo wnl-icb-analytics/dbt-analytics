@@ -31,6 +31,7 @@ models:
       change past months.
     config:
       meta:
+        primary_key: [person_id, reporting_date]
         owner:
           name: EddieDavison92
     data_tests:
@@ -61,8 +62,10 @@ models:
             cluster_ids: ABPM_COD
     columns:
       - name: person_id
+        data_tests: [not_null]
         description: Person in the ICS_HTN_21 denominator at the month-end.
       - name: reporting_date
+        data_tests: [not_null]
         description: Month-end at which the outcome is evaluated.
       - name: practice_code
         description: ODS code of the practice the person was registered with at the month-end.

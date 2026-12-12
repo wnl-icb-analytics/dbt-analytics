@@ -9,10 +9,9 @@
 --
 -- Denominator: people on the hypertension register, excluding:
 --   - age >= 90
---   - end of life care code, ever (htn_reg_without_outcome_exclusions_vs1)
---   - lives in care home code, ever (htn_reg_without_outcome_exclusions_vs2)
---   The loaded catalogue keeps these R5 friendly names; a fresh R6 extraction would call
---   them htn_reg_without_outcome_exclusions_frailty_vs1/vs2.
+--   - end of life care code, ever
+--   - lives in care home code, ever
+--     Use the loaded value set IDs because R6 renames both lists.
 --   - latest frailty record is the "Moderate frailty" or "Severe frailty" finding. The
 --     candidates are the mild/moderate/severe frailty findings and Clinical Frailty Scale
 --     levels 1-8 (rule 4, "Latest frailty diagnosis is severe"). A later CFS level or mild
@@ -69,24 +68,24 @@ with hypertension_register as (
 -- Earliest code date. An undated code applies at every month-end, as in the live "ever" rule.
 end_of_life_care as (
     select person_id, min(coalesce(clinical_effective_date::date, '1900-01-01'::date)) as first_date
-    from ({{ get_ltc_lcs_observations("htn_reg_without_outcome_exclusions_vs1") }})
+    from ({{ get_ltc_lcs_observations("9198c8f9-beb9-db9a-b088-fa9414b683d0") }})
     group by person_id
 ),
 
 care_home as (
     select person_id, min(coalesce(clinical_effective_date::date, '1900-01-01'::date)) as first_date
-    from ({{ get_ltc_lcs_observations("htn_reg_without_outcome_exclusions_vs2") }})
+    from ({{ get_ltc_lcs_observations("3f6d66dd-d110-4d5a-86f6-f3f83a1b98d0") }})
     group by person_id
 ),
 {% else %}
 end_of_life_care as (
     select distinct person_id
-    from ({{ get_ltc_lcs_observations("htn_reg_without_outcome_exclusions_vs1") }})
+    from ({{ get_ltc_lcs_observations("9198c8f9-beb9-db9a-b088-fa9414b683d0") }})
 ),
 
 care_home as (
     select distinct person_id
-    from ({{ get_ltc_lcs_observations("htn_reg_without_outcome_exclusions_vs2") }})
+    from ({{ get_ltc_lcs_observations("3f6d66dd-d110-4d5a-86f6-f3f83a1b98d0") }})
 ),
 {% endif %}
 
