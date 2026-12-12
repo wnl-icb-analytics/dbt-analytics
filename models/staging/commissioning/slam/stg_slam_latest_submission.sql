@@ -80,8 +80,6 @@ content_groups as (
         commissioner_code,
         point_of_delivery_code,
         activity_treatment_function_code,
-        submission_loaded_at,
-        submission_file_name,
         count(*)                                as row_count,
         {% if feed == 'LSACM' %}
         coalesce(sum(abs(dv_actual_price)), 0)  as content_weight,
@@ -96,11 +94,20 @@ content_groups as (
     {% endfor %}
 ),
 
+file_months as (
+    select
+        feed, meta_file_id, meta_batch_id,
+        dv_provider_code, site_code, recipient_code, dv_financial_year, dv_financial_month,
+        sum(row_count) as row_count
+    from content_groups
+    group by all
+),
+
 -- Majority FY of each file's rows. Rows restating another FY rank below that
 -- FY's own files.
 file_fy as (
     select feed, meta_file_id, meta_batch_id, dv_financial_year as file_financial_year
-    from content_groups
+    from file_months
     group by all
     qualify row_number() over (
         partition by feed, meta_file_id, meta_batch_id
@@ -108,7 +115,22 @@ file_fy as (
     ) = 1
 ),
 
-file_months as (
+-- The registry supplies one name and load time per file and batch. Keep them
+-- out of the content groups and use the same staged snapshot as the activity.
+file_metadata as (
+    {% for feed, model in feeds %}
+    select distinct
+        '{{ feed }}' as feed,
+        meta_file_id,
+        meta_batch_id,
+        submission_loaded_at,
+        submission_file_name
+    from {{ ref(model) }}
+    {% if not loop.last %}union all{% endif %}
+    {% endfor %}
+),
+
+submitted_file_months as (
     select
         c.feed,
         c.meta_file_id,
@@ -118,15 +140,18 @@ file_months as (
         c.recipient_code,
         c.dv_financial_year,
         c.dv_financial_month,
-        c.submission_loaded_at,
-        c.submission_file_name,
+        m.submission_loaded_at,
+        m.submission_file_name,
         equal_null(f.file_financial_year, c.dv_financial_year) as is_in_file_financial_year
-    from content_groups as c
+    from file_months as c
     inner join file_fy as f
         on f.feed = c.feed
        and f.meta_file_id = c.meta_file_id
        and equal_null(f.meta_batch_id, c.meta_batch_id)
-    group by all
+    inner join file_metadata as m
+        on m.feed = c.feed
+       and m.meta_file_id = c.meta_file_id
+       and equal_null(m.meta_batch_id, c.meta_batch_id)
 ),
 
 ranked_file_months as (
@@ -137,7 +162,7 @@ ranked_file_months as (
                                                 as component_latest_loaded_at,
         first_value(is_in_file_financial_year) over (partition by {{ component }} order by {{ file_order }})
                                                 as component_latest_in_year
-    from file_months
+    from submitted_file_months
 ),
 
 -- Latest upload per component: the latest file plus same-component files

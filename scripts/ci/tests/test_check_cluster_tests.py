@@ -12,6 +12,14 @@ CHECKER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CHECKER)
 
 
+class ValueSetTest(unittest.TestCase):
+    def test_bp_pool_and_both_settings_require_coverage(self):
+        sql = "{{ get_ltc_lcs_latest_bp_component('pool', 'clinic', home_valueset='home') }}"
+        _, valuesets, dynamic = CHECKER.find_usages(sql)
+        self.assertEqual(valuesets, {'POOL', 'CLINIC', 'HOME'})
+        self.assertEqual(dynamic, [])
+
+
 class EvidenceListsTest(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

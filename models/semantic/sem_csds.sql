@@ -4,13 +4,13 @@ TABLES(
     people AS {{ ref('fct_csds_person_summary') }}
         PRIMARY KEY (person_id) COMMENT = 'Summary of the CSDS evidence for each identifiable person. Each row is one CSDS person ID found in any modelled evidence. Demographics come from the newest period record across providers. as_of_date is the latest accepted dataset period; providers can be older. National ID changes can split one person across rows.',
     referrals AS {{ ref('fct_csds_referral_summary') }}
-        PRIMARY KEY (source_record_id) COMMENT = 'Care and access measures for each latest recorded community referral. A referral absent from its provider''s latest submission counts as closed. Contact, activity, team and clock measures are aggregated before joining. Time to first attendance is recorded evidence, not a national waiting-time measure.',
+        PRIMARY KEY (referral_id) COMMENT = 'Care and access measures for each latest recorded community referral. A referral absent from its provider''s latest submission counts as closed. Contact, activity, team and clock measures are aggregated before joining. Time to first attendance is recorded evidence, not a national waiting-time measure.',
     contacts AS {{ ref('fct_csds_care_contact') }}
-        PRIMARY KEY (source_record_id) COMMENT = 'Latest referral/contact pairs in all attendance states, including cancellations and non-attendance. Team type is the delivering team the contact names; read the attribution basis before comparing teams across providers. Practice is the GP registration on the contact date.',
+        PRIMARY KEY (referral_contact_id) COMMENT = 'Latest referral/contact pairs in all attendance states, including cancellations and non-attendance. Team type is the delivering team the contact names; read the attribution basis before comparing teams across providers. Practice is the GP registration on the contact date.',
     activities AS {{ ref('fct_csds_care_activity') }}
-        PRIMARY KEY (source_record_id) COMMENT = 'Accepted care activity occurrences within contacts, one per submission and activity identifier. Repeated monthly submissions remain separate. Activities are detail of contacts, not separate encounters.',
+        PRIMARY KEY (activity_occurrence_id) COMMENT = 'Accepted care activity occurrences within contacts, one per submission and activity identifier. Repeated monthly submissions remain separate. Activities are detail of contacts, not separate encounters.',
     clinical AS {{ ref('fct_csds_clinical_record') }}
-        PRIMARY KEY (source_record_id) COMMENT = 'Retained clinical items: immunisations, diagnoses, newborn screening and infant examination results, breastfeeding status, growth measurements, referral and activity assessment responses, and procedures, findings and observations recorded on activities. Assessment rows are responses, not completed questionnaires.',
+        PRIMARY KEY (clinical_record_id) COMMENT = 'Retained clinical items: immunisations, diagnoses, newborn screening and infant examination results, breastfeeding status, growth measurements, referral and activity assessment responses, and procedures, findings and observations recorded on activities. Assessment rows are responses, not completed questionnaires.',
     referral_periods AS {{ ref('fct_csds_referral_period') }}
         PRIMARY KEY (referral_period_id) COMMENT = 'Referral state in each accepted submission. Open at period end when submitted that month, received, not discharged, and its teams in that submission are not all closed or rejected. A referral no longer submitted counts as closed; teams close only on a closure or rejection date, and a referral with no submitted team can stay open. Select one reporting period for a snapshot. Health visiting and school nursing referrals legitimately stay open for years.',
     caseload_referrals AS {{ ref('fct_csds_current_caseload_referral') }}
@@ -20,7 +20,7 @@ TABLES(
     rtt AS {{ ref('fct_csds_referral_to_treatment_period') }}
         PRIMARY KEY (referral_to_treatment_period_id) COMMENT = 'Accepted referral-to-treatment and response clock records. A clock repeats each month it is reported; filter rtt_is_latest_clock_record to count clocks once. Type 05 is the two-hour urgent community response and type 06 the two-day standard. The view does not decide target compliance.',
     teams AS {{ ref('fct_csds_referral_service') }}
-        PRIMARY KEY (source_record_id) COMMENT = 'Latest service or team relationship for each referral and local team. A referral can have several teams, each with its own closure or rejection. A team closes only on a closure or rejection date.',
+        PRIMARY KEY (referral_service_team_id) COMMENT = 'Latest service or team relationship for each referral and local team. A referral can have several teams, each with its own closure or rejection. A team closes only on a closure or rejection date.',
     demographics AS {{ ref('dim_csds_person_provider_period') }}
         PRIMARY KEY (person_provider_period_id) COMMENT = 'Demographics and residence reported for a person by a provider in a reporting period. Use for historical breakdowns through the declared relationships from contacts, referral periods, caseload and clocks. Differences between providers stay separate.',
     submissions AS {{ ref('dq_csds_provider_submission') }}
@@ -116,7 +116,7 @@ DIMENSIONS(
     rtt.rtt_end_month AS DATE_TRUNC('month', rtt_end_date) COMMENT = 'Month the clock stopped. National two-hour response figures are reported by this month.',
     rtt.rtt_period_end AS reporting_period_end_date COMMENT = 'Reporting period carrying the clock record.',
     rtt.rtt_is_latest_clock_record AS is_latest_clock_record COMMENT = 'Newest report of the clock. Filter true to count each clock once.',
-    teams.team_type AS service_type_name COMMENT = 'Service or team type of the relationship.',
+    teams.team_type AS service_or_team_type_name COMMENT = 'Service or team type of the relationship.',
     teams.team_provider_code AS provider_organisation_code COMMENT = 'Provider reporting the relationship.',
     teams.is_team_in_latest_referral_submission AS is_in_latest_referral_submission COMMENT = 'Reported in the referral''s latest submission. Presence only; it does not close a team.',
     demographics.demographics_provider_name AS provider_organisation_name COMMENT = 'Provider reporting the demographics.',
@@ -137,19 +137,19 @@ DIMENSIONS(
 METRICS(
     people.person_count AS COUNT(people.person_id) COMMENT = 'Identifiable CSDS person IDs in all modelled evidence. One individual can have several national IDs over time.',
     people.current_caseload_person_count AS COUNT_IF(people.has_current_recorded_caseload) COMMENT = 'People with an open referral in the dataset latest month, counted once across providers.',
-    referrals.referral_count AS COUNT(referrals.source_record_id) COMMENT = 'Latest recorded referrals, including those without a person ID. Use referral_periods for historical state.',
+    referrals.referral_count AS COUNT(referrals.referral_id) COMMENT = 'Latest recorded referrals, including those without a person ID. Use referral_periods for historical state.',
     referrals.open_referral_count AS COUNT_IF(referrals.is_recorded_open) COMMENT = 'Referrals open in their provider''s latest submission.',
     referrals.referral_person_count AS COUNT(DISTINCT referrals.person_id) COMMENT = 'Distinct person IDs across the selected referrals. Do not add distinct counts across groups.',
     referrals.mean_days_to_first_attended_contact AS AVG(referrals.days_to_first_attended_contact) COMMENT = 'Average days from receipt to first attended contact among referrals with a valid observed interval. Not the average wait of everyone referred.',
     referrals.referrals_with_observed_first_attendance AS COUNT(referrals.days_to_first_attended_contact) COMMENT = 'Referrals with a valid receipt-to-first-attendance interval, the denominator of the mean.',
-    contacts.contact_count AS COUNT(contacts.source_record_id) COMMENT = 'Latest referral/contact pairs in all attendance states. Use attended_contact_count for delivered care and attended plus did-not-attend contacts as the denominator for a DNA rate.',
+    contacts.contact_count AS COUNT(contacts.referral_contact_id) COMMENT = 'Latest referral/contact pairs in all attendance states. Use attended_contact_count for delivered care and attended plus did-not-attend contacts as the denominator for a DNA rate.',
     contacts.attended_contact_count AS COUNT_IF(contacts.is_attended) COMMENT = 'Contacts with attendance code 5 or 6.',
     contacts.dna_contact_count AS COUNT_IF(contacts.is_dna) COMMENT = 'Contacts with code 3 (did not attend) or 7 (arrived late, not seen).',
     contacts.cancelled_contact_count AS COUNT_IF(contacts.is_cancelled) COMMENT = 'Contacts cancelled by the patient (2) or provider (4). Their date is the scheduled date.',
     contacts.attended_contact_minutes AS SUM(IFF(contacts.is_attended, contacts.clinical_contact_duration_minutes, NULL)) COMMENT = 'Supplied clinical contact minutes on attended contacts. Duration is often missing; report coverage alongside.',
     contacts.contact_person_count AS COUNT(DISTINCT contacts.person_id) COMMENT = 'Distinct person IDs in the selected contacts. Do not add monthly or team-level distinct counts.',
-    activities.care_activity_count AS COUNT(activities.source_record_id) COMMENT = 'Accepted activity occurrences; repeated monthly submissions of one activity count separately.',
-    clinical.clinical_record_count AS COUNT(clinical.source_record_id) COMMENT = 'Retained clinical items. Filter clinical_record_type; assessment rows are responses, not questionnaires.',
+    activities.care_activity_count AS COUNT(activities.activity_occurrence_id) COMMENT = 'Accepted activity occurrences; repeated monthly submissions of one activity count separately.',
+    clinical.clinical_record_count AS COUNT(clinical.clinical_record_id) COMMENT = 'Retained clinical items. Filter clinical_record_type; assessment rows are responses, not questionnaires.',
     referral_periods.referral_period_count AS COUNT(referral_periods.referral_period_id) COMMENT = 'Referral/submission snapshots. The same referral appears each month; select one period for a snapshot.',
     referral_periods.open_referral_period_count AS COUNT_IF(referral_periods.is_recorded_open_at_period_end) COMMENT = 'Referral snapshots open at their period end. Select one reporting period.',
     caseload_referrals.current_caseload_referral_count AS COUNT(caseload_referrals.referral_period_id) COMMENT = 'Open referrals in the dataset latest month, including those without attendance or person ID.',
@@ -161,7 +161,7 @@ METRICS(
     rtt.rtt_clock_count AS COUNT_IF(rtt.is_latest_clock_record) COMMENT = 'Distinct clocks, counted by their newest record.',
     rtt.two_hour_response_assessed_count AS COUNT_IF(rtt.is_two_hour_response_clock AND rtt.is_latest_clock_record AND rtt.is_valid_wait AND rtt.is_response_standard_met IS NOT NULL) COMMENT = 'Stopped two-hour urgent community response clocks (type 05) with a valid wait, assessed against the standard, one per clock. Group by rtt_end_month as nationally.',
     rtt.two_hour_response_met_count AS COUNT_IF(rtt.is_two_hour_response_clock AND rtt.is_latest_clock_record AND rtt.is_valid_wait AND rtt.is_response_standard_met) COMMENT = 'Stopped two-hour urgent community response clocks meeting the standard, one per clock. Divide by two_hour_response_assessed_count for the rate.',
-    teams.service_team_relationship_count AS COUNT(teams.source_record_id) COMMENT = 'Latest referral/team relationships. A referral can have several.',
+    teams.service_team_relationship_count AS COUNT(teams.referral_service_team_id) COMMENT = 'Latest referral/team relationships. A referral can have several.',
     demographics.person_provider_period_count AS COUNT(demographics.person_provider_period_id) COMMENT = 'Person/provider/period snapshots; not a distinct-person headcount.',
     submissions.accepted_submission_count AS SUM(submissions.n_accepted_submissions) COMMENT = 'Accepted files across the selected provider periods.',
     submissions.submitted_contact_row_count AS SUM(submissions.n_contact_source_records) COMMENT = 'Contact source rows across selected submissions, before latest-version selection. Reporting month is not contact month.'

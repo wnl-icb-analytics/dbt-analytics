@@ -10,15 +10,24 @@
 #   06:00 Sun,Tue-Sat  daily         build --select +tag:daily source:olids+
 #                                    resource_type:snapshot+ tag:indicator_definitions+
 #                                    --indirect-selection cautious --exclude tag:monthly-full
-#   06:00 Mon          weekly        build --select +staging+ tag:indicator_definitions+
-#                                    --exclude tag:monthly-full (skips the 1st)
+#                                    (skips the 1st)
+#   06:00 Mon          weekly        build --select +staging+ +tag:daily source:olids+
+#                                    tag:indicator_definitions+ --exclude tag:monthly-full
+#                                    (skips the 1st)
 #   06:00 1st          monthly-full-refresh
-#                                    build --select +staging+ tag:indicator_definitions+
-#                                    --full-refresh
+#                                    build --select +staging+ +tag:daily source:olids+
+#                                    tag:indicator_definitions+ --full-refresh
 #   09:00, 13:00       sdl-intraday  SDL refresh procs, then
 #                                    build --select source:sdl_wnl+ stg_reference_pod_group_mapping
 #   20:17 1st          dev-monthly-full-refresh
 #                                    build --full-refresh --target dev, from latest main
+#
+# The daily and weekly builds skip the 1st: the monthly full refresh rebuilds
+# everything they select from the same OLIDS data. +tag:daily and source:olids+
+# keep the weekly and monthly selections a superset of the daily one; +staging+
+# alone misses nodes that are neither ancestors nor descendants of staging, such
+# as int_date_spine, the data dictionary assessment models and OLIDS raw views
+# with no staging model.
 #
 # 06:00 follows dbt-olids (04:00). OLIDS snapshots finish by about 02:20 and
 # dbt-olids takes 25-45 minutes, so dbt-analytics reads a fresh OLIDS build.
@@ -52,6 +61,10 @@
 # test. A POD group added in the POD Group Manager app without a lens row then
 # skips those models instead of publishing it as Unmapped.
 #
+# Reuse unchanged CSDS and EPD tables on daily runs and SDL tables within a day.
+# Force, retries and other schedules always use the full planned selection.
+# The version hashes live only in Actions, separate from deploy state.
+#
 # Does NOT publish artifacts to the DBT_ARTIFACTS stage: latest/ is the
 # state:modified baseline meaning "main, as deployed", written only by
 # dbt-deploy.yml. Publishing here would mark [skip deploy] commits as current.
@@ -62,8 +75,8 @@
 name: dbt Scheduled Runs
 
 # Failure reporting finds the previous green run of a type by this title.
-# Weekly-on-the-1st still titles itself "dbt weekly" even though it skips -
-# run-name resolves before the job runs.
+# Daily and weekly on the 1st still title themselves "dbt daily" or "dbt weekly"
+# even though they skip - run-name resolves before the job runs.
 run-name: dbt ${{ inputs.run_type }}
 
 on:
@@ -80,6 +93,10 @@ on:
           - dev-monthly-full-refresh
           - snapshots
           - sdl-intraday
+      force:
+        description: Bypass reuse and run daily or weekly even on the 1st
+        type: boolean
+        default: false
 
 # Dev refreshes also share the merge-validation lock before joining the prod queue.
 # Other schedules retain independent workflow runs and use only the job queue below.
@@ -114,6 +131,7 @@ jobs:
         id: plan
         env:
           DISPATCH_RUN_TYPE: ${{ inputs.run_type }}
+          FORCE: ${{ inputs.force }}
         run: |
           case "$DISPATCH_RUN_TYPE" in
             daily|weekly|monthly-full-refresh|dev-monthly-full-refresh|snapshots|sdl-intraday)
@@ -121,17 +139,18 @@ jobs:
             *) echo "Unknown run type: $DISPATCH_RUN_TYPE" >&2; exit 1 ;;
           esac
 
-          # Weekly skips the 1st of the month - the monthly full refresh covers it.
-          if [ "$run_type" = "weekly" ] && [ "$(date -u +%d)" = "01" ]; then
-            echo "1st of month - monthly full refresh covers this; skipping weekly"
+          # Daily and weekly skip the 1st of the month - the monthly full refresh covers them.
+          # force=true runs them anyway, e.g. to rebuild nodes a failed monthly run skipped.
+          if [ "$FORCE" != "true" ] && { [ "$run_type" = "daily" ] || [ "$run_type" = "weekly" ]; } && [ "$(date -u +%d)" = "01" ]; then
+            echo "1st of month - monthly full refresh covers this; skipping $run_type"
             run_type=skip
           fi
 
           dbt_target=prod
           case "$run_type" in
             daily)                dbt_args="build --select +tag:daily source:olids+ resource_type:snapshot+ tag:indicator_definitions+ --indirect-selection cautious --exclude tag:monthly-full" ;;
-            weekly)               dbt_args="build --select +staging+ tag:indicator_definitions+ --exclude tag:monthly-full" ;;
-            monthly-full-refresh) dbt_args="build --select +staging+ tag:indicator_definitions+ --full-refresh" ;;
+            weekly)               dbt_args="build --select +staging+ +tag:daily source:olids+ tag:indicator_definitions+ --exclude tag:monthly-full" ;;
+            monthly-full-refresh) dbt_args="build --select +staging+ +tag:daily source:olids+ tag:indicator_definitions+ --full-refresh" ;;
             dev-monthly-full-refresh) dbt_args="build --full-refresh"; dbt_target=dev ;;
             snapshots)            dbt_args="snapshot" ;;
             sdl-intraday)         dbt_args="build --select source:sdl_wnl+ stg_reference_pod_group_mapping" ;;
@@ -140,6 +159,10 @@ jobs:
 
           echo "run_type=$run_type" >> "$GITHUB_OUTPUT"
           echo "dbt_args=$dbt_args" >> "$GITHUB_OUTPUT"
+          if { [ "$run_type" = daily ] || [ "$run_type" = sdl-intraday ]; } \
+              && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && [ "$FORCE" != true ]; then
+            echo "check_reuse=true" >> "$GITHUB_OUTPUT"
+          fi
           if [ "$run_type" = "monthly-full-refresh" ]; then
             echo "EFI2_HISTORY_WAREHOUSE=WH_WNL_OLIDS_L" >> "$GITHUB_ENV"
           fi
@@ -164,7 +187,8 @@ jobs:
           "$HOME/.local/bin/dbt" --version
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        if: steps.plan.outputs.run_type == 'sdl-intraday'
+        if: steps.plan.outputs.run_type == 'sdl-intraday' || steps.plan.outputs.check_reuse == 'true'
+        continue-on-error: ${{ steps.plan.outputs.run_type == 'daily' }}
         with:
           version: "0.9.x"
 
@@ -186,7 +210,11 @@ jobs:
         run: |
           uv run --with snowflake-connector-python python - << 'EOF'
           import os
+          import sys
+          from pathlib import Path
           import snowflake.connector
+          sys.path.insert(0, ".github/scripts")
+          from selection_metadata import refresh_sdl
 
           conn = snowflake.connector.connect(
               account=os.environ["SNOWFLAKE_ACCOUNT"],
@@ -197,12 +225,7 @@ jobs:
               warehouse="WH_NCL_ENGINEERING_XS",
           )
           try:
-              cur = conn.cursor()
-              for proc in ("DATA_LAKE.SDL.SP_META_REFRESH_ALL()",
-                           "DATA_LAKE.SDL.SP_INCREMENTAL_LOAD_ALL()"):
-                  print(f"CALL {proc}")
-                  cur.execute(f"CALL {proc}")
-                  print(cur.fetchall())
+              refresh_sdl(conn.cursor(), Path(os.environ["RUNNER_TEMP"]))
           finally:
               conn.close()
           EOF
@@ -211,17 +234,46 @@ jobs:
         if: steps.plan.outputs.run_type != 'skip'
         run: dbt deps
 
+      - name: Check for unchanged inputs
+        id: selection
+        if: steps.plan.outputs.check_reuse == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELECTION_JOB: ${{ steps.plan.outputs.run_type }}
+          DBT_ARGS: ${{ steps.plan.outputs.dbt_args }}
+        run: uv run --with snowflake-connector-python python .github/scripts/scheduled_selection.py before
+
       - name: dbt run
         id: build
         if: steps.plan.outputs.run_type != 'skip'
         env:
-          DBT_ARGS: ${{ steps.plan.outputs.dbt_args }}
+          DBT_ARGS: ${{ steps.selection.outcome == 'success' && steps.selection.outputs.args || steps.plan.outputs.dbt_args }}
           DBT_TARGET: ${{ steps.plan.outputs.dbt_target }}
         run: |
           read -r -a dbt_args <<< "$DBT_ARGS"
           # Model, test and column metadata only changes on deploy, which
           # uploads it. Run and test results still upload here.
           dbt "${dbt_args[@]}" --target "$DBT_TARGET" --profiles-dir . --vars '{disable_dbt_artifacts_autoupload: true}'
+
+      - name: Verify the completed build
+        id: baseline
+        if: steps.selection.outcome == 'success' && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SELECTION_JOB: ${{ steps.plan.outputs.run_type }}
+        run: uv run --with snowflake-connector-python python .github/scripts/scheduled_selection.py after
+
+      - name: Save table version hashes for the next run
+        if: steps.baseline.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sdl-csds-versions
+          path: ${{ runner.temp }}/selection.json
+          retention-days: 4
 
       # Failure notifications ride the GitHub -> Teams app via issues (no
       # webhooks; NHS-tenant Teams blocks them). One open issue per run type,

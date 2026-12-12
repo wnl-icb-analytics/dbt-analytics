@@ -231,7 +231,7 @@ community_activity AS (
         COUNT(*) AS contact_count
     FROM {{ ref('fct_csds_care_contact') }}
     WHERE
-        source_attendance_status_code IN ('5', '6')
+        attendance_status_code IN ('5', '6')
         AND COALESCE(service_or_team_type_code, '') != '16'
         AND sk_patient_id IS NOT NULL
         AND sk_patient_id != '1'

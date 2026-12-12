@@ -15,27 +15,23 @@ models:
 
     config:
       meta:
-        primary_key: [source_record_id]
+        primary_key: [referral_id]
         owner:
           name: Partner Manager
 
     columns:
-      - name: source_record_id
-        description: >
-          National provider-qualified referral identifier, stable across accepted
-          revisions.
-        data_tests:
-          - unique
-          - not_null
-
       - name: source_dataset
         description: >
           CSDS.
 
       - name: referral_id
         description: >
-          Provider-qualified referral identifier. The same value is exposed as
-          source_record_id on the referral fact.
+          National provider-qualified referral identifier, stable across
+          accepted revisions. Every CSDS table names its referral key
+          referral_id.
+        data_tests:
+          - unique
+          - not_null
 
       - name: local_referral_id
         description: >

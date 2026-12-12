@@ -29,7 +29,10 @@
       in qadmissions_input_features; is_bmi_imputed marks those rows.
 
     The inputs are carried alongside the score so each history row records
-    exactly what was scored.
+    exactly what was scored. input_features_commit_sha records the
+    dbt-analytics commit that built those inputs, which can differ from the
+    commit that ran this model: the daily build refreshes
+    qadmissions_input_features, and a deploy can rebuild this model alone.
 
     Tagged monthly-full, so the daily and weekly builds skip it. It is built
     by the monthly full refresh on the 1st, and by any deploy that changes it
@@ -51,6 +54,7 @@ WITH scored AS (
         f.bmi_recorded,
         f.is_bmi_imputed,
         f.bmi_imputation_group,
+        f.build_commit_sha,
         {{ qadmissions_predict('f') }} AS prediction
     FROM {{ ref('qadmissions_input_features') }} f
 )
@@ -67,10 +71,12 @@ SELECT
     {%- for input in qadmissions_model_inputs() %}
     {{ input }},
     {%- endfor %}
-    -- How bmi was filled in. Added after the inputs so the history table
-    -- appends them as new columns; earlier months hold NULL.
+    -- Columns added after the inputs, so the history table appends them as
+    -- new columns; earlier months hold NULL. How bmi was filled in:
     bmi_recorded,
     is_bmi_imputed,
     bmi_imputation_group,
-    '{{ qadmissions_bmi_imputation_method() }}'     AS bmi_imputation_method
+    '{{ qadmissions_bmi_imputation_method() }}'     AS bmi_imputation_method,
+    -- The commit that built the inputs:
+    build_commit_sha                                AS input_features_commit_sha
 FROM scored

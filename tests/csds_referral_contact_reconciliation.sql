@@ -18,4 +18,4 @@ full join {{ ref('fct_csds_care_contact') }} as f
     on c.unique_service_request_identifier = f.referral_id
         and c.unique_care_contact_identifier = f.contact_id
 where c.unique_care_contact_identifier is null or f.contact_id is null
-    or c.attended_or_did_not_attend_code is distinct from f.attendance_code
+    or {{ csds_attendance_code('c.attended_or_did_not_attend_code', 'c.attendance_status') }} is distinct from f.attendance_code
