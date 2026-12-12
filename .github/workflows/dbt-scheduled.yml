@@ -61,6 +61,11 @@
 # test. A POD group added in the POD Group Manager app without a lens row then
 # skips those models instead of publishing it as Unmapped.
 #
+# Daily and intraday selection defaults to observation. Set the repository
+# variable DBT_REUSE_TABLES to daily, sdl-intraday or daily,sdl-intraday to
+# enable verified exclusions. Unset it to restore full builds. Weekly,
+# monthly, forced and rerun jobs always use the full planned selection.
+#
 # Does NOT publish artifacts to the DBT_ARTIFACTS stage: latest/ is the
 # state:modified baseline meaning "main, as deployed", written only by
 # dbt-deploy.yml. Publishing here would mark [skip deploy] commits as current.
@@ -155,8 +160,9 @@ jobs:
 
           echo "run_type=$run_type" >> "$GITHUB_OUTPUT"
           echo "dbt_args=$dbt_args" >> "$GITHUB_OUTPUT"
-          if [ "$run_type" = daily ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && [ "$FORCE" != true ]; then
-            echo "observe_csds=true" >> "$GITHUB_OUTPUT"
+          if { [ "$run_type" = daily ] || [ "$run_type" = sdl-intraday ]; } \
+              && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && [ "$FORCE" != true ]; then
+            echo "check_reuse=true" >> "$GITHUB_OUTPUT"
           fi
           if [ "$run_type" = "monthly-full-refresh" ]; then
             echo "EFI2_HISTORY_WAREHOUSE=WH_WNL_OLIDS_L" >> "$GITHUB_ENV"
@@ -182,8 +188,8 @@ jobs:
           "$HOME/.local/bin/dbt" --version
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        if: steps.plan.outputs.run_type == 'sdl-intraday' || steps.plan.outputs.observe_csds == 'true'
-        continue-on-error: ${{ steps.plan.outputs.observe_csds == 'true' }}
+        if: steps.plan.outputs.run_type == 'sdl-intraday' || steps.plan.outputs.check_reuse == 'true'
+        continue-on-error: ${{ steps.plan.outputs.run_type == 'daily' }}
         with:
           version: "0.9.x"
 
@@ -205,7 +211,11 @@ jobs:
         run: |
           uv run --with snowflake-connector-python python - << 'EOF'
           import os
+          import sys
+          from pathlib import Path
           import snowflake.connector
+          sys.path.insert(0, ".github/scripts")
+          from selection_metadata import refresh_sdl
 
           conn = snowflake.connector.connect(
               account=os.environ["SNOWFLAKE_ACCOUNT"],
@@ -216,12 +226,7 @@ jobs:
               warehouse="WH_NCL_ENGINEERING_XS",
           )
           try:
-              cur = conn.cursor()
-              for proc in ("DATA_LAKE.SDL.SP_META_REFRESH_ALL()",
-                           "DATA_LAKE.SDL.SP_INCREMENTAL_LOAD_ALL()"):
-                  print(f"CALL {proc}")
-                  cur.execute(f"CALL {proc}")
-                  print(cur.fetchall())
+              refresh_sdl(conn.cursor(), Path(os.environ["RUNNER_TEMP"]))
           finally:
               conn.close()
           EOF
@@ -230,45 +235,56 @@ jobs:
         if: steps.plan.outputs.run_type != 'skip'
         run: dbt deps
 
-      # Advisory only. Sample the physical inputs before and after the normal
-      # build, without changing dbt selection or the deployed manifest.
-      - name: Observe CSDS inputs
-        id: csds
-        if: steps.plan.outputs.observe_csds == 'true'
+      - name: Check for unchanged inputs
+        id: selection
+        if: steps.plan.outputs.check_reuse == 'true'
         continue-on-error: true
-        timeout-minutes: 2
-        run: uv run --with snowflake-connector-python python .github/scripts/observe_csds.py before
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELECTION_JOB: ${{ steps.plan.outputs.run_type }}
+          DBT_ARGS: ${{ steps.plan.outputs.dbt_args }}
+          REUSE_TABLES: ${{ vars.DBT_REUSE_TABLES }}
+        run: uv run --with snowflake-connector-python python .github/scripts/scheduled_selection.py before
 
       - name: dbt run
         id: build
         if: steps.plan.outputs.run_type != 'skip'
         env:
           DBT_ARGS: ${{ steps.plan.outputs.dbt_args }}
+          REUSE: ${{ steps.selection.outcome == 'success' && steps.selection.outputs.exclude || '' }}
           DBT_TARGET: ${{ steps.plan.outputs.dbt_target }}
         run: |
           read -r -a dbt_args <<< "$DBT_ARGS"
+          if [ -n "$REUSE" ]; then
+            read -r -a models <<< "$REUSE"
+            # The daily selector already ends with --exclude tag:monthly-full.
+            if [[ " $DBT_ARGS " != *" --exclude "* ]]; then
+              dbt_args+=(--exclude)
+            fi
+            dbt_args+=("${models[@]}")
+          fi
           # Model, test and column metadata only changes on deploy, which
           # uploads it. Run and test results still upload here.
           dbt "${dbt_args[@]}" --target "$DBT_TARGET" --profiles-dir . --vars '{disable_dbt_artifacts_autoupload: true}'
 
-      - name: Compare CSDS inputs and rebuilt row counts
-        id: csds_report
-        if: steps.csds.outcome == 'success' && steps.build.outcome == 'success'
+      - name: Verify the completed build
+        id: baseline
+        if: steps.selection.outcome == 'success' && steps.build.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 5
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: uv run --with snowflake-connector-python python .github/scripts/observe_csds.py after
+          SELECTION_JOB: ${{ steps.plan.outputs.run_type }}
+        run: uv run --with snowflake-connector-python python .github/scripts/scheduled_selection.py after
 
-      - name: Save CSDS metadata hashes for the next daily run
-        if: steps.csds_report.outcome == 'success'
+      - name: Save table version hashes for the next run
+        if: steps.baseline.outcome == 'success'
         continue-on-error: true
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: csds-daily-v1
-          path: ${{ runner.temp }}/csds-state.json
+          name: dbt-selection-v2
+          path: ${{ runner.temp }}/selection.json
           retention-days: 4
-          if-no-files-found: ignore
 
       # Failure notifications ride the GitHub -> Teams app via issues (no
       # webhooks; NHS-tenant Teams blocks them). One open issue per run type,
