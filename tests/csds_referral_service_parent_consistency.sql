@@ -1,5 +1,5 @@
 -- Keep the source occurrence even when the latest referral has changed person.
-select t.source_record_id
+select t.referral_service_team_id
 from {{ ref('fct_csds_referral_service') }} as t
 left join {{ ref('stg_csds_referral_history') }} as r
     on t.referral_source_row_id = r.cyp101_unique_id

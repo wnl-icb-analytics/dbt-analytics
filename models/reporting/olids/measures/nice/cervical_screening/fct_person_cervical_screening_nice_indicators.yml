@@ -13,9 +13,15 @@ models:
       outcome at the same or a later time. No personalised care adjustments are applied.
       Based on Public Health England NHS population screening reporting data definitions
       (2024). Code lists: SMEAR_COD, NOCX_COD, CSPCAINVITE_COD, PREG_COD, PREGDEL_COD
-      (PCD); CSPU_COD, CSDEC_COD for programme status and screening history (PCD).
+      (PCD); CSPU_COD, CSDEC_COD for screening history (PCD).
+
+
+      External validation: matches Cervical screening coverage 25-49 (Mar 2024, by practice)
+      once a known difference is allowed for. NICE leaves out pregnant women and women who did
+      not respond to invitations; the published figure keeps them.
     config:
       meta:
+        primary_key: [person_id]
         owner:
           name: EddieDavison92
         clinical_source: https://www.nice.org.uk/indicators/ind176
@@ -36,12 +42,18 @@ models:
             No personalised care adjustments are applied. Based on Public Health England
             NHS population screening reporting data definitions (2024). Code lists:
             SMEAR_COD, NOCX_COD, CSPCAINVITE_COD, PREG_COD, PREGDEL_COD (PCD); CSPU_COD,
-            CSDEC_COD for programme status and screening history (PCD).
+            CSDEC_COD for screening history (PCD).
           is_qof: false
           source_column: "is_in_numerator"
           usage_contexts:
             - "NICE_GUIDANCE"
           sort_order: "NICE_IND176"
+          external_validation:
+            status: validated
+            result: difference_explained
+            comparator: "Cervical screening coverage 25-49 (Mar 2024, by practice)"
+            note: "NICE leaves out pregnant women and women who did not respond to invitations; the published figure keeps them"
+            reference: docs/nice-benchmarks.md
     columns: &cervical_columns
       - name: person_id
         description: "Identifier of the person in the indicator denominator."
@@ -70,8 +82,6 @@ models:
         description: "Latest adequate cervical screening test on or before the reporting date, including tests outside the achievement window; null when none."
       - name: latest_screening_date
         description: "Latest cervical screening record of any type on or before the reporting date; null when none."
-      - name: programme_status
-        description: "Unsuitable when an unsuitability record has no completed screening at the same or a later time; otherwise Never Screened, Up to Date or Overdue. Uses 1,277 days through age 49 and 2,007 days thereafter, so it can differ from indicator achievement. CSPU_COD supplies unsuitability."
       - name: latest_record_date
         description: "Latest adequate cervical screening test in the indicator achievement window; null when none."
       - name: is_in_denominator
@@ -95,9 +105,15 @@ models:
       outcome at the same or a later time. No personalised care adjustments are applied.
       Based on Public Health England NHS population screening reporting data definitions
       (2024). Code lists: SMEAR_COD, NOCX_COD, CSPCAINVITE_COD, PREG_COD, PREGDEL_COD
-      (PCD); CSPU_COD, CSDEC_COD for programme status and screening history (PCD).
+      (PCD); CSPU_COD, CSDEC_COD for screening history (PCD).
+
+
+      External validation: matches QOF CS006 (2025/26, by practice) once a known difference is
+      allowed for. NICE leaves out women who did not respond to invitations; QOF's figure
+      keeps them.
     config:
       meta:
+        primary_key: [person_id]
         owner:
           name: EddieDavison92
         clinical_source: https://www.nice.org.uk/indicators/ind177
@@ -118,12 +134,18 @@ models:
             No personalised care adjustments are applied. Based on Public Health England
             NHS population screening reporting data definitions (2024). Code lists:
             SMEAR_COD, NOCX_COD, CSPCAINVITE_COD, PREG_COD, PREGDEL_COD (PCD); CSPU_COD,
-            CSDEC_COD for programme status and screening history (PCD).
+            CSDEC_COD for screening history (PCD).
           is_qof: false
           source_column: "is_in_numerator"
           usage_contexts:
             - "NICE_GUIDANCE"
           sort_order: "NICE_IND177"
+          external_validation:
+            status: validated
+            result: difference_explained
+            comparator: "QOF CS006 (2025/26, by practice)"
+            note: "NICE leaves out women who did not respond to invitations; QOF's figure keeps them"
+            reference: docs/nice-benchmarks.md
     columns: *cervical_columns
 
   - name: fct_person_cervical_screening_ind321
@@ -137,10 +159,16 @@ models:
       Excludes complete cervix removal. Pregnancy and invitation non-response remain in
       the denominator. No personalised care adjustments are applied. Based on NHS
       England cervical screening programme overview (2025). Code lists: SMEAR_COD,
-      NOCX_COD (PCD); CSPU_COD, CSDEC_COD, CSPCAINVITE_COD for programme status and
-      screening history (PCD).
+      NOCX_COD (PCD); CSPU_COD, CSDEC_COD, CSPCAINVITE_COD for screening
+      history (PCD).
+
+
+      External validation: matches Cervical screening coverage 25-64 (Mar 2024, by practice)
+      once a known difference is allowed for. NICE uses one 5.5-year interval; the published
+      figure uses 3.5 years under 50, and NICE leaves out non-responders.
     config:
       meta:
+        primary_key: [person_id]
         owner:
           name: EddieDavison92
         clinical_source: https://www.nice.org.uk/indicators/ind321
@@ -158,12 +186,18 @@ models:
             non-response remain in the denominator. No personalised care adjustments are
             applied. Based on NHS England cervical screening programme overview (2025).
             Code lists: SMEAR_COD, NOCX_COD (PCD); CSPU_COD, CSDEC_COD, CSPCAINVITE_COD
-            for programme status and screening history (PCD).
+            for screening history (PCD).
           is_qof: false
           source_column: "is_in_numerator"
           usage_contexts:
             - "NICE_GUIDANCE"
           sort_order: "NICE_IND321"
+          external_validation:
+            status: validated
+            result: difference_explained
+            comparator: "Cervical screening coverage 25-64 (Mar 2024, by practice)"
+            note: "NICE uses one 5.5-year interval; the published figure uses 3.5 years under 50, and NICE leaves out non-responders"
+            reference: docs/nice-benchmarks.md
     columns: *cervical_columns
 
   - name: fct_person_cervical_screening_nice_indicators
@@ -208,8 +242,6 @@ models:
         description: "Latest adequate cervical screening test on or before the reporting date, including tests outside the achievement window; null when none."
       - name: latest_screening_date
         description: "Latest cervical screening record of any type on or before the reporting date; null when none."
-      - name: programme_status
-        description: "Unsuitable when an unsuitability record has no completed screening at the same or a later time; otherwise Never Screened, Up to Date or Overdue. Uses 1,277 days through age 49 and 2,007 days thereafter, so it can differ from indicator achievement. CSPU_COD supplies unsuitability."
       - name: latest_record_date
         description: "Latest adequate cervical screening test in the indicator achievement window; null when none."
 
@@ -224,6 +256,7 @@ models:
       Labels join from def_indicator or the measure tables by indicator_id.
     config:
       meta:
+        primary_key: [person_id, indicator_id]
         owner:
           name: EddieDavison92
     data_tests:

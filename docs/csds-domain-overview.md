@@ -48,8 +48,9 @@ flowchart TD
 | What was the referral state in a past month? | `fct_csds_referral_period` | Open state and attendance evidence at each accepted period end. |
 | Which teams were involved? | `fct_csds_referral_service` | Latest referral/team relationships, each with its own closure or rejection. |
 | What care took place? | `fct_csds_care_contact`, `fct_csds_care_activity` | Contacts in all attendance states with delivering team and GP practice; activities within contacts. |
-| What clinical detail was recorded? | `fct_csds_clinical_record` | Immunisations, assessment responses, procedures, findings and observations. |
+| What clinical detail was recorded? | `fct_csds_clinical_record` | Immunisations, diagnoses, newborn hearing and blood spot screening, infant physical examinations, breastfeeding, growth measurements, assessment responses, procedures, findings and observations. |
 | How quickly were people seen? | `fct_csds_referral_to_treatment_period` | Submitted clocks, including the two-hour urgent community response. |
+| Where were patients referred on to? | `fct_csds_onward_referral` | Latest onward referrals, with reason and receiving organisation. |
 | How recent is each provider's data? | `dq_csds_provider_submission`, `fct_csds_latest_provider_caseload_referral` | Provider submission dates and lag; open referrals in each provider's latest month. |
 | What do contacts cost? | `fct_csds_currency_contacts` | NHSE community currency and proxy cost per contact. See the [currency guide](csds-currency-models.md). |
 
@@ -118,18 +119,22 @@ order by 1
 
 ## Joining tables
 
-Referral keys have different names across tables:
+Each key has one name in every table that carries it, so joins match like-named
+columns. Each table's grain key is named after its subject:
 
-| Table | Column holding the referral identifier |
-|---|---|
-| `fct_csds_referral`, `fct_csds_referral_summary` | `source_record_id` |
-| `fct_csds_care_contact`, `fct_csds_referral_service`, `fct_csds_care_activity` | `referral_id` |
-| `fct_csds_referral_period`, `fct_csds_referral_to_treatment_period` | `referral_source_record_id` |
+| Key | Grain of | Also on |
+|---|---|---|
+| `referral_id` | `fct_csds_referral`, `fct_csds_referral_summary` | every referral-level fact, contacts, activities, clinical records and currencies |
+| `referral_contact_id` | `fct_csds_care_contact`, `fct_csds_currency_contacts` | `fct_csds_care_activity` |
+| `activity_occurrence_id` | `fct_csds_care_activity` | `fct_csds_clinical_record` |
+| `referral_period_id` | `fct_csds_referral_period` | the caseload referral facts |
+| `person_provider_period_id` | `dim_csds_person_provider_period` | contacts, referral periods, caseload and clocks |
+| `person_id` | `fct_csds_person_summary` | every fact |
+| `referral_service_team_id`, `onward_referral_id`, `clinical_record_id`, `referral_to_treatment_period_id` | teams, onward referrals, clinical records, clocks | |
 
-`referral_source_row_id` on the contact and team facts is a submitted CYP101 row,
-not the referral identifier; joining it to the columns above returns nothing. Use
-`person_provider_period_id` to join contacts, referral periods, caseload and
-clocks to `dim_csds_person_provider_period`.
+A `contact_id` alone is reused across referrals; join contacts on
+`referral_contact_id`. `referral_source_row_id` on the contact and team facts is a
+submitted CYP101 row, not the referral identifier.
 
 ## What remains in modelling
 
@@ -175,6 +180,5 @@ school nursing referrals legitimately stay open for years. Some providers only
 resend referrals with activity that month, so their caseload is understated.
 Assessment rows are responses, not completed questionnaires.
 
-Sections not yet modelled include group sessions, staff details, child health
-screening (newborn hearing, blood spot, infant physical examination),
-breastfeeding, safeguarding and special educational needs.
+Sections not yet modelled include group sessions, staff details, safeguarding
+and special educational needs.
