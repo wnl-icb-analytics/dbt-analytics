@@ -11,6 +11,7 @@ models:
       is truncated, case-folded or stripped of dots to obtain a match.
     config:
       meta:
+        primary_key: [coding_system, code]
         owner:
           name: Eddie Davison
     data_tests:
@@ -20,8 +21,10 @@ models:
     columns:
       - name: coding_system
         description: read_v2 or ctv3, as used by the scheme-qualified Read dictionary.
+        data_tests: [not_null]
       - name: code
         description: Exact source code or supported legacy dictionary alternative. Case and dots are significant.
+        data_tests: [not_null]
       - name: snomed_code
         description: Recognised SNOMED CT concept identifier, including inactive concepts.
       - name: snomed_code_name

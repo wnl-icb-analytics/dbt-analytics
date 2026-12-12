@@ -10,6 +10,7 @@ models:
     starts are sorting conventions; precision remains explicit.
   config:
     meta:
+      primary_key: [clinical_record_id]
       owner:
         name: Eddie Davison
       custom_message: Includes OLIDS data. For secondary use, filter only the OLIDS branch through dim_person_secondary_use_allowed
@@ -153,6 +154,7 @@ models:
     description: '{{ doc(''navigation_clinical_record_id'') }}'
     data_tests:
     - unique
+    - not_null
   - name: source_record_type
     description: '{{ doc(''navigation_source_record_type'') }}'
   - name: source_record_id

@@ -352,10 +352,17 @@ the source code. Provider authorities distinguish ODS from local identifiers.
 `snomed_code` retains a recognised source SNOMED code, including an inactive
 historical concept. MHSDS, CSDS and ECDS validate codes against
 `snomed_concept`, which exposes the NHS Digital reporting model with its latest
-retained preferred terms. National preferred-term Read maps take precedence over the legacy Read dictionary. MHSDS first retains an eligible recognised source-pipeline target. National candidates must be present in snomed_concept; inactive concepts and unassured maps are eligible under the agreed rule. CTV3 synonym-only and term-ID matches are excluded.
-CSDS and MHSDS resolve targets in their domain facts; ECDS resolves recorded concepts when its adapter loads; monthly full refreshes apply reference
-changes to older deliveries. OLIDS retains its upstream EMIS mappings, some of
-which are not recognised in this reference.
+retained preferred terms. When the original code is not a recognised SNOMED
+concept, MHSDS first tries a recognised SNOMED code supplied with the record.
+For Read v2 and CTV3, the national preferred-term map takes precedence over the
+legacy Read dictionary. Targets must exist in `snomed_concept`. Inactive
+concepts and unassured mappings are eligible. The national maps exclude
+synonym-only CTV3 codes and term-ID matches.
+
+CSDS and MHSDS resolve targets in their domain facts. ECDS resolves recorded
+concepts when its adapter loads. Monthly full refreshes apply reference changes
+to older deliveries. OLIDS retains its upstream EMIS mappings, some of which
+are not recognised in this reference.
 
 ICD-10 and OPCS-4 source codes remain available with their source coding system.
 Their mapped fields stay empty because the available TRUD reverse tables are
@@ -426,31 +433,14 @@ Numeric and assessment statuses use readable values such as `no value`,
 
 ### Deploying the cleanup
 
-The CSDS, MHSDS and ECDS clinical adapters gain columns and store revised
-mappings and statuses. They use `on_schema_change='fail'` and reprocess only new
-deliveries, so the normal deployment would fail and older rows would keep their
-previous values. Merge with `[skip deploy]` and follow the controlled rollout in
-[longitudinal activity validation](longitudinal-activity-validation.md), pausing
-scheduled production builds, with this selection:
+Apply the `🔄full-refresh` label before entering the merge queue and keep it
+through deployment. The CSDS, MHSDS and ECDS clinical adapters gain columns
+and use `on_schema_change='fail'`. A full refresh rebuilds their history with
+the revised mappings and statuses. SUS clinical and all event adapters keep
+their stored columns.
 
-```bash
-set -euo pipefail
-rollout_target=prod
-adapters=(int_csds_person_clinical_record int_mhsds_person_clinical_record int_ecds_person_clinical_record)
-changed=(read_code_snomed_map fct_csds_clinical_record fct_mhsds_clinical_record
-  fct_mhsds_care_activity fct_mhsds_assessment_instance fct_mhsds_assessment_observation
-  fct_sus_uec_observation fct_sus_uec_scored_assessment
-  int_olids_person_clinical_record fct_person_healthcare_event)
-
-dbt deps
-# Changed models and their consumers, except the three adapters and their descendants.
-dbt build --target "$rollout_target" --profiles-dir . --select "${changed[@]/%/+}" --exclude "${adapters[@]/%/+}"
-# Recompute adapter history.
-dbt build --target "$rollout_target" --profiles-dir . --full-refresh --select "${adapters[@]}"
-# Exercise the next increment, then rebuild the clinical view and other adapter consumers.
-dbt build --target "$rollout_target" --profiles-dir . --select "${adapters[@]/%/+}"
-```
-
-The next production deployment publishes state and rebuilds these models
-incrementally. Renaming or reordering reporting columns alone does not need an
-adapter refresh; SUS clinical and all event adapters keep their stored columns.
+The label applies to the whole build selection. Check for unrelated changes
+awaiting deployment or sharing the merge group before queueing. The queue
+rebuilds modified models and any models between them in DEV. Production also
+rebuilds downstream models. A `[skip deploy]` marker would skip production
+deployment without changing the required DEV build.
