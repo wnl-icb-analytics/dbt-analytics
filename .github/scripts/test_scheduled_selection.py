@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from scheduled_selection import comparison_versions, previous, reduced_selector, safe_difference
 from selection_metadata import FEEDS, SDL, empty_feeds, metadata, normalise, refresh_sdl, tokens
-from selection_plan import PREFIX, baseline, digest, plan, relations, signatures
+from selection_plan import EPD, EPD_INPUTS, PREFIX, baseline, digest, plan, relations, signatures
 
 SOURCE = "source.wnl_analytics.feed.example"
 RAW = PREFIX + "raw_example"
@@ -94,6 +94,38 @@ class PlanTests(unittest.TestCase):
         tomorrow = signatures(self.graph, self.selected, self.versions, "env", "2026-01-02")
         self.assertIn(slam, self.inputs())
         self.assertNotEqual(self.inputs()[slam], tomorrow[slam])
+
+    def test_epd_requires_both_deliveries_and_the_same_period_replacement(self):
+        sources = []
+        for delivery in ("MedsV1", "MedsV2"):
+            raw = PREFIX + "raw_epd_pc_" + delivery.lower()
+            source = "source.wnl_analytics.epd_primary_care." + delivery
+            sources.append(source)
+            self.graph["sources"][source] = {"relation_name": f'DATA_LAKE.EPD_PRIMARY_CARE."{delivery}"'}
+            self.nodes[raw] = node("view", source)
+            self.versions[source] = "initial"
+        self.nodes[EPD] = node("incremental", *sorted(EPD_INPUTS))
+        epd = self.nodes[EPD]
+        epd["config"].update(incremental_strategy="delete+insert", unique_key="processed_period")
+        epd["raw_code"] = '/* "invocation_id": invocation_id, */ select 1'
+        self.selected.update({EPD, *EPD_INPUTS})
+        self.versions[EPD] = "staged"
+        prior = self.state()
+        self.assertIn(EPD, self.reused(prior))
+        for key in [*sources, EPD]:
+            old = self.versions.pop(key)
+            self.assertNotIn(EPD, self.reused(prior))
+            self.versions[key] = "correction"
+            self.assertNotIn(EPD, self.reused(prior))
+            self.versions[key] = old
+        epd["raw_code"] = "select invocation_id"
+        self.assertNotIn(EPD, self.inputs())
+        epd["raw_code"] = "select 1"
+        epd["config"]["incremental_strategy"] = "append"
+        self.assertNotIn(EPD, self.inputs())
+        epd["config"]["incremental_strategy"] = "delete+insert"
+        epd["depends_on"]["nodes"].pop()
+        self.assertNotIn(EPD, self.inputs())
 
     def test_reused_target_modified_mid_build_has_no_baseline(self):
         final = dict(self.versions, **{TABLE: "replaced"})
@@ -193,15 +225,21 @@ class MetadataTests(unittest.TestCase):
         cursor.execute.side_effect = ValueError()
         self.assertEqual(tokens(cursor, ["A.B.C"]), {})
 
-    @patch("selection_metadata.tokens", return_value={'"DATA_LAKE"."CSDS"."Example"': '123'})
-    def test_same_commit_with_a_changed_csds_view_is_not_the_same_input(self, _):
-        relation = {"source.wnl_analytics.csds.Example": 'DATA_LAKE.CSDS."Example"'}
-        cursor = Mock()
-        cursor.fetchall.side_effect = [[("Example", "select 1")], [("Example", "select 2")],
-                                      [("Example", "select current_date")], []]
-        self.assertNotEqual(metadata(cursor, relation), metadata(cursor, relation))
-        self.assertFalse(metadata(cursor, relation))
-        self.assertFalse(metadata(cursor, relation))
+    @patch("selection_metadata.tokens")
+    def test_recreated_source_views_need_unchanged_sql_and_commits(self, read):
+        for schema, name in [("CSDS", "Example"), ("EPD_PRIMARY_CARE", "MedsV1"), ("EPD_PRIMARY_CARE", "MedsV2")]:
+            key = f"source.wnl_analytics.{schema.lower()}.{name}"
+            relation = {key: f'DATA_LAKE.{schema}."{name}"'}
+            read.return_value = {f'"DATA_LAKE"."{schema}"."{name}"': "123"}
+            cursor = Mock()
+            cursor.fetchall.side_effect = [[(schema, name, sql)] for sql in
+                                           ("select 1", "select 1", "select 2", "select current_date", None)] + [[]]
+            initial = metadata(cursor, relation)
+            self.assertIn(key, initial)
+            self.assertEqual(initial, metadata(cursor, relation))
+            self.assertNotEqual(initial, metadata(cursor, relation))
+            for _ in range(3):
+                self.assertFalse(metadata(cursor, relation))
 
     def test_eligibility_is_per_feed_and_requires_a_verified_zero(self):
         rows = [dict(feed=k, status="incremental", inserted=0) for k in sorted(FEEDS)]

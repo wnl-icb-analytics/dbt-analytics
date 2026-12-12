@@ -17,6 +17,8 @@ SDL = SLAM | {PREFIX + name for name in (
     "fct_cost_index_by_org_month", "int_cost_index_source_coverage",
 )}
 CSDS = {PREFIX + "int_csds_care_contact_context", PREFIX + "int_csds_coded_immunisation"}
+EPD = PREFIX + "stg_epd_pc_meds"
+EPD_INPUTS = {PREFIX + "raw_epd_pc_medsv1", PREFIX + "raw_epd_pc_medsv2"}
 CLOCK = re.compile(
     r"\b(current_date|current_timestamp|current_time|localtimestamp|localtime|sysdate|"
     r"getdate|systimestamp|run_started_at|random|uuid_string|current_user|invocation_id|"
@@ -32,6 +34,9 @@ def clock_dependent(key, code):
     # Only reuse SDL within the same Snowflake date. Some feeds reject future activity.
     if key in SDL and key.startswith(PREFIX + "stg_"):
         code = re.sub(r"\bcurrent_date\b", "", code, flags=re.I)
+    if key == EPD:
+        # The period comparison logs its invocation in a query comment.
+        code = re.sub(r'/\*[^*]*"invocation_id": invocation_id,[^*]*\*/', "", code)
     return bool(CLOCK.search(code))
 
 
@@ -47,6 +52,13 @@ def candidates(nodes, selected):
         node = nodes[k]
         if k in SLAM:
             if material(node) == "incremental" and node["config"].get("incremental_strategy") == "append":
+                result.add(k)
+        elif k == EPD:
+            # Any correction to either delivery must run the full period comparison.
+            config = node["config"]
+            if (material(node) == "incremental" and config.get("incremental_strategy") == "delete+insert"
+                    and config.get("unique_key") == "processed_period"
+                    and set(node["depends_on"]["nodes"]) == EPD_INPUTS):
                 result.add(k)
         elif material(node) == "table" and (k in SDL or k in CSDS or k.startswith(PREFIX + "stg_csds_")):
             result.add(k)

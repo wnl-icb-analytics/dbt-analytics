@@ -8,6 +8,7 @@ from selection_plan import CLOCK, FEEDS, digest
 SDL = "source.wnl_analytics.sdl_wnl."
 LOAD_FEEDS = FEEDS | {"COMOPL", "MH", "REF", "AMB"}
 REGISTRY = SDL + "META_FILE_REGISTRY"
+SOURCE_VIEWS = ("source.wnl_analytics.csds.", "source.wnl_analytics.epd_primary_care.")
 IDENT = re.compile(r'(?:"[\w -]+"|[A-Za-z_]\w*)')
 
 
@@ -39,18 +40,18 @@ def tokens(cursor, names, size=100):
 
 
 def metadata(cursor, relations):
-    """Track the underlying commits, plus the SQL of regenerated CSDS views."""
+    """Track underlying commits and the SQL of regenerated source views."""
     names = {k: normalise(n) for k, n in relations.items() if n and k != REGISTRY}
     versions = tokens(cursor, [n for n in names.values() if n])
     result = {k: digest([n, versions[n]]) for k, n in names.items() if n in versions}
-    if any(k.startswith("source.wnl_analytics.csds.") for k in names):
+    if any(k.startswith(SOURCE_VIEWS) for k in names):
         cursor.execute("""
-            select table_name, view_definition from data_lake.information_schema.views
-            where table_schema = 'CSDS'
+            select table_schema, table_name, view_definition from data_lake.information_schema.views
+            where table_schema in ('CSDS', 'EPD_PRIMARY_CARE')
         """)
-        definitions = {f'"DATA_LAKE"."CSDS"."{name}"': sql for name, sql in cursor.fetchall()}
+        definitions = {f'"DATA_LAKE"."{schema}"."{name}"': sql for schema, name, sql in cursor.fetchall()}
         for key, name in names.items():
-            if key.startswith("source.wnl_analytics.csds."):
+            if key.startswith(SOURCE_VIEWS):
                 sql = definitions.get(name)
                 if not sql or CLOCK.search(sql) or key not in result:
                     result.pop(key, None)
