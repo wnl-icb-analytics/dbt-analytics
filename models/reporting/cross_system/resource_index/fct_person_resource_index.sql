@@ -86,10 +86,14 @@ population as (
         e.practice_code,
         coalesce(p.gender, 'Unknown') as gender,
         p.ethnicity,
-        coalesce(p.residence_imd_decile, last_imd.imd25_decile) as residence_imd_decile,
-        coalesce(p.residence_borough, last_geo.local_authority_2025_name) as residence_borough,
-        coalesce(p.residence_ward_2025_name, last_geo.ward_2025_name) as residence_ward_2025_name,
-        coalesce(p.residence_lsoa_2021_code, last_geo.lsoa_2021_code) as residence_lsoa_2021_code,
+        -- Demographics can have IMD without a mapped LSOA. Keep all fields on the same address.
+        iff(last_geo.lsoa_2021_code is null, p.residence_imd_decile, last_imd.imd25_decile)
+            as residence_imd_decile,
+        iff(last_geo.lsoa_2021_code is null, p.residence_borough, last_geo.local_authority_2025_name)
+            as residence_borough,
+        iff(last_geo.lsoa_2021_code is null, p.residence_ward_2025_name, last_geo.ward_2025_name)
+            as residence_ward_2025_name,
+        coalesce(last_geo.lsoa_2021_code, p.residence_lsoa_2021_code) as residence_lsoa_2021_code,
         {{ calculate_age_attributes(
             'p.date_of_birth',
             'e.window_end_month',
