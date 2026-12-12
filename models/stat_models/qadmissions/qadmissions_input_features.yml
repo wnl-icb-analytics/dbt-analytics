@@ -352,3 +352,19 @@ models:
           - accepted_values:
               arguments:
                 values: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+      - name: build_commit_sha
+        data_type: varchar
+        description: >
+          The dbt-analytics git commit that built this table, the same on every
+          row, from the GITHUB_SHA variable that GitHub Actions sets. NULL for
+          builds outside GitHub Actions, such as local development builds. Not
+          a model input.
+
+          Deploys record the exact commit. A scheduled build records the commit
+          main pointed to when the run started, but checks out main only after
+          waiting in the shared build queue. If a pull request merges during
+          that wait, the build runs the newer code under the older commit. The
+          deploy for that merge then rebuilds this table with the correct
+          commit whenever the merge changed this model or anything upstream of
+          it.

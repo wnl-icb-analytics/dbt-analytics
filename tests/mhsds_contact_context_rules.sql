@@ -15,7 +15,7 @@ with checks as (
                 and try_to_decimal(s.dat_set_ver::varchar, 10, 2) < 7, false)
                 or not ctx.is_same_submission_referral_linked)) as unsupported_primary_teams
     from {{ ref('stg_mhsds_carecontact') }} as c
-    left join {{ ref('int_mhsds_care_contact_context') }} as ctx
+    left join {{ ref('int_mhsds_care_contact_context_mhs201') }} as ctx
         on c.mhs201_uniq_id = ctx.mhs201_uniq_id
     left join {{ ref('stg_mhsds_activesubmission') }} as s
         on c.uniq_submission_id = s.uniq_submission_id

@@ -1,9 +1,13 @@
 """Checks for declared primary key validation and YAML edits."""
 
 import importlib.util
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import yaml
 
@@ -81,16 +85,39 @@ class EnforcementTest(unittest.TestCase):
         text = COMPOSITE.replace('        data_tests: [not_null]\n      - name: reporting_date', '      - name: reporting_date', 1)
         self.assertEqual(PK.candidate_keys(model(text)), [])
 
-    def test_declared_key_must_match_tests(self):
+    def test_missing_tests_are_separate_from_invalid_keys(self):
         declared = SINGLE.replace('    description: One row per example.\n',
                                   '    description: One row per example.\n    config:\n      meta:\n'
                                   '        primary_key: [example_id]\n')
         self.assertEqual(PK.check_model(model(declared)), [])
         wrong = declared.replace('[example_id]', '[label]')
-        self.assertTrue(any('needs a not_null test' in e for e in PK.check_model(model(wrong))))
+        self.assertEqual(PK.check_model(model(wrong)), [])
+        self.assertEqual(PK.missing_key_tests(model(wrong)), ['not_null on label', 'unique on label'])
         composite = declared.replace('[example_id]', '[example_id, label]')
-        self.assertTrue(any('unique_combination_of_columns' in e for e in PK.check_model(model(composite))))
+        self.assertTrue(any('unique_combination_of_columns' in e for e in PK.missing_key_tests(model(composite))))
         self.assertTrue(PK.check_model(model(declared.replace('[example_id]', 'example_id'))))
+
+    def test_check_annotates_changed_models_but_validates_every_key(self):
+        entry = model(SINGLE)
+        entry['config'] = {'meta': {'primary_key': ['label']}}
+        path = Path('models/fct_example.yml')
+        with (patch.object(PK, 'model_yaml_files', return_value=[path]),
+              patch.object(PK, 'load_models', return_value=[entry]),
+              patch.object(PK, 'model_line', return_value=2),
+              patch.object(PK, 'git_lines') as diff,
+              patch.dict(PK.os.environ, GITHUB_ACTIONS='true')):
+            for files in ([], [path.as_posix()], ['models/fct_example.sql']):
+                diff.return_value = files
+                with redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(PK.command_check(SimpleNamespace(base='main')), 0)
+                self.assertEqual('::warning file=models/fct_example.yml,line=2::' in out.getvalue(), bool(files))
+
+            diff.return_value = []
+            for invalid in (None, [], ['label', 'label'], ['unknown'], ['Label']):
+                entry['config']['meta']['primary_key'] = invalid
+                with redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(PK.command_check(SimpleNamespace(base='main')), 1)
+                self.assertIn('::error file=models/fct_example.yml,line=2::', out.getvalue())
 
 
 class DeclareKeyTest(unittest.TestCase):

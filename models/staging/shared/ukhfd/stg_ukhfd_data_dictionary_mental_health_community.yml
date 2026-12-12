@@ -62,14 +62,38 @@ models:
 
   - name: stg_ukhfd_data_dictionary_csds_community_care_activity_type
     description: UKHFD Community Care Activity Type definitions. One row per code and UKHFD definition revision.
-    config: *owner
-    data_tests: *grain_test
+    config:
+      meta:
+        primary_key: [code, source_created_at]
+        owner:
+          name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_csds_community_care_activity_type_legacy
     description: UKHFD retired Community Care Activity Type Code definitions. One row per code and UKHFD definition revision.
-    config: *owner
-    data_tests: *grain_test
+    config:
+      meta:
+        primary_key: [code, source_created_at]
+        owner:
+          name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_referral_closure_reason
@@ -80,8 +104,20 @@ models:
 
   - name: stg_ukhfd_data_dictionary_csds_referral_closure_reason_legacy
     description: UKHFD retired Referral Closure Reason For Community Care definitions. One row per code and UKHFD definition revision.
-    config: *owner
-    data_tests: *grain_test
+    config:
+      meta:
+        primary_key: [code, source_created_at]
+        owner:
+          name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_referral_rejection_reason
@@ -458,20 +494,56 @@ models:
 
   - name: stg_ukhfd_data_dictionary_csds_reason_for_referral
     description: UKHFD Reason For Referral To Community Care definitions. One row per code and UKHFD definition revision.
-    config: *owner
-    data_tests: *grain_test
+    config:
+      meta:
+        primary_key: [code, source_created_at]
+        owner:
+          name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_csds_referring_staff_group
     description: UKHFD Care Professional Staff Group For Community Care definitions. One row per code and UKHFD definition revision.
-    config: *owner
-    data_tests: *grain_test
+    config:
+      meta:
+        primary_key: [code, source_created_at]
+        owner:
+          name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_csds_waiting_time_measurement_type
     description: UKHFD Waiting Time Measurement Type For Community Care definitions. One row per code and UKHFD definition revision.
-    config: *owner
-    data_tests: *grain_test
+    config:
+      meta:
+        primary_key: [code, source_created_at]
+        owner:
+          name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_childhood_immunisation_type

@@ -27,13 +27,14 @@ CLUSTER_MACROS = {
     'get_lipid_observations',
 }
 VALUESET_MACROS = {
-    'get_ltc_lcs_latest_record_in_set',
-    'get_ltc_lcs_observations',
-    'get_ltc_lcs_observations_latest',
-    'get_ltc_lcs_medication_orders',
-    'get_ltc_lcs_medication_orders_latest',
-    'get_ltc_lcs_medication_statements',
-    'get_ltc_lcs_medication_statements_latest',
+    'get_ltc_lcs_latest_bp_component': ('inclusion_valuesets', 'clinic_valueset', 'home_valueset'),
+    'get_ltc_lcs_latest_record_in_set': ('inclusion_valuesets', 'test_valuesets'),
+    'get_ltc_lcs_observations': ('valuesets',),
+    'get_ltc_lcs_observations_latest': ('valuesets',),
+    'get_ltc_lcs_medication_orders': ('valuesets',),
+    'get_ltc_lcs_medication_orders_latest': ('valuesets',),
+    'get_ltc_lcs_medication_statements': ('valuesets',),
+    'get_ltc_lcs_medication_statements_latest': ('valuesets',),
 }
 CODESET_REFS = ('stg_reference_combined_codesets', 'stg_reference_ukhsa_codecluster_versions')
 CALL_PATTERN = re.compile(r'\b(get_[a-z_]+)\s*\(')
@@ -182,25 +183,14 @@ def find_usages(sql: str) -> tuple[set[tuple[str, str | None, bool]], set[str], 
             continue
         positional, keyword = split_args(args)
 
-        if macro == 'get_ltc_lcs_latest_record_in_set':
-            for raw in (
-                keyword.get('inclusion_valuesets', positional[0] if positional else None),
-                keyword.get('test_valuesets', positional[1] if len(positional) > 1 else None),
-            ):
+        if macro in VALUESET_MACROS:
+            for index, name in enumerate(VALUESET_MACROS[macro]):
+                raw = keyword.get(name, positional[index] if index < len(positional) else None)
                 literal = string_literal(raw)
                 if literal is None:
                     dynamic.append(f'{macro}({args.strip()[:60]})')
                 else:
                     valuesets.update(tokens(literal))
-            continue
-
-        if macro in VALUESET_MACROS:
-            raw = keyword.get('valuesets', positional[0] if positional else None)
-            literal = string_literal(raw)
-            if literal is None:
-                dynamic.append(f'{macro}({args.strip()[:60]})')
-            else:
-                valuesets.update(tokens(literal))
             continue
 
         if macro == 'get_observations':
