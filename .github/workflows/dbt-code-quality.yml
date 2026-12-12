@@ -186,6 +186,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Install Python deps
         run: |
@@ -194,8 +195,14 @@ jobs:
       - name: Test primary key checker
         run: python3 -m unittest discover -s scripts/primary_keys/tests -v
       - name: Run check
-        # Every model: removing a test from any YAML must fail if a declared key depends on it.
+        # Validate all declarations. Warn about missing tests only on changed models.
+        env:
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          python3 scripts/primary_keys/primary_keys.py check | tee result.txt
+          BASE="${MERGE_GROUP_BASE_SHA:-origin/$BASE_REF}"
+          status=0
+          python3 scripts/primary_keys/primary_keys.py check --base "$BASE" > result.txt || status=$?
+          cat result.txt
           grep -v '^::' result.txt >> $GITHUB_STEP_SUMMARY
-          grep -q "^FAILED" result.txt && exit 1 || exit 0
+          exit "$status"

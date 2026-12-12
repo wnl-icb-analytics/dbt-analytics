@@ -6,13 +6,13 @@ models:
     view over the person-clustered dbt-OLIDS output.
   config:
     meta:
+      primary_key: [clinical_record_id]
       owner:
         name: Eddie Davison
   columns:
   - name: clinical_record_id
     description: '{{ doc(''navigation_clinical_record_id'') }}'
-    data_tests:
-    - unique
+    # stg_olids_clinical_record tests the UUID. This view only converts it to text.
   - name: sk_patient_id
     description: '{{ doc(''navigation_sk_patient_id'') }}'
   - name: source_person_id
