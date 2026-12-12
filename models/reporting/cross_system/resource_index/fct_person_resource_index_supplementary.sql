@@ -22,11 +22,9 @@ sum(total_cost_12m) / sum(weighted_person_years). Do not average person rates.
         materialized='table',
         meta={
             'custom_message': (
-                'LTC columns are derived from OLIDS. For secondary use, join dim_person_pseudo '
-                ~ 'to dim_person_secondary_use_allowed on person_id to apply National Data Opt-Out '
-                ~ 'and Type 1 opt-out filtering. Reduce the eligible keys to one row per sk_patient_id, '
-                ~ 'then INNER JOIN this model to those keys on sk_patient_id. Several OLIDS person IDs '
-                ~ 'can share that key; joining the bridge directly can multiply costs.'
+                'This analysis includes OLIDS data without National Data Opt-Out or Type 1 filtering. '
+                ~ 'For uses that require those exclusions, apply dim_person_secondary_use_allowed '
+                ~ 'to OLIDS person IDs before combining register memberships by patient.'
             )
         }
     )
@@ -149,7 +147,8 @@ profile as (
         p.registered_sub_icb_code,
         p.registered_sub_icb_name,
         p.months_registered,
-        p.months_registered / 12.0 as person_years,
+        -- Keep partial years precise when summing millions of patient records.
+        p.months_registered::number(14, 12) / 12 as person_years,
         p.practice_weighted_ratio,
         p.weighted_months_12m / 12.0 as weighted_person_years,
         p.weighted_ratio_imputed,

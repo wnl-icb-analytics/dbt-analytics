@@ -3,26 +3,24 @@ version: 2
 models:
   - name: fct_person_resource_index_supplementary
     description: >
-      Person-level cost and factor profile for supplementary resource-to-need
-      analysis. One row per person in fct_person_resource_index, with the same
-      window and cost: patient-attributable SLAM and EPD actuals plus MHSDS and
-      CSDS proxy costs over the latest 12 months all four sources cover.
-      Aggregate rates must divide summed
-      cost by summed person-years or weighted person-years; do not average the
-      person-level rate columns. LTC fields are populated for NCL patients
+      One row per patient registered with a WNL practice for at least one month
+      in the latest 12 months covered by all four cost sources, including
+      patients who left or died. Costs match fct_person_resource_index and
+      include patient-attributable SLAM and EPD actuals plus MHSDS and CSDS
+      proxy costs. For aggregate rates, divide total cost by total person-years
+      or weighted person-years. LTC fields are populated for NCL patients
       linked to OLIDS and remain null otherwise. They describe current register
       memberships from fct_person_ltc_summary via int_resource_index_olids_profile,
       not status at the cost-window end. Diagnoses or resolutions after that
       window can change the LTC comparison. Cost is split two ways, each
       summing back to total_cost_12m: by feed (SLAM, EPD, MHSDS, CSDS) and by
       service grouping (Crisis, Planned, Community, Mental Health, Unmapped).
-      For secondary use, join dim_person_pseudo to dim_person_secondary_use_allowed
-      on person_id to apply National Data Opt-Out and Type 1 opt-out filtering.
-      Reduce the eligible keys to one row per sk_patient_id before joining this
-      model on sk_patient_id. Several OLIDS person IDs can share that key;
-      joining the bridge directly can multiply costs.
+      This analysis applies no National Data Opt-Out or Type 1 exclusions.
+      Where these exclusions are required, join OLIDS person IDs to
+      dim_person_secondary_use_allowed before combining memberships by patient.
     config:
       meta:
+        primary_key: [sk_patient_id]
         owner:
           name: Eddie Davison
     columns:
@@ -47,6 +45,11 @@ models:
         description: Broad and detailed ethnicity label for the ethnicity-by-gender output.
       - name: factor_deprivation_group
         description: Most deprived national quintile, Q2-Q5, or Not recorded.
+      - name: residence_borough
+        description: >
+          Residence borough from fct_person_resource_index. Null when unknown.
+          Use this field to distinguish missing addresses from known boroughs
+          outside WNL.
       - name: person_years
         description: Registration exposure months divided by 12; additive denominator.
         data_tests:
@@ -104,7 +107,9 @@ models:
           SLAM cost whose POD has no resolved service grouping, GBP. Kept so
           the service split reconciles to total_cost_12m.
       - name: cost_percentile
-        description: Cost rank percentile across the WNL exposure population; 1 is costliest.
+        description: >
+          One of 100 groups ranked by total_cost_12m across WNL, highest first.
+          Equal costs are ordered by sk_patient_id, so a tie can span groups.
         data_tests:
           - dbt_utils.accepted_range:
               arguments:

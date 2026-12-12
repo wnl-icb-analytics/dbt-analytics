@@ -3,15 +3,17 @@ version: 2
 models:
   - name: fct_resource_index_top_1_percent
     description: >
-      Output-ready comparison of the costliest 1% with the other 99% by
-      gender, ethnicity, residence borough, deprivation, emergency care use
-      and LTC status. One row per breakdown dimension and category. Patient
-      shares and cost shares are both provided. Resource indices compare each
-      cohort-category cost per Core need-weighted head with the WNL mean.
-      LTC rows use NCL OLIDS-covered patients only and reflect current register
-      memberships from fct_person_ltc_summary via int_resource_index_olids_profile,
-      not status at the cost-window end. Diagnoses or resolutions after that
-      window can change the LTC comparison. Each cohort's cost is also
+      One row per breakdown dimension and category comparing the costliest 1%
+      with the other 99% of patients in fct_person_resource_index_supplementary.
+      Patients are ranked once across WNL by total_cost_12m over the 12 months
+      ending in window_end_month. The Top 1% have cost_percentile = 1.
+      Patient and cost shares use each cohort's total within that dimension.
+      Only the LTC breakdown restricts the denominator to NCL patients linked
+      to OLIDS. It uses current register membership, which can change after
+      the cost window. This analysis applies no National Data Opt-Out or Type 1
+      exclusions. Where required, apply eligibility before aggregating the data.
+      Resource indices always compare cost per Core need-weighted person-year
+      with the full WNL mean. Each cohort's cost is also
       split by service grouping, in GBP and as a share of that cohort's own
       cost, so the two service mixes compare directly. If a category has no
       patients in one cohort, its patient count, costs and shares of that
@@ -19,6 +21,7 @@ models:
       indices and service-mix shares remain null for that absent cohort.
     config:
       meta:
+        primary_key: [dimension, category]
         owner:
           name: Eddie Davison
     columns:
@@ -41,7 +44,11 @@ models:
                   - Emergency care use
                   - Long-term conditions
       - name: category
-        description: Category within the breakdown dimension.
+        description: >
+          Category within the breakdown dimension. "Outside WNL / unknown"
+          combines known boroughs outside WNL with missing residence. Use
+          residence_borough in fct_person_resource_index_supplementary to
+          separate them.
         data_tests:
           - not_null
       - name: top_1_patients
