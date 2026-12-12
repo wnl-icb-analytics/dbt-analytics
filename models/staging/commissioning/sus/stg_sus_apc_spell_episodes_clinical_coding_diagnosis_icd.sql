@@ -1,5 +1,5 @@
 {{
-    config(materialized = 'view')
+    config(materialized = 'table')
 }}
 
 select {{ dbt_utils.generate_surrogate_key(["primarykey_id", "episodes_id", "icd_id"]) }} as diagnosis_id

@@ -34,32 +34,25 @@ inner join attendance as a on i.visit_occurrence_id = a.visit_occurrence_id
 where i.involvement_code is not null
 ),
 
-clinical_records as (
+-- Keep the context supplied on observations and assessments, including nulls.
+source_items as (
 select
-    p.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    false as use_item_context,
+    null::varchar as item_sk_patient_id,
+    null::varchar as item_organisation_id,
+    null::varchar as item_organisation_name,
     'diagnosis'::varchar as source_record_type,
     s.diagnosis_id::varchar as source_record_id,
     'stg_sus_ecds_clinical_diagnoses_snomed'::varchar as source_model_name,
-    'diagnosis'::varchar as clinical_record_type,
     null::date as clinical_record_date,
     'unknown'::varchar as clinical_time_precision,
     'not_recorded'::varchar as clinical_time_basis,
     s.code::varchar as source_code,
     label.preferred_term::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    p.organisation_id::varchar as provider_organisation_code,
-    p.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.primarykey_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.primarykey_id as visit_occurrence_id,
     s.is_primary::boolean as is_primary_diagnosis,
     s.snomed_id::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     null::timestamp_ntz as clinical_record_at,
     s.qualifier::varchar as qualifier_code,
     qualifier.preferred_term::varchar as qualifier_name,
@@ -73,38 +66,26 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('stg_sus_ecds_clinical_diagnoses_snomed') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.primarykey_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.primarykey_id = delivery.primarykey_id
 left join {{ ref('stg_dictionary_snomed_concept') }} as label on s.code::varchar = label.snomed_code::varchar
 left join {{ ref('stg_dictionary_snomed_concept') }} as qualifier on s.qualifier::varchar = qualifier.snomed_code::varchar
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'diagnosis') }}
 union all
 select
-    p.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    false as use_item_context,
+    null::varchar as item_sk_patient_id,
+    null::varchar as item_organisation_id,
+    null::varchar as item_organisation_name,
     'treatment'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
     'stg_sus_ecds_clinical_treatments_snomed'::varchar as source_model_name,
-    'treatment'::varchar as clinical_record_type,
     s.date::date as clinical_record_date,
     case when s.date is null then 'unknown' when s.time is not null then 'timestamp' else 'date' end::varchar as clinical_time_precision,
     'date'::varchar as clinical_time_basis,
     s.code::varchar as source_code,
     label.preferred_term::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    p.organisation_id::varchar as provider_organisation_code,
-    p.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.primarykey_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.primarykey_id as visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     timestamp_ntz_from_parts(s.date::date, s.time::time)::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -118,37 +99,25 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('stg_sus_ecds_clinical_treatments_snomed') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.primarykey_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.primarykey_id = delivery.primarykey_id
 left join {{ ref('stg_dictionary_snomed_concept') }} as label on s.code::varchar = label.snomed_code::varchar
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'treatment') }}
 union all
 select
-    p.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    false as use_item_context,
+    null::varchar as item_sk_patient_id,
+    null::varchar as item_organisation_id,
+    null::varchar as item_organisation_name,
     'investigation'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
     'stg_sus_ecds_clinical_investigations_snomed'::varchar as source_model_name,
-    'investigation'::varchar as clinical_record_type,
     s.date::date as clinical_record_date,
     case when s.date is null then 'unknown' when s.time is not null then 'timestamp' else 'date' end::varchar as clinical_time_precision,
     'date'::varchar as clinical_time_basis,
     s.code::varchar as source_code,
     label.preferred_term::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    p.organisation_id::varchar as provider_organisation_code,
-    p.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.primarykey_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.primarykey_id as visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     timestamp_ntz_from_parts(s.date::date, s.time::time)::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -162,37 +131,25 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('stg_sus_ecds_clinical_investigations_snomed') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.primarykey_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.primarykey_id = delivery.primarykey_id
 left join {{ ref('stg_dictionary_snomed_concept') }} as label on s.code::varchar = label.snomed_code::varchar
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'investigation') }}
 union all
 select
-    p.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    false as use_item_context,
+    null::varchar as item_sk_patient_id,
+    null::varchar as item_organisation_id,
+    null::varchar as item_organisation_name,
     'comorbidity'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
     'stg_sus_ecds_clinical_comorbidities'::varchar as source_model_name,
-    'comorbidity'::varchar as clinical_record_type,
     null::date as clinical_record_date,
     'unknown'::varchar as clinical_time_precision,
     'not_recorded'::varchar as clinical_time_basis,
     s.code::varchar as source_code,
     label.preferred_term::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    p.organisation_id::varchar as provider_organisation_code,
-    p.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.primarykey_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.primarykey_id as visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     null::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -206,37 +163,25 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('stg_sus_ecds_clinical_comorbidities') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.primarykey_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.primarykey_id = delivery.primarykey_id
 left join {{ ref('stg_dictionary_snomed_concept') }} as label on s.code::varchar = label.snomed_code::varchar
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'comorbidity') }}
 union all
 select
-    p.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    false as use_item_context,
+    null::varchar as item_sk_patient_id,
+    null::varchar as item_organisation_id,
+    null::varchar as item_organisation_name,
     'clinical_finding'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
     'stg_sus_ecds_clinical_coded_findings'::varchar as source_model_name,
-    'clinical_finding'::varchar as clinical_record_type,
     s.recorded_date::date as clinical_record_date,
     iff(s.recorded_at is null, 'unknown', 'timestamp')::varchar as clinical_time_precision,
     iff(s.recorded_at is null, 'not_recorded', 'recorded_at')::varchar as clinical_time_basis,
     s.code::varchar as source_code,
     label.preferred_term::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    p.organisation_id::varchar as provider_organisation_code,
-    p.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.primarykey_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.primarykey_id as visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     s.recorded_at::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -250,37 +195,25 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('stg_sus_ecds_clinical_coded_findings') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.primarykey_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.primarykey_id = delivery.primarykey_id
 left join {{ ref('stg_dictionary_snomed_concept') }} as label on s.code::varchar = label.snomed_code::varchar
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'clinical_finding') }}
 union all
 select
-    s.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    true as use_item_context,
+    s.sk_patient_id::varchar as item_sk_patient_id,
+    s.organisation_id::varchar as item_organisation_id,
+    s.organisation_name::varchar as item_organisation_name,
     'observation'::varchar as source_record_type,
     s.observation_id::varchar as source_record_id,
     'fct_sus_uec_observation'::varchar as source_model_name,
-    'observation'::varchar as clinical_record_type,
     s.observed_at::date as clinical_record_date,
     iff(s.observed_at is null, 'unknown', 'timestamp')::varchar as clinical_time_precision,
     iff(s.observed_at is null, 'not_recorded', 'observed_at')::varchar as clinical_time_basis,
     s.observation_code::varchar as source_code,
     s.observation_name::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    s.organisation_id::varchar as provider_organisation_code,
-    s.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.visit_occurrence_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     s.observed_at::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -294,36 +227,24 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('fct_sus_uec_observation') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.visit_occurrence_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.visit_occurrence_id = delivery.primarykey_id
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'observation') }}
 union all
 select
-    s.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    true as use_item_context,
+    s.sk_patient_id::varchar as item_sk_patient_id,
+    s.organisation_id::varchar as item_organisation_id,
+    s.organisation_name::varchar as item_organisation_name,
     'scored_assessment'::varchar as source_record_type,
     s.assessment_id::varchar as source_record_id,
     'fct_sus_uec_scored_assessment'::varchar as source_model_name,
-    'scored_assessment'::varchar as clinical_record_type,
     s.validated_at::date as clinical_record_date,
     iff(s.validated_at is null, 'unknown', 'timestamp')::varchar as clinical_time_precision,
     iff(s.validated_at is null, 'not_recorded', 'validated_at')::varchar as clinical_time_basis,
     s.assessment_tool_code::varchar as source_code,
     s.assessment_tool_name::varchar as source_code_name,
     'SNOMED CT'::varchar as source_coding_system,
-    s.organisation_id::varchar as provider_organisation_code,
-    s.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.visit_occurrence_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     s.validated_at::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -337,18 +258,15 @@ select
     s.assessment_tool_name::varchar as assessment_tool_name,
     iff(s.value_parse_status = 'value_missing', 'value_missing', 'not_validated')::varchar as assessment_response_status
 from {{ ref('fct_sus_uec_scored_assessment') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.visit_occurrence_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.visit_occurrence_id = delivery.primarykey_id
-where true
-{{ navigation_delivery_filter('delivery.source_received_at', 'scored_assessment') }}
 union all
 select
-    p.sk_patient_id::varchar as sk_patient_id,
-    'ECDS'::varchar as source_dataset,
+    false as use_item_context,
+    null::varchar as item_sk_patient_id,
+    null::varchar as item_organisation_id,
+    null::varchar as item_organisation_name,
     'mental_health_legal_status'::varchar as source_record_type,
     s.legal_status_id::varchar as source_record_id,
     'int_sus_uec_mental_health_legal_status'::varchar as source_model_name,
-    'mental_health_legal_status'::varchar as clinical_record_type,
     s.legal_status_start_date::date as clinical_record_date,
     case
         when s.legal_status_start_date is null then 'unknown'
@@ -359,18 +277,9 @@ select
     s.legal_status_code::varchar as source_code,
     s.legal_status_desc::varchar as source_code_name,
     'NHS Data Dictionary: Mental Health Act Legal Status Classification Code'::varchar as source_coding_system,
-    p.organisation_id::varchar as provider_organisation_code,
-    p.organisation_name::varchar as provider_organisation_name,
-    'ODS'::varchar as provider_code_authority,
-    s.visit_occurrence_id::varchar as parent_record_id,
-    'emergency_care_attendance'::varchar as parent_record_type,
-    'obt_encounter_uec'::varchar as parent_model_name,
-    'recorded_parent'::varchar as relationship_type,
+    s.visit_occurrence_id,
     null::boolean as is_primary_diagnosis,
     null::number as coding_position,
-    p.start_date::date as parent_start_date,
-    p.end_date::date as parent_end_date,
-    delivery.source_received_at::timestamp_ntz as source_received_at,
     s.legal_status_start_at::timestamp_ntz as clinical_record_at,
     null::varchar as qualifier_code,
     null::varchar as qualifier_name,
@@ -384,11 +293,54 @@ select
     null::varchar as assessment_tool_name,
     null::varchar as assessment_response_status
 from {{ ref('int_sus_uec_mental_health_legal_status') }} as s
-left join {{ ref('obt_encounter_uec') }} as p on s.visit_occurrence_id = p.visit_occurrence_id
-left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on s.visit_occurrence_id = delivery.primarykey_id
 -- 98 (not applicable) and 99 (not known) are placeholders, not legal statuses; the int keeps them.
 where s.legal_status_code not in ('98', '99')
-{{ navigation_delivery_filter('delivery.source_received_at', 'mental_health_legal_status') }}
+),
+
+clinical_records as (
+select
+    iff(i.use_item_context, i.item_sk_patient_id, p.sk_patient_id::varchar) as sk_patient_id,
+    'ECDS'::varchar as source_dataset,
+    i.source_record_type,
+    i.source_record_id,
+    i.source_model_name,
+    i.source_record_type as clinical_record_type,
+    i.clinical_record_date,
+    i.clinical_time_precision,
+    i.clinical_time_basis,
+    i.source_code,
+    i.source_code_name,
+    i.source_coding_system,
+    iff(i.use_item_context, i.item_organisation_id, p.organisation_id::varchar) as provider_organisation_code,
+    iff(i.use_item_context, i.item_organisation_name, p.organisation_name::varchar) as provider_organisation_name,
+    'ODS'::varchar as provider_code_authority,
+    i.visit_occurrence_id::varchar as parent_record_id,
+    'emergency_care_attendance'::varchar as parent_record_type,
+    'obt_encounter_uec'::varchar as parent_model_name,
+    'recorded_parent'::varchar as relationship_type,
+    i.is_primary_diagnosis,
+    i.coding_position,
+    p.start_date::date as parent_start_date,
+    p.end_date::date as parent_end_date,
+    delivery.source_received_at::timestamp_ntz as source_received_at,
+    i.clinical_record_at,
+    i.qualifier_code,
+    i.qualifier_name,
+    i.result_value,
+    i.result_value_name,
+    i.result_value_numeric,
+    i.result_value_parse_status,
+    i.result_unit_code,
+    i.result_unit_name,
+    i.result_unit_symbol,
+    i.assessment_tool_name,
+    i.assessment_response_status
+from source_items as i
+-- A delivery can exist even when the attendance is missing.
+left join {{ ref('obt_encounter_uec') }} as p on i.visit_occurrence_id = p.visit_occurrence_id
+left join {{ ref('stg_sus_ecds_emergency_care') }} as delivery on i.visit_occurrence_id = delivery.primarykey_id
+where true
+{{ navigation_delivery_filter('delivery.source_received_at', source_record_type_column='i.source_record_type') }}
 union all
 select
     a.sk_patient_id::varchar as sk_patient_id,

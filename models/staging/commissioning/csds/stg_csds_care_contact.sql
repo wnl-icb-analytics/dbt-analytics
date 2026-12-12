@@ -1,5 +1,17 @@
 {{ config(materialized='table') }}
 
+-- Almost every contact has one version. Rank just the keys and exclude the
+-- few superseded rows by the history table's submission and contact key.
+with superseded as (
+    select unique_submission_id, unique_care_contact_identifier
+    from {{ ref('stg_csds_care_contact_history') }}
+    qualify row_number() over (
+        partition by unique_service_request_identifier, unique_care_contact_identifier
+        order by reporting_period_end_date desc nulls last, effective_from desc nulls last,
+            unique_submission_id::number desc, cyp201_unique_id::number desc
+    ) > 1
+)
+
 select
     unique_service_request_identifier
     , service_request_identifier
@@ -41,9 +53,10 @@ select
     , reporting_period_end_date
     , file_type
     , csds_version
-from {{ ref('stg_csds_care_contact_history') }}
-qualify row_number() over (
-    partition by unique_service_request_identifier, unique_care_contact_identifier
-    order by reporting_period_end_date desc nulls last, effective_from desc nulls last,
-        unique_submission_id::number desc, cyp201_unique_id::number desc
-) = 1
+from {{ ref('stg_csds_care_contact_history') }} as h
+where not exists (
+    select 1
+    from superseded as s
+    where s.unique_submission_id = h.unique_submission_id
+        and s.unique_care_contact_identifier = h.unique_care_contact_identifier
+)

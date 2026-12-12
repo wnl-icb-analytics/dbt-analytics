@@ -1,12 +1,12 @@
 {% macro primary_key_columns() %}
-  {#- config.meta.primary_key; scripts/primary_keys/primary_keys.py check requires tests to enforce it -#}
+  {#- Publish the declared key even when another model tests it. -#}
   {% set key = (config.get('meta') or {}).get('primary_key') or [] %}
   {{ return([key] if key is string else key) }}
 {% endmacro %}
 
 {% macro set_primary_key_constraint() %}
   {#- NORELY: Snowflake does not enforce the key, and RELY would let the optimiser drop joins
-      that a duplicated key needs, returning wrong results before the grain test fails -#}
+      that a duplicated key needs, returning wrong results -#}
   {% set materialized = config.get('materialized') %}
   {#- Unquoted names are case-insensitive, so quote only names that need it (spaces,
       punctuation) or columns whose YAML sets quote: true -#}

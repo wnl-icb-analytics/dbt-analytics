@@ -350,15 +350,17 @@ reviewers must still confirm that it covers the stated key or key combination.
 - New non-raw models need `config.meta.owner.name`. The owner is the business
   stakeholder or group accountable for the model's meaning and use, not a
   repository maintainer or code author merely because they made the change.
-- Declare the grain key as `config.meta.primary_key: [column, ...]` when tests
-  enforce it. Each key column needs `not_null`, and the key needs `unique` (one
-  column) or `dbt_utils.unique_combination_of_columns` on exactly its columns.
-  The tests must be enabled, at error severity, with no `where` filter and the
-  default failure calculation and threshold. Spell columns as listed under
-  `columns`. CI fails a declared key without these tests. When the model builds,
-  it gets a `PRIMARY_KEY` tag in Snowflake; tables and incremental models also
-  get a `NORELY` primary key constraint. Declaring a key is optional; a bot
-  suggests it on changed models whose tests already enforce one key.
+- Declare a known grain key as `config.meta.primary_key: [column, ...]`. Spell
+  each column as listed under `columns`. CI blocks malformed declarations.
+  Snowflake publishes the `PRIMARY_KEY` tag even when the model inherits its
+  grain. Tables and incremental models also get a `NORELY` constraint.
+- Test the key where the model establishes its grain. Use `not_null` on each
+  column and `unique` or `dbt_utils.unique_combination_of_columns` on the key.
+  CI warns when a changed model declares a key without those local checks at
+  error severity on all rows. For a view that preserves an upstream key,
+  document where it is tested. Recheck the grain after joins or unions that
+  could duplicate rows. A failing dbt test still has its configured severity.
+  The bot suggests keys only when local tests already enforce them.
 - Document columns when units, code systems, dates, null
   meaning, derivation or relationships affect interpretation.
 - New and changed test blocks use `data_tests`. Do not require an enhancement to

@@ -146,13 +146,16 @@ output with a null `sk_patient_id`. Neither identity is treated as authoritative
 pending a decision from Eddie Davison, the business owner. Missing episode keys
 do not establish a conflict and retain the existing spell attribution.
 
-Deploy this attribution correction with a full refresh of
-`int_sus_person_clinical_record`, then rebuild `dq_person_activity_coverage`.
-The delivery watermark would otherwise leave older stored attributions unchanged:
+Before applying this correction, check that the APC spell, episode and encounter
+tables reflect the same delivery. Rebuild the diagnosis and procedure staging
+tables in the same command as the full refresh of `int_sus_person_clinical_record`.
+dbt builds both tables first. An incremental run would leave older attributions
+unchanged because of the delivery watermark. Then rebuild the clinical record
+view and coverage report.
 
 ```shell
-dbt build --target dev --full-refresh -s int_sus_person_clinical_record
-dbt build --target dev -s int_sus_person_clinical_record+
+dbt build --target dev --full-refresh -s stg_sus_apc_spell_episodes_clinical_coding_diagnosis_icd stg_sus_apc_spell_episodes_clinical_coding_procedure_opcs int_sus_person_clinical_record
+dbt build --target dev -s fct_person_clinical_record+ dq_person_activity_coverage
 ```
 
 Use `code`, `code_name` and `coding_system` together for routine clinical analysis.
