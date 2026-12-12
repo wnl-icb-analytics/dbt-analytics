@@ -32,7 +32,7 @@ direct_reads as (
 runs as (
     select r.invocation_id, split_part(r.unique_id, '.', 3) as node, r.resource_type,
         i.run_started_at::timestamp_ntz as started_utc, i.run_completed_at::timestamp_ntz as ended_utc,
-        i.selected like '+tag:daily source:olids+ %' as is_daily
+        (i.selected like '+tag:daily source:olids+ %' or i.yaml_selector = 'daily_reuse') as is_daily
     from data_lake__ncl.dbt_observability.dbt_run_results r
     join data_lake__ncl.dbt_observability.dbt_invocations i using (invocation_id)
     where i.command = 'build' and i.target_name = 'prod'
