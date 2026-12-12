@@ -21,8 +21,8 @@ model_has_tests_or_key() {
     local model_name="$1"
     local model_dir="$2"
 
-    # Find YAML files in model dir and parent dir
-    local yaml_files=()
+    # Try the model's own YAML before searching shared files in either directory.
+    local yaml_files=("$model_dir/$model_name.yml" "$model_dir/$model_name.yaml")
     while IFS= read -r -d '' f; do
         yaml_files+=("$f")
     done < <(find "$model_dir" -maxdepth 1 -name "*.yml" -o -name "*.yaml" 2>/dev/null | tr '\n' '\0')
