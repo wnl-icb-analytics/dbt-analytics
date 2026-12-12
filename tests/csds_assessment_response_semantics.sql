@@ -10,14 +10,14 @@ with expected as (
         ('821611000000108', '9', 'Missing value', true),
         ('763264000', '9', 'Terminally ill', false)
 )
-select 'reference_response' as failure_reason, e.concept_code, e.response_code, null::varchar as source_record_id
+select 'reference_response' as failure_reason, e.concept_code, e.response_code, null::varchar as clinical_record_id
 from expected as e
 left join {{ ref('csds_assessment_response') }} as r
     on e.concept_code = r.concept_code and e.response_code = r.response_code
 where e.description is distinct from r.response_description
     or e.is_non_score is distinct from r.is_non_score_response
 union all
-select 'non_score_published_as_score', null, null, source_record_id
+select 'non_score_published_as_score', null, null, clinical_record_id
 from {{ ref('fct_csds_clinical_record') }}
 where is_assessment_response_non_score and assessment_score_numeric is not null
 union all

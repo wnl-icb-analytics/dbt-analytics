@@ -13,7 +13,7 @@ with checked as (
     select
         'activity_finding'
         , count_if(d.description is distinct from a.finding_description)
-    from {{ ref('fct_mhsds_care_activity') }} as a
+    from {{ ref('fct_mhsds_care_activity_mhs202') }} as a
     inner join {{ ref('icd10_code') }} as d
         on replace({{ clean_icd10_code('upper(trim(a.finding_code))') }}, '.', '') = d.code
     where a.finding_scheme_code = '01'

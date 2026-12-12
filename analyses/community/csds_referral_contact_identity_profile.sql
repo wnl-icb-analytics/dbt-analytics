@@ -16,7 +16,7 @@ with conflicts as (
         , latest.csds_version as latest_referral_csds_version
     from {{ ref('fct_csds_care_contact') }} as c
     inner join {{ ref('fct_csds_referral') }} as latest
-        on c.referral_id = latest.source_record_id
+        on c.referral_id = latest.referral_id
     where c.is_referral_person_consistent = false
 ), historical_people as (
     select h.unique_service_request_identifier as referral_id, h.person_id,

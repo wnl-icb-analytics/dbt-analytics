@@ -1,0 +1,270 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_submission_cycle_variance
+
+    description: >
+      Reporting-cycle-aware SLAM restatement comparison.
+
+      Selects the latest processed physical version within each
+      submission reporting month, then compares that selected
+      position against the preceding available reporting cycle.
+
+      Preserves provider, recipient and site stream identity.
+
+      Supports comparison of historical activity months across
+      successive YTD submissions without confusing within-cycle
+      resubmissions with reporting-cycle movements.
+
+      Initially covers LSACM only.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+          
+    columns:
+
+      - name: table_id
+        description: SLAM feed identifier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [SLAM_LSACM]
+
+      - name: provider_code
+        description: Configured provider organisation code.
+        data_tests:
+          - not_null
+
+      - name: provider_name
+        description: Configured provider name.
+        data_tests:
+          - not_null
+
+      - name: financial_year
+        description: Financial year represented by the activity.
+        data_tests:
+          - not_null
+
+      - name: activity_financial_month
+        description: Activity month being compared.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+
+      - name: meta_provider_code
+        description: Original submitting provider code.
+
+      - name: meta_recipient_code
+        description: >
+          Recipient organisation code defining a separate
+          commissioning submission stream.
+
+      - name: file_site_code
+        description: Submitting site code from platform metadata.
+
+      - name: submission_financial_year
+        description: Financial year of the submitted YTD statement.
+        data_tests:
+          - not_null
+
+      - name: submission_financial_month
+        description: Reporting month of the selected YTD submission.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+
+      - name: submission_version
+        description: Selected physical file version.
+
+      - name: file_id
+        description: Selected physical SDL file identifier.
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        description: Selected SDL load batch identifier.
+        data_tests:
+          - not_null
+
+      - name: submission_loaded_at
+        description: Platform processing timestamp of selected version.
+        data_tests:
+          - not_null
+
+      - name: submission_sent_at
+        description: Original submission sent timestamp, where available.
+
+      - name: cycle_sequence
+        description: >
+          Chronological sequence of selected reporting cycles
+          within the same provider/activity-month/stream.
+        data_tests:
+          - not_null
+
+      - name: is_original_cycle
+        description: True for the first eligible reporting cycle.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: is_latest_cycle
+        description: True for the latest selected reporting cycle.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: previous_cycle_month
+        description: Preceding available submission reporting month.
+
+      - name: previous_cycle_version
+        description: Selected version of preceding reporting cycle.
+
+      - name: previous_cycle_file_id
+        description: File identifier of preceding reporting cycle.
+
+      - name: original_cycle_month
+        description: >
+          Reporting month of the first eligible selected
+          submission cycle for this activity month and stream.
+
+      - name: original_cycle_version
+        description: >
+          Selected physical file version of the first eligible
+          reporting cycle.
+
+      - name: row_count
+        description: Rows for the activity month in the selected file.
+        data_tests:
+          - not_null
+
+      - name: actual_activity
+        description: Selected reporting-cycle actual activity.
+
+      - name: actual_value
+        description: Selected reporting-cycle actual financial value.
+
+      - name: planned_activity
+        description: Selected reporting-cycle planned activity.
+
+      - name: planned_value
+        description: Selected reporting-cycle planned financial value.
+
+      - name: previous_row_count
+        description: Row count in preceding selected cycle.
+
+      - name: previous_actual_activity
+        description: Actual activity in preceding selected cycle.
+
+      - name: previous_actual_value
+        description: Actual value in preceding selected cycle.
+
+      - name: previous_planned_activity
+        description: Planned activity in preceding selected cycle.
+
+      - name: previous_planned_value
+        description: Planned value in preceding selected cycle.
+
+      - name: original_row_count
+        description: Row count in first eligible selected cycle.
+
+      - name: original_actual_activity
+        description: Actual activity in first eligible selected cycle.
+
+      - name: original_actual_value
+        description: Actual value in first eligible selected cycle.
+
+      - name: original_planned_activity
+        description: Planned activity in first eligible selected cycle.
+
+      - name: original_planned_value
+        description: Planned value in first eligible selected cycle.
+
+      - name: row_change_cycle
+        description: Row-count movement from preceding reporting cycle.
+
+      - name: actual_activity_change_cycle
+        description: Actual activity movement from preceding cycle.
+
+      - name: actual_value_change_cycle
+        description: Actual financial movement from preceding cycle.
+
+      - name: planned_activity_change_cycle
+        description: Planned activity movement from preceding cycle.
+
+      - name: planned_value_change_cycle
+        description: Planned financial movement from preceding cycle.
+
+      - name: row_change_original
+        description: Net row-count restatement from original cycle.
+
+      - name: actual_activity_change_original
+        description: Net actual activity restatement from original cycle.
+
+      - name: actual_value_change_original
+        description: Net actual financial restatement from original cycle.
+
+      - name: planned_activity_change_original
+        description: Net planned activity restatement from original cycle.
+
+      - name: planned_value_change_original
+        description: Net planned financial restatement from original cycle.
+
+      - name: actual_activity_change_cycle_pct
+        description: Percentage actual activity movement from previous cycle.
+
+      - name: actual_value_change_cycle_pct
+        description: Percentage actual value movement from previous cycle.
+
+      - name: planned_activity_change_cycle_pct
+        description: Percentage planned activity movement from previous cycle.
+
+      - name: planned_value_change_cycle_pct
+        description: Percentage planned value movement from previous cycle.
+
+      - name: actual_activity_change_original_pct
+        description: Percentage actual activity restatement from original.
+
+      - name: actual_value_change_original_pct
+        description: Percentage actual financial restatement from original.
+
+      - name: has_cycle_changed
+        description: >
+          True when the selected reporting-cycle position differs
+          from the preceding available reporting cycle in row count,
+          actual activity/value or planned activity/value.
+          The first eligible cycle is a baseline and returns false.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - financial_year
+              - activity_financial_month
+              - meta_provider_code
+              - meta_recipient_code
+              - file_site_code
+              - submission_financial_year
+              - submission_financial_month

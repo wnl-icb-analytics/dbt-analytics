@@ -25,7 +25,7 @@ with population as (
         , count_if(referral_status = 'open') as n_referrals_without_recorded_end
         , min(referral_received_date) as first_referral_date
         , max(referral_received_date) as latest_referral_date
-    from {{ ref('fct_mhsds_referral') }}
+    from {{ ref('fct_mhsds_referral_mhs101') }}
     where person_id is not null
     group by person_id
 )
@@ -52,7 +52,7 @@ with population as (
             and c.care_contact_date between dateadd(month, -12, d.as_of_date) and d.as_of_date)
             as n_contacts_with_missing_attendance_status_12m
         , count_if(c.care_contact_date > d.as_of_date) as n_contacts_after_as_of_date
-    from {{ ref('fct_mhsds_care_contact') }} as c
+    from {{ ref('fct_mhsds_care_contact_mhs201') }} as c
     cross join {{ ref('int_mhsds_reporting_date') }} as d
     where c.person_id is not null
     group by c.person_id
@@ -62,7 +62,7 @@ with population as (
         , count(*) as n_recorded_hospital_spells
         , max(admission_date) as latest_recorded_admission_date
         , max(discharge_date) as latest_recorded_discharge_date
-    from {{ ref('fct_mhsds_hospital_provider_spell') }}
+    from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }}
     where person_id is not null
     group by person_id
 )
@@ -115,7 +115,7 @@ with population as (
         , count(*) as n_legal_status_periods
         , count_if(is_detention_period) > 0 as has_recorded_detention
         , count_if(is_current_detention_period) > 0 as is_currently_detained
-    from {{ ref('fct_mhsds_mental_health_act_period') }}
+    from {{ ref('fct_mhsds_mental_health_act_period_mhs401') }}
     where person_id is not null
     group by person_id
 )
@@ -124,7 +124,7 @@ with population as (
         , legal_status_start_date as latest_detention_start_date
         , legal_status_code as latest_detention_code
         , legal_status_description as latest_detention_description
-    from {{ ref('fct_mhsds_mental_health_act_period') }}
+    from {{ ref('fct_mhsds_mental_health_act_period_mhs401') }}
     where is_detention_period and person_id is not null
     qualify row_number() over (
         partition by person_id

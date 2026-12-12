@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check that all models have at least one test defined.
+# Require a test unless the primary key checker covers the model.
 # Uses yq for YAML parsing.
 # Only checks files passed as arguments (typically changed files in a PR).
 # Tests can be defined at the model level or column level.
@@ -17,12 +17,12 @@ if ! command -v yq &> /dev/null; then
     exit 1
 fi
 
-model_has_tests() {
+model_has_tests_or_key() {
     local model_name="$1"
     local model_dir="$2"
 
-    # Find YAML files in model dir and parent dir
-    local yaml_files=()
+    # Try the model's own YAML before searching shared files in either directory.
+    local yaml_files=("$model_dir/$model_name.yml" "$model_dir/$model_name.yaml")
     while IFS= read -r -d '' f; do
         yaml_files+=("$f")
     done < <(find "$model_dir" -maxdepth 1 -name "*.yml" -o -name "*.yaml" 2>/dev/null | tr '\n' '\0')
@@ -38,8 +38,8 @@ model_has_tests() {
     for yaml_file in "${yaml_files[@]}"; do
         [[ ! -f "$yaml_file" ]] && continue
 
-        # Check for model-level tests or data_tests
-        model_tests=$(yq -r ".models[] | select(.name == \"$model_name\") | (.tests // .data_tests) | length" "$yaml_file" 2>/dev/null || echo "0")
+        # Declared Primary Keys rejects invalid keys and warns about missing grain tests.
+        model_tests=$(yq -r ".models[] | select(.name == \"$model_name\") | (.config.meta.primary_key // .tests // .data_tests) | length" "$yaml_file" 2>/dev/null || echo "0")
         if [[ "$model_tests" != "0" && "$model_tests" != "null" && -n "$model_tests" ]]; then
             return 0
         fi
@@ -74,7 +74,7 @@ for file in "$@"; do
     model_name=$(basename "$file" .sql)
     model_dir=$(dirname "$file")
 
-    if ! model_has_tests "$model_name" "$model_dir"; then
+    if ! model_has_tests_or_key "$model_name" "$model_dir"; then
         missing+=("$file")
     fi
 done
@@ -91,5 +91,5 @@ if [[ ${#missing[@]} -gt 0 ]]; then
     exit 1
 fi
 
-echo "PASSED: All models have tests."
+echo "PASSED: Checked models have tests or a declared primary key."
 exit 0

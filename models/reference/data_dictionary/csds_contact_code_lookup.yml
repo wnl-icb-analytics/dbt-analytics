@@ -2,14 +2,26 @@ models:
   - name: csds_contact_code_lookup
     description: >-
       CSDS contact lookup entries with their supplied coded values and
-      descriptions. One row per source lookup entry. All supplied entries
+      descriptions. One row per CSDS field and code. All supplied entries
       remain available for joins; no additional current-status or
       reporting-period restriction is applied.
     config:
       meta:
+        primary_key: [csds_fieldname, code]
         owner:
           name: JLinney
-    tests:
-      - dbt_expectations.expect_table_row_count_to_be_between:
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
           arguments:
-            min_value: 1
+            combination_of_columns: [csds_fieldname, code]
+    columns:
+      - name: csds_fieldname
+        description: CSDS field the code belongs to.
+        data_tests: [not_null]
+      - name: simpletable_fieldname
+        description: Matching field name in the legacy CSDS simple tables.
+      - name: code
+        description: Supplied code value.
+        data_tests: [not_null]
+      - name: description
+        description: Supplied description of the code.

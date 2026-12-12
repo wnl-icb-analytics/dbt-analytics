@@ -13,8 +13,8 @@ FROM {{ ref('int_fa_lsacm_monthly_sub_ytd_latest') }}
 ,sub_plan as (
     SELECT
         'SUB' AS sub_record,
+        fa.provider_code,
         fa.provider_shorthand,
-        fa.meta_file_id,
         l.financial_month as Latest_month,
         fa.comm_group,
         fa.commissioned_service_category_code,
@@ -25,7 +25,7 @@ FROM {{ ref('int_fa_lsacm_monthly_sub_ytd_latest') }}
         FROM {{ ref('int_fa_lsacm_activity_plan_ytd') }} fa
         --FROM MODELLING.CONTRACTING.INT_FA_LSACM_activity_plan_YTD fa
        INNER JOIN latestmonth l on fa.provider_code = l.provider_code and fa.financial_month <= l.financial_month
-        WHERE fa.comm_group = 'WNL'
+        WHERE fa.comm_group = 'WNL' and provider_type = 'WNL'
         GROUP BY ALL
 )
 ---get POD activity and plan from IAP plans submitted 202627 YTD.
@@ -51,11 +51,12 @@ SELECT
         WHERE iap.commissioner_code IN ('07X','07M','07P','07W','07Y','07R','08H','08D','08C','08E','08G','08Y','09A','W2U3Z','Z9B2Z','Y05','T04','93C','QMJ','QRV','QWL')
         GROUP BY ALL
 )
---FULL OUTER JOIN to account for any differences in POD between the 2 sources.
- SELECT
+--FULL OUTER JOIN to account for any differences in POD between the 2 sources. For non LNWH providers
+ ,final as (
+SELECT
     COALESCE(s.provider_shorthand, i.provider_shorthand) AS provider_shorthand,
-      COALESCE(s.latest_month,i.latest_month) as latest_month,
-     COALESCE(s.commissioned_service,i.commissioned_service) AS commissioned_service,
+    COALESCE(s.latest_month, i.latest_month) AS latest_month,
+    COALESCE(s.commissioned_service, i.commissioned_service) AS commissioned_service,
     COALESCE(
         s.commissioned_service_category_code,
         i.commissioned_service_category_code
@@ -64,31 +65,104 @@ SELECT
         s.point_of_delivery_code,
         i.point_of_delivery_code
     ) AS point_of_delivery_code,
-   CASE
-    WHEN s.sub_record IS NULL THEN 'Missing in SUB'
-    WHEN i.iap_record IS NULL THEN 'Missing in IAP'
-    WHEN s.point_of_delivery_code = i.point_of_delivery_code THEN 'Matched'
-    ELSE 'POD Mismatch' END AS pod_match,
+    CASE
+        WHEN s.sub_record IS NULL THEN 'Missing in SUB'
+        WHEN i.iap_record IS NULL THEN 'Missing in IAP'
+        WHEN s.point_of_delivery_code = i.point_of_delivery_code THEN 'Matched'
+        ELSE 'POD Mismatch'
+    END AS pod_match,
     s.activity_plan_sub,
     i.activity_plan_iap,
-    s.activity_plan_sub-i.activity_plan_iap as diff_activity,
-    (s.activity_plan_sub - i.activity_plan_iap)/NULLIF(s.activity_plan_sub, 0)* 100 AS diff_activity_pct,
+    --diff should be ACM-IAP/IAP
+    s.activity_plan_sub - i.activity_plan_iap AS diff_activity,
+    (s.activity_plan_sub - i.activity_plan_iap)/ NULLIF(i.activity_plan_iap, 0) * 100 AS diff_activity_pct,
     s.price_plan_sub,
     i.price_plan_iap,
-    s.price_plan_sub-i.price_plan_iap as diff_price,
-    (s.price_plan_sub-i.price_plan_iap)/NULLIF(s.price_plan_sub, 0)* 100 AS diff_price_pct
-FROM sub_plan s
-FULL OUTER JOIN iap_plan i
+    s.price_plan_sub - i.price_plan_iap AS diff_price,
+    (s.price_plan_sub - i.price_plan_iap) / NULLIF(i.price_plan_iap, 0) * 100 AS diff_price_pct
+    --exclude LNWH from the join
+FROM ( SELECT *  FROM sub_plan  WHERE provider_shorthand <> 'LNWH') s
+FULL OUTER JOIN ( SELECT *  FROM iap_plan  WHERE provider_shorthand <> 'LNWH') i
     ON s.provider_shorthand = i.provider_shorthand
-   --allows for NULL POD Codes in SUB
-   AND (s.point_of_delivery_code = i.point_of_delivery_code
-    OR (
-        s.point_of_delivery_code IS NULL
-        AND i.point_of_delivery_code IS NULL
+    AND (
+        s.point_of_delivery_code = i.point_of_delivery_code
+        OR (
+            s.point_of_delivery_code IS NULL
+            AND i.point_of_delivery_code IS NULL
+        )
+    )
+    AND s.commissioned_service_category_code
+        = i.commissioned_service_category_code
+)
+--create Sub CTE for LNWH only
+,lnwh_sub as (
+    SELECT
+        provider_shorthand,
+        MAX(latest_month) AS latest_month,
+        point_of_delivery_code,
+        SUM(activity_plan_sub) AS activity_plan_sub,
+        SUM(price_plan_sub) AS price_plan_sub
+    FROM sub_plan
+    WHERE provider_shorthand = 'LNWH'
+    GROUP BY
+        provider_shorthand,
+        point_of_delivery_code
+)
+--create Sub CTE for LNWH only
+,lnwh_iap as (
+    SELECT
+        provider_shorthand,
+        MAX(latest_month) AS latest_month,
+        point_of_delivery_code,
+        SUM(activity_plan_iap) AS activity_plan_iap,
+        SUM(price_plan_iap) AS price_plan_iap
+    FROM iap_plan
+    WHERE provider_shorthand = 'LNWH'
+    GROUP BY
+        provider_shorthand,
+        point_of_delivery_code
+)
+--combine SUB and IAP for LNWH only
+,lnwh_final as (
+SELECT
+    COALESCE(s.provider_shorthand, i.provider_shorthand) AS provider_shorthand,
+    COALESCE(s.latest_month, i.latest_month) AS latest_month,
+    NULL AS commissioned_service,
+    NULL AS commissioned_service_category_code,
+    COALESCE(
+        s.point_of_delivery_code,
+        i.point_of_delivery_code
+    ) AS point_of_delivery_code,
+    CASE
+        WHEN s.provider_shorthand IS NULL THEN 'Missing in SUB'
+        WHEN i.provider_shorthand IS NULL THEN 'Missing in IAP'
+        ELSE 'Matched'
+    END AS pod_match,
+    s.activity_plan_sub,
+    i.activity_plan_iap,
+    --diff should be ACM-IAP/IAP
+    s.activity_plan_sub - i.activity_plan_iap AS diff_activity,
+    (s.activity_plan_sub - i.activity_plan_iap)/ NULLIF(i.activity_plan_iap, 0) * 100 AS diff_activity_pct,
+    s.price_plan_sub,
+    i.price_plan_iap,
+    s.price_plan_sub - i.price_plan_iap AS diff_price,
+    (s.price_plan_sub - i.price_plan_iap) / NULLIF(i.price_plan_iap, 0) * 100 AS diff_price_pct
+FROM lnwh_sub s
+FULL OUTER JOIN lnwh_iap i
+    ON s.provider_shorthand = i.provider_shorthand
+    AND (
+        s.point_of_delivery_code = i.point_of_delivery_code
+        OR (
+            s.point_of_delivery_code IS NULL
+            AND i.point_of_delivery_code IS NULL
+        )
     )
 )
-   --allows for LNWH where there is no commissioned_service_category_code
-   AND (
-        s.commissioned_service_category_code = i.commissioned_service_category_code
-        OR i.commissioned_service_category_code IS NULL
-   )
+
+SELECT *
+FROM final
+
+UNION ALL
+
+SELECT *
+FROM lnwh_final

@@ -3,12 +3,27 @@
         materialized='view',
         tags=['quick_reports'])
 }}
-SELECT   op.SK_PATIENT_ID
-        ,TO_CHAR(op.START_DATE, 'YYYY-MM') AS APPOINTMENT_DATE_MNTH
+WITH SNAPSHOT_DATES
+AS
+(
+SELECT dateadd(month,row_number() OVER(ORDER BY seq4()) -1,'2025-01-01'::DATE) AS SNAPSHOT_DATE 
+FROM TABLE(generator(rowcount=>100000)) 
+QUALIFY SNAPSHOT_DATE <= current_date
+)
+,PAT_PROV_TFC
+AS
+(
+SELECT   DISTINCT  
+         op.SK_PATIENT_ID
         ,op.TREATMENT_FUNCTION_CODE
-        ,op.TREATMENT_FUNCTION_CODE || ' - ' ||op.TREATMENT_FUNCTION_CODE_DESC AS Treatment_Function
         ,op.ORGANISATION_ID AS PROVIDER_CODE
-        ,count(*) as TOTAL_TFC
+        ,SNAPSHOT_DATE
 FROM {{ ref("obt_encounter_op") }} op
-WHERE op.START_DATE > DATEADD(YEAR,-1,(SELECT MAX(START_DATE) FROM {{ ref("obt_encounter_op") }} ))
-GROUP BY ALL;
+INNER JOIN SNAPSHOT_DATES sd on op.START_DATE BETWEEN DATEADD(YEAR,-1,sd.SNAPSHOT_DATE) AND sd.SNAPSHOT_DATE
+)
+SELECT   SK_PATIENT_ID
+        ,SNAPSHOT_DATE
+        ,COUNT(*) AS TFC_PROV_COUNT
+FROM PAT_PROV_TFC
+GROUP BY ALL
+ORDER BY SK_PATIENT_ID,SNAPSHOT_DATE

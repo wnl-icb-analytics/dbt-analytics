@@ -26,9 +26,15 @@ to a non-null inferred value, non-negative and not extreme outliers, matching th
 models. Typed markers are included where the value is non-null.
 */
 
-WITH bp_stage_rows AS (
+WITH bp AS (
     SELECT
-        systolic_observation_id AS source_observation_id,
+        person_id,
+        clinical_effective_date,
+        systolic_observation_id,
+        diastolic_observation_id,
+        systolic_value,
+        diastolic_value,
+        is_hypertensive_range,
         GREATEST(
             CASE
                 WHEN systolic_value >= 180 THEN 3
@@ -44,28 +50,6 @@ WITH bp_stage_rows AS (
             END
         ) AS hypertension_stage_number
     FROM {{ ref('int_blood_pressure_all') }}
-    WHERE systolic_observation_id IS NOT NULL
-
-    UNION ALL
-
-    SELECT
-        diastolic_observation_id AS source_observation_id,
-        GREATEST(
-            CASE
-                WHEN systolic_value >= 180 THEN 3
-                WHEN COALESCE(is_home_bp_event, FALSE) OR COALESCE(is_abpm_bp_event, FALSE)
-                    THEN IFF(systolic_value >= 150, 2, IFF(systolic_value >= 135, 1, 0))
-                ELSE IFF(systolic_value >= 160, 2, IFF(systolic_value >= 140, 1, 0))
-            END,
-            CASE
-                WHEN diastolic_value >= 120 THEN 3
-                WHEN COALESCE(is_home_bp_event, FALSE) OR COALESCE(is_abpm_bp_event, FALSE)
-                    THEN IFF(diastolic_value >= 95, 2, IFF(diastolic_value >= 85, 1, 0))
-                ELSE IFF(diastolic_value >= 100, 2, IFF(diastolic_value >= 90, 1, 0))
-            END
-        ) AS hypertension_stage_number
-    FROM {{ ref('int_blood_pressure_all') }}
-    WHERE diastolic_observation_id IS NOT NULL
 ),
 
 blood_pressure_stages AS (
@@ -77,7 +61,9 @@ blood_pressure_stages AS (
             WHEN 1 THEN 'Stage 1'
             ELSE 'Normal'
         END AS hypertension_stage
-    FROM bp_stage_rows
+    -- Stage by ID before filtering the individual readings by value.
+    FROM bp
+    UNPIVOT (source_observation_id FOR component IN (systolic_observation_id, diastolic_observation_id))
     GROUP BY source_observation_id
 ),
 
@@ -88,7 +74,7 @@ events AS (
         'Systolic BP' AS observation_type, 'Cardiovascular' AS observation_group,
         clinical_effective_date, systolic_value::FLOAT AS value, 'mmHg' AS unit,
         (CASE WHEN is_hypertensive_range THEN 'Hypertensive range' ELSE 'Below hypertensive range' END)::VARCHAR AS category
-    FROM {{ ref('int_blood_pressure_all') }}
+    FROM bp
     WHERE systolic_value IS NOT NULL
 
     UNION ALL
@@ -96,7 +82,7 @@ events AS (
         'Diastolic BP', 'Cardiovascular',
         clinical_effective_date, diastolic_value::FLOAT, 'mmHg',
         NULL::VARCHAR
-    FROM {{ ref('int_blood_pressure_all') }}
+    FROM bp
     WHERE diastolic_value IS NOT NULL
 
     -- Cardiovascular: Cholesterol, LDL, QRISK
