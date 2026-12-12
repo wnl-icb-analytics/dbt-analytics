@@ -1,13 +1,14 @@
 # LTC and QOF registers
 
 Maintainer guide for upgrading the registers to a new QOF business rules version, or adding or retiring a register.
-The [condition definitions](model_documentation/olids_ltc_condition_definitions.md) describe membership and code clusters.
-The [monthly history reference](ltc-register-history.md) covers past month-ends and their limits.
+The [condition definitions](../model_documentation/olids_ltc_condition_definitions.md) describe membership and code clusters.
+The [monthly history reference](../model_documentation/ltc-register-history.md) covers past month-ends and their limits.
 
 ## What's in the family
 
 Reporting paths below start at `models/reporting/olids/disease_registers/`.
-There are 42 live register facts: 23 QOF facts in `qof/` and 19 others.
+The reconciliation test covers 42 live register facts, 23 in `qof/` and 19 others.
+The folder also contains [dedicated NICE registers](../nice-indicators.md#indicator-coverage) outside this comparison.
 The seed, `fct_person_ltc_summary` and the monthly history cover 39 condition codes; the seed labels 21 of them QOF.
 CVD, obesity2 and QOF NDH/GDM have live facts and PIT views but sit outside the summary and history.
 The summary's `NDH` is the clinical NDH cohort, not QOF NDH/GDM. HF3 is a flag in the HF model, not a separate code.
@@ -27,16 +28,17 @@ The summary's `NDH` is the clinical NDH cohort, not QOF NDH/GDM. HF3 is a flag i
 
 ## Where the rules live
 
-Each rule exists twice: in the live fact SQL and in its `calculate_*_register` macro.
+For the 42 registers in this comparison, each rule exists twice: in the live fact SQL and in its `calculate_*_register` macro.
 PIT views, monthly history and the reconciliation test call the macro; no live fact does.
-Change both together. The reconciliation test fails when they disagree on membership.
+Change both together. The reconciliation test reports unexpected membership differences as errors in production and warnings in development.
 CVD composes CHD and stroke/TIA in both places.
 
-The two copies differ in inputs and dates:
+Check the inputs and dates when comparing the two versions.
 
-- Macros read `int_*_all` modelling event models through `ref()`, never staging observations.
-  Live obesity reads the person-level `int_bmi_qof` and `int_ethnicity_qof` instead.
-- Live facts keep future-dated evidence; macros only count evidence known by the reference date.
+- Macros read modelling events through `ref()`. The live obesity register and its macro
+  both read `int_bmi_qof_all` and `int_obesity2_ethnicity_all` for BMI and ethnicity.
+- Live QOF registers limit clinical and order dates to the build date. Some local registers,
+  including clinical NDH, can include future dates. The macros also check when the evidence was recorded.
 - Live facts use `dim_person_age`. Macros derive age from `dim_person_birth_death.birth_date_approx`
   as `FLOOR(DATEDIFF('month', birth_date_approx, age_date) / 12)`. `age_date` is the death date when
   that date is on or before the reference date, and the reference date otherwise. Someone who died
@@ -69,7 +71,8 @@ The PCD load does not include QOF's dm+d drug refsets, so each QOF drug cluster 
 on an upgrade, check that the refset IDs in `ECL_CLUSTERS` match the new spec.
 
 `AST_COD`, `CHD_COD`, `CKD_COD` and `DMRES_COD` also exist under UKHSA sources with different content.
-QOF register inputs pass `source='PCD'` for every PCD cluster, so they never mix sources. Never pin the ECL drug clusters to PCD.
+For these shared cluster IDs, check the `source='PCD'` filter on the register input.
+The separate blood pressure observations used to describe hypertension do not restrict the source. Never pin the ECL drug clusters to PCD.
 
 A PCD release changes cluster membership without any SQL change. It reaches the registers when the modelling inputs are rebuilt.
 Registers always use the latest codes, including for past reference dates.
@@ -106,16 +109,16 @@ Models in `qof/` have macros in `macros/qof_registers/`; others in `macros/ltc_r
 | EP | `qof/fct_person_epilepsy_register` | Yes | v51 | Aged 18 or over; medication in the preceding six months |
 | HF | `qof/fct_person_heart_failure_register` | Yes | v51 | Unresolved HF; HF3 flag needs reduced ejection fraction, not LVSD alone |
 | HTN | `qof/fct_person_hypertension_register` | Yes | v51 | Unresolved diagnosis; no age limit |
-| LD | `qof/fct_person_learning_disability_register` | Yes | v51 | Diagnosis not followed by a removal code |
+| LD | `qof/fct_person_learning_disability_register` | Yes | v51 | Diagnosis later than any removal code |
 | OB | `qof/fct_person_obesity_register` | Yes | Local | Latest valid BMI at any date, not QOF's 12-month window |
-| OST | `qof/fct_person_osteoporosis_register` | Yes | v51 | Two age and fracture cohorts; DXA required at ages 50 to 74 |
+| OST | `qof/fct_person_osteoporosis_register` | Yes | v51 | Two age and fracture cohorts; DXA scan or qualifying T-score required at ages 50 to 74 |
 | PAD | `qof/fct_person_pad_register` | Yes | v51 | Any diagnosis |
 | PC | `qof/fct_person_palliative_care_register` | Yes | v51 | Inclusion since 1 April 2008; no later "no longer indicated" code |
 | RA | `qof/fct_person_rheumatoid_arthritis_register` | Yes | v51 | Aged 16 or over |
 | SMI | `qof/fct_person_smi_register` | Yes | v51 | MH diagnosis; remission keeps membership; lithium is descriptive only |
 | STIA | `qof/fct_person_stroke_tia_register` | Yes | v51 | Any stroke or TIA diagnosis |
 | CD_REG | `qof/fct_person_cvd_register` | Yes | v51 | CHD or stroke/TIA; outside summary and history |
-| OBES2_REG | `qof/fct_person_obesity2_register` | Yes | v51 | Aged 18 or over; BMI 35, or 32.5 for lower-threshold ethnicities, plus four of five comorbidities; outside summary and history |
+| OBES2_REG | `qof/fct_person_obesity2_register` | Yes | v51 | Aged 18 or over; BMI 35, or 32.5 for lower-threshold ethnicities, plus at least four of five comorbidities; outside summary and history |
 | NDH_REG | `qof/fct_person_qof_ndh_gdm_register` | Yes | v51 | NDH aged 18 or over, or GDM at any age, with ordered diabetes-history rules; outside summary and history |
 | NDH | `fct_person_ndh_register` | No | Local | Clinical NDH aged 18 or over, no unresolved diabetes; seed labels it QOF |
 | FH | `fct_person_familial_hypercholesterolaemia_register` | No | Local | Any diagnosis at any age |
@@ -134,7 +137,7 @@ Models in `qof/` have macros in `macros/qof_registers/`; others in `macros/ltc_r
 Points to keep when changing a rule:
 
 - **Dates, not timestamps.** Prepared observation dates are timestamps and can carry a time, because `get_observations`
-  substitutes the recorded timestamp when a clinical date is later. Membership comparisons cast to `DATE`.
+  substitutes the recorded timestamp when a clinical date is later and the recorded date is on or after 1 January 1900. Membership comparisons cast to `DATE`.
 - **Same-day resolution.** Read literally, fields such as `AFIBRES_DAT = Latest > AFIBLAT_DAT` keep a person whose resolution
   is on the same day as their latest diagnosis. EMIS does not: against the EMIS QOF extract, the literal reading takes AF practices
   within 1% from 62% to 57%, asthma from 67% to 62% and epilepsy from 60% to 55%. GP systems most likely order entries within a day,
@@ -142,7 +145,7 @@ Points to keep when changing a rule:
   the latest resolution. CKD, diabetes, heart failure, hypertension and palliative care keep same-day membership.
   LD and COPD follow their own field operators.
 - **Windows.** `> (ACHV_DAT - 12 months)` excludes the boundary day: `order_date > DATEADD('month', -12, reference_date)`.
-- **Evidence up to the reference date.** Live facts and macros only count evidence dated on or before the date evaluated.
+- **Evidence up to the reference date.** Both live QOF facts and their macros cap clinical and order dates. The macros also cap recorded dates.
 
 Where the spec cannot be applied literally:
 

@@ -1,5 +1,7 @@
 # CSDS: from submissions to useful reporting
 
+See [how referrals relate to contacts and caseloads](../community.md).
+
 ## Goal of the layer
 
 Make the Community Services Data Set (CSDS) simple to query for questions about
@@ -48,7 +50,7 @@ flowchart TD
 | What was the referral state in a past month? | `fct_csds_referral_period` | Open state and attendance evidence at each accepted period end. |
 | Which teams were involved? | `fct_csds_referral_service` | Latest referral/team relationships, each with its own closure or rejection. |
 | What care took place? | `fct_csds_care_contact`, `fct_csds_care_activity` | Contacts in all attendance states with delivering team and GP practice; activities within contacts. |
-| What clinical detail was recorded? | `fct_csds_clinical_record` | Immunisations, diagnoses, newborn hearing and blood spot screening, infant physical examinations, breastfeeding, growth measurements, assessment responses, procedures, findings and observations. |
+| What clinical detail was recorded? | `fct_csds_clinical_record` | Immunisations, diagnoses, social circumstances, newborn hearing and blood spot screening, infant physical examinations, breastfeeding, growth measurements, assessment responses, procedures, findings and observations. |
 | How quickly were people seen? | `fct_csds_referral_to_treatment_period` | Submitted clocks, including the two-hour urgent community response. |
 | Where were patients referred on to? | `fct_csds_onward_referral` | Latest onward referrals, with reason and receiving organisation. |
 | How recent is each provider's data? | `dq_csds_provider_submission`, `fct_csds_latest_provider_caseload_referral` | Provider submission dates and lag; open referrals in each provider's latest month. |
@@ -58,7 +60,7 @@ flowchart TD
 
 1. **Filter to West and North London.** About a quarter of recent contacts are
    delivered by WNL providers for other ICBs. Use `is_wnl_commissioner` on the
-   contact, activity, referral, period, caseload and clock tables for
+   contact, activity, referral, period, caseload referral and clock tables for
    WNL-commissioned activity, or `is_wnl_resident` on the demographics for residents. Do not
    hard-code QMJ or QRV: current records use the WNL ICB code Z9B2Z. Before mid-2019
    some providers recorded themselves as commissioner, so add practice or
@@ -66,15 +68,19 @@ flowchart TD
 2. **Current means the dataset's latest month.** Several providers stopped
    submitting CSDS between 2018 and 2024. The current caseload leaves them out;
    the latest-provider caseload keeps them with their lag.
-3. **Stopping submission means closed.** A referral is open at a period end when
+3. **Check which month the open flag describes.** A referral is open at a period end when
    it is in that month's submission, was received, has no service discharge, and
-   its teams in that submission are not all closed or rejected. A referral that
-   is no longer submitted counts as closed, and so does every referral of a
-   provider more than three months behind the dataset. Teams close only on a
+   its teams in that submission are not all closed or rejected. In
+   `fct_csds_referral_summary`, `is_recorded_open` also excludes referrals
+   absent from the provider's latest submission and those of providers more
+   than three months behind the dataset. The latest-provider caseload still
+   shows referrals open at that provider's last month end. Neither a missing
+   submission nor an omitted referral proves discharge. Teams close only on a
    closure or rejection date, because some files omit or truncate the team
    section; `has_no_team_in_submission` flags referrals with no team row.
 4. **Past state comes from one period.** Filter `fct_csds_referral_period` to one
-   `reporting_period_end_date`; every referral repeats each month.
+   `reporting_period_end_date` and use `is_recorded_open_at_period_end` for
+   open referrals. A referral can appear in several months.
 5. **Attendance.** Codes 5 and 6 are attended, 3 and 7 did not attend, 2 and 4
    cancelled by patient or provider. `is_attended`, `is_dna` and `is_cancelled`
    on the contact fact apply this rule. Costing uses the same attendance code but also
@@ -109,13 +115,15 @@ from reporting.community.fct_csds_referral_to_treatment_period
 where is_two_hour_response_clock
     and is_latest_clock_record
     and is_valid_wait
+    and is_clock_stopped
     and is_wnl_commissioner
 group by 1
 order by 1
 ```
 
-`sem_csds` supplies the same figure as `two_hour_response_met_count` divided by
-`two_hour_response_assessed_count`.
+For the same rate in `sem_csds`, filter to WNL-commissioned clocks and group
+by `rtt_end_month`. Divide `two_hour_response_met_count` by
+`two_hour_response_assessed_count` where the assessed count is positive.
 
 ## Joining tables
 
@@ -148,7 +156,8 @@ submitted CYP101 row, not the referral identifier.
 ## Data quality to check before reporting
 
 Check `dq_csds_provider_submission` first: `has_missing_section` and the
-month-on-month ratios show partial files and recording changes.
+ratios against the previous submitted period help identify partial files and
+recording changes. If a provider misses a month, the comparison skips that gap.
 
 - **Partial and missing files.** Some accepted files lack a section, for example
   a month with patient records but no referrals or contacts, or no team rows.

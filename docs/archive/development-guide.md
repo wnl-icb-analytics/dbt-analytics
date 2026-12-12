@@ -1,5 +1,8 @@
 # Development Guide
 
+> [Archived guide](README.md). For current instructions, use the
+> [dbt handbook](https://dbt-onboarding.vercel.app/) and [project conventions](../../PROJECT_CONVENTIONS.md).
+
 This guide covers advanced development patterns and technical details for working with the WNL ICB Analytics dbt project.
 
 ## Daily Development Workflow

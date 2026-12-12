@@ -1,7 +1,7 @@
 # MHSDS clinical evidence
 
 `fct_mhsds_clinical_record` brings together recorded diagnoses, presenting
-complaints, assessment responses and clinical components of care activities.
+complaints, social circumstances, assessment responses and clinical components of care activities.
 Each row is a clinical item, not a visit or a completed questionnaire. Focused
 diagnosis, complaint and assessment tables provide easier starting points for
 those questions.
@@ -10,6 +10,7 @@ those questions.
 
 | Evidence | What is retained | Meaning of the clinical date |
 |---|---|---|
+| Social circumstance, MHS011 | Latest version per provider, person, code and recorded date. Incomplete keys, including missing dates, retain separate occurrences. | When the circumstance was recorded |
 | Previous diagnosis, MHS601 | Latest accepted version of the identified diagnosis | When it was discussed, not necessarily onset |
 | Provisional, primary and secondary diagnosis, MHS603-605 | Latest accepted version of the identified diagnosis; different codes remain separate | Recorded diagnosis date/time |
 | Referral assessment, MHS606 | Each accepted response occurrence | Recorded completion date/time |

@@ -1,5 +1,7 @@
 # e-RS referrals and actions
 
+See [how requests, actions and appointments fit together](../ers.md).
+
 `REPORTING.ERS.FCT_ERS_REFERRAL_ACTION` has one row per active submitted action.
 It includes lifecycle and administrative actions, advice and triage requests.
 `FCT_ERS_REFERRAL` has one row per UBRN identifier across those actions. It does
@@ -50,12 +52,16 @@ full-table staging rebuild or a watermark that could miss old corrections.
 The action ID is unique in the active population. No arbitrary deduplication
 is applied.
 
-The reporting tables have `ers` and `large_periodic` tags, without `daily`.
-Refresh their reference parents, action table and referral table in dependency
-order. Review `dbt ls --select +fct_ers_referral` before building that selection.
-Both facts rebuild from the complete active population, so corrections and
-removed submissions disappear on refresh. This PR creates no new schedule.
-Use the tracked DEV target for development.
+The reporting models carry `ers` and `large_periodic` tags. The
+[daily build](../../.github/workflows/dbt-scheduled.yml) also selects the action
+and appointment tables because `int_ers_healthcare_event` depends on both.
+The referral summary and acute links are in the wider weekly and monthly
+builds. Check refresh dates before comparing totals across these tables.
+
+Review `dbt ls --select +fct_ers_referral` before building that selection.
+The action and referral tables rebuild from the complete active population,
+so corrections replace earlier values and withdrawn submissions disappear.
+Use the tracked `dev` target for development.
 
 ## Validation and legacy differences
 
@@ -97,7 +103,11 @@ Reference agreement alone is not a confirmed person-level link.
 The queries in `analyses/ers/` return aggregate validation without patient records
 or identifier examples.
 
-## Final profile and review
+## Initial field profile and review
+
+These checks predate the extra context fields. The
+[later validation](ers-analyst-validation.md#validation-of-this-change)
+covers the expanded action and referral tables.
 
 All 44 action columns and 38 referral columns were profiled. None is entirely
 empty. Every populated action and reason code has a label. The reference tables

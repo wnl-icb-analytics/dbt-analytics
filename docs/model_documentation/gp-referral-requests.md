@@ -1,10 +1,21 @@
 # GP referral requests
 
+For help choosing between GP records and e-RS, see
+[referrals and the NHS e-Referral Service](../ers.md).
+
 `REPORTING.OLIDS_REFERRALS.FCT_GP_REFERRAL_REQUEST` has one row per conformed
 OLIDS referral ID. It follows the patient-referral definition prepared in
 dbt-OLIDS from expanded observations using `<<3457005 |Patient referral (procedure)|`
 and supported historical successor mappings. Non-referral content stays in
 observations. No terminology server is queried when building or reading this fact.
+
+The table keeps all staged referrals, regardless of referral direction, date
+or current GP registration. Staging excludes deleted records and records
+without a `person_id`. Use `source_record_id` to count distinct referrals.
+
+For secondary use, keep only people whose `person_id` appears in
+[`REPORTING.OLIDS_PERSON_STATUS.DIM_PERSON_SECONDARY_USE_ALLOWED`](../../models/reporting/olids/person_status/dim_person_secondary_use_allowed.sql).
+This applies the National Data Opt-Out and Type 1 opt-out rules.
 
 Use `observation_id` to find the same clinical record in observations. Counting
 both independently would double count it. Original referral IDs remain unchanged;

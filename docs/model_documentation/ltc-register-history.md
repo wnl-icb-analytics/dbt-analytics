@@ -1,8 +1,10 @@
 # Monthly LTC register history
 
-`models/reporting/olids/disease_registers/history/` holds 39 monthly register tables and `fct_person_ltc_summary_by_month`.
-They evaluate the live register rule family at past month-ends, then retain people alive and registered on those dates.
-See [LTC and QOF registers](ltc-registers.md) for rule locations, spec versions, local differences and the upgrade checklist.
+This guide covers the 39 monthly register tables that feed `fct_person_ltc_summary_by_month`.
+The same folder, `models/reporting/olids/disease_registers/history/`, also holds separate
+[NICE registers](../nice-indicators.md#indicator-coverage) for acute kidney injury, hypothyroidism, obesity and overweight.
+The 39 tables evaluate the live register rules at past month-ends, then retain people alive and registered on those dates.
+See [LTC and QOF registers](../maintainers/ltc-registers.md) for rule locations, spec versions, local differences and the upgrade checklist.
 
 ## Rows, population and dates
 
@@ -13,7 +15,7 @@ See [LTC and QOF registers](ltc-registers.md) for rule locations, spec versions,
 | `int_segmentation_person_month_spine` | One person in `dim_person_demographics` at one retained month-end | Birth, death, registration, age and practice state |
 
 Monthly register tables contain members only. An absent row can mean no membership or no active spine row.
-Use the spine for population denominators, not the number of people in the register summary.
+For a registered population denominator, select active spine rows for the same month-end and apply the relevant age limits.
 The summary includes clinical NDH, not QOF NDH/GDM. It does not include CVD or obesity2.
 HF history retains `is_on_hfref_register` within the HF table. There is no separate HF3 condition code.
 Summary `is_qof` comes from the seed; its `NDH` value is true despite clinical NDH's live YAML being non-QOF.
@@ -51,7 +53,7 @@ A diagnosis dated earlier but entered later first counts at a month-end on or af
 The rule applies to supporting medication and observations as well as diagnosis and resolution codes.
 
 The clinical date is the prepared input date. `get_observations` substitutes the recorded date when the clinical date is later,
-and uses `1900-01-01` for a null clinical date. Register comparisons cast these to `DATE`.
+unless the recorded date is a pre-1900 migration placeholder. A missing clinical date becomes `1900-01-01`. Register comparisons cast these to `DATE`.
 These models reconstruct known evidence from today's retained records. They do not preserve a past extract before corrections or deletions.
 
 Age-restricted rules use the approximate birth date to derive age at each reference date.
@@ -77,7 +79,7 @@ A late-entered older record does not displace a newer clinical record. Obesity c
 
 ## Rebuilds and schedules
 
-Every monthly register and the monthly summary is a table clustered by `month_end_date, person_id`, tagged `monthly-full`.
+Each of the 39 monthly registers and the monthly summary is a table clustered by `month_end_date, person_id`, tagged `monthly-full`.
 Each build replaces the whole table; there is no incremental append.
 Newly entered, corrected or deleted source evidence can change past membership.
 
@@ -101,7 +103,7 @@ It checks mapping coverage, not non-empty membership at every date.
 
 `tests/ltc_register_fct_pit_reconciliation.sql` checks live facts against the same macros at their build-date reference,
 with population alignment and register-source exceptions for evidence not yet known. It does not directly compare monthly tables with live facts.
-See [validation](ltc-registers.md#validation) for the comparison with the EMIS QOF extract and the expected gaps.
+See [validation](../maintainers/ltc-registers.md#validation) for the comparison with the EMIS QOF extract and the expected gaps.
 
 At release (PR #1278), latest-month membership was 98.4% to 100.6% of the live registers on active patients.
 All 39 conditions had 60 months with no null or out-of-order dates.
@@ -121,7 +123,7 @@ COPD and obesity also have the definition gaps described in the maintainer guide
 4. Add its code/model pair to `macros/ltc_registers/ltc_register_history_models.sql`.
    The monthly summary reads that mapping and seed metadata automatically.
 5. Extend reconciliation pairs, source lists and population alignment. Check seed coverage, cluster tests and grain tests.
-   Update condition flags/counts and the [condition definitions](model_documentation/olids_ltc_condition_definitions.md) where the new condition belongs.
+   Update condition flags/counts and the [condition definitions](olids_ltc_condition_definitions.md) where the new condition belongs.
 6. Build the changed history and summary on the tracked `dev` target and existing `DEV__` layers.
    Compare safe aggregate membership at the latest month and QOF year-end, and inspect steps across the window.
 

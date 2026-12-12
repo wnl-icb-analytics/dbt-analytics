@@ -18,6 +18,12 @@ PRs: Snowflake-Deployment #23 (ingest) · dbt-analytics #818 (modelling).
 
 ## 1. Which table to use
 
+For the time between requesting a test and issuing the report, use
+`tat_overall`. The model rounds the elapsed time to whole hours. It also
+rounds the wait for the scan (`tat_scan`) and the time from scan to report
+(`tat_report`) separately, so their sum can differ from `tat_overall`.
+A missing report time leaves the overall and reporting waits blank.
+
 | Role | Object | Status |
 |---|---|---|
 | Analyst query | `int_tat_turnaround_times` / `MODELLING.DIAGNOSTICS.INT_TAT_TURNAROUND_TIMES` | Supported |
@@ -117,11 +123,11 @@ No model, seed, test or source YAML reads
 staging interface to `DATA_LAKE.TAT`). `int_tat_turnaround_times` has no
 downstream dbt model.
 
-### Other public repositories
+### Other public repositories at the October 2026 review
 
-`tat_dashboard` still writes the analyst-managed table from
-`tat_dashboard_data_snowflake.qmd`: it deletes Flex rows for the submitting
-trusts, then appends the new month. That notebook is the remaining known
+At the review, `tat_dashboard` still wrote the analyst-managed table from
+`tat_dashboard_data_snowflake.qmd`: it deleted Flex rows for the submitting
+trusts, then appended the new month. That notebook was the remaining known
 writer. Move any dashboard or worksheet that reads the old table onto
 `int_tat_turnaround_times`, then stop that write before anyone drops the
 table.

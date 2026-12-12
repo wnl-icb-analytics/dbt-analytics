@@ -19,15 +19,15 @@ Assignment rules, exactly as in the NHSE script:
 
 ## 1. Deduplicate the raw feed → clean staging
 
-CSDS is a monthly resubmission feed like MHSDS. Every staging model keeps accepted submissions only (`stg_csds_activesubmission`). The `_history` models retain each monthly occurrence; the latest models select the newest reported record per ETOS key by reporting period, then receipt time, submission and source row. Never count raw rows.
+CSDS is a monthly resubmission feed like MHSDS. Staging keeps only accepted submissions for the monthly care records (`stg_csds_activesubmission`). The `_history` models retain each monthly occurrence; the latest models select the newest reported record per ETOS key by reporting period, then receipt time, submission and source row. Never count raw rows.
 
-- [`stg_csds_referral.sql`](../models/staging/commissioning/csds/stg_csds_referral.sql) — one row per referral: age at referral, primary reason, commissioner.
-- [`stg_csds_care_contact.sql`](../models/staging/commissioning/csds/stg_csds_care_contact.sql) — one row per **(referral, contact)**; provider-local contact IDs are reused across referrals, so the pair is the grain.
-- [`stg_csds_service_type_history.sql`](../models/staging/commissioning/csds/stg_csds_service_type_history.sql) — every accepted CYP102 service/team row across reporting periods. About one referral in seven has more than one team.
-- [`int_csds_currency_referral_service_type.sql`](../models/modelling/community/currencies/int_csds_currency_referral_service_type.sql) — one team type per referral for the currency grouping: the newest reported CYP102 relationship. All teams stay in `fct_csds_referral_service`.
-- [`stg_csds_mpi.sql`](../models/staging/commissioning/csds/stg_csds_mpi.sql) — latest MPI record per person and provider: residence (LSOA, local authority, sub-ICB), gender, death date, ethnic group. The currency model uses the person's newest record across providers.
-- [`stg_csds_gp_registration.sql`](../models/staging/commissioning/csds/stg_csds_gp_registration.sql) — latest registration per person, provider, practice and start date. Practice codes are uppercased (about a quarter arrive lowercase, which broke downstream joins) so case variants of one registration collapse.
-- [`stg_csds_bridging.sql`](../models/staging/commissioning/csds/stg_csds_bridging.sql) — person → pseudonymised patient id.
+- [`stg_csds_referral.sql`](../../models/staging/commissioning/csds/stg_csds_referral.sql) — one row per referral: age at referral, primary reason, commissioner.
+- [`stg_csds_care_contact.sql`](../../models/staging/commissioning/csds/stg_csds_care_contact.sql) — one row per **(referral, contact)**; provider-local contact IDs are reused across referrals, so the pair is the grain.
+- [`stg_csds_service_type_history.sql`](../../models/staging/commissioning/csds/stg_csds_service_type_history.sql) — every accepted CYP102 service/team row across reporting periods. About one referral in seven has more than one team.
+- [`int_csds_currency_referral_service_type.sql`](../../models/modelling/community/currencies/int_csds_currency_referral_service_type.sql) — one team type per referral for the currency grouping: the newest reported CYP102 relationship. All teams stay in `fct_csds_referral_service`.
+- [`stg_csds_mpi_history.sql`](../../models/staging/commissioning/csds/stg_csds_mpi_history.sql) supplies patient records for the period demographics table. The currency model takes the newest residence record across providers from that table.
+- [`stg_csds_gp_registration.sql`](../../models/staging/commissioning/csds/stg_csds_gp_registration.sql) — latest registration per person, provider, practice and start date. Practice codes are uppercased (about a quarter arrive lowercase, which broke downstream joins) so case variants of one registration collapse.
+- [`stg_csds_bridging.sql`](../../models/staging/commissioning/csds/stg_csds_bridging.sql) — person → pseudonymised patient id.
 
 ## 2. The mappings as data (seeds)
 
@@ -35,35 +35,35 @@ These seeds contain lookup mappings and prices. The executable classification
 and fallback rules remain visible in SQL; the seeds do not encode branching,
 expressions or precedence.
 
-- [`nhse_community_currency_team_types_2526.csv`](../seeds/nhse_community_currency_team_types_2526.csv) — (age category, team type) → currency; reason-split teams flagged with their fallback code.
-- [`nhse_community_currency_referral_reasons_2526.csv`](../seeds/nhse_community_currency_referral_reasons_2526.csv) — (age category, team type, referral reason) → currency for the split teams.
-- [`nhse_currency_prices_2627.csv`](../seeds/nhse_currency_prices_2627.csv) — currency code → 26/27 indicative price (community section = the `CA*`/`CC*` rows).
+- [`nhse_community_currency_team_types_2526.csv`](../../seeds/nhse_community_currency_team_types_2526.csv) — (age category, team type) → currency; reason-split teams flagged with their fallback code.
+- [`nhse_community_currency_referral_reasons_2526.csv`](../../seeds/nhse_community_currency_referral_reasons_2526.csv) — (age category, team type, referral reason) → currency for the split teams.
+- [`nhse_currency_prices_2627.csv`](../../seeds/nhse_currency_prices_2627.csv) — currency code → 26/27 indicative price (community section = the `CA*`/`CC*` rows).
 
 Both mapping seeds were generated by script from the NHSE source SQL, not hand-transcribed.
 
-## 3. Classification and attribution — [`int_csds_contact_currency.sql`](../models/modelling/community/currencies/int_csds_contact_currency.sql)
+## 3. Classification and attribution — [`int_csds_contact_currency.sql`](../../models/modelling/community/currencies/int_csds_contact_currency.sql)
 
 One row per (referral, contact). Reading it CTE by CTE:
 
 - **`activity`** joins each contact to its referral (age, reason), team type, bridging, and the contact-level DMIC-derived commissioner (ICB + sub-ICB), falling back to the referral's.
-- **Practice** comes from [`int_csds_care_contact_context`](../models/modelling/community/activity/int_csds_care_contact_context.sql), shared with contact reporting: the registration whose dates bracket the contact date (~92% of contacts), else the person's latest, with `practice_attribution` saying which. Where several reports cover the same period, the newest wins.
-- **`practice_context`** fans WNL practices out to name, PCN and registered borough via [`practice_wnl_all`](../models/reference/primary_care/practice_wnl_all.sql) (REFERENCE.PRIMARY_CARE).
-- **`ods_practice`** is the national fallback: practice names for out-of-area registrations via the UKHFD ODS practice dimension ([`raw_ukhfd_all_gp_and_gdp_practices`](../models/raw/shared/raw_ukhfd_all_gp_and_gdp_practices.sql)); `practice_metadata_source` records which route resolved. PCN fields stay WNL-only — no national membership source is held.
-- **`residence`** takes the person's LSOA, local authority and sub-ICB from the newest period record across providers in [`dim_csds_person_provider_period`](../models/reporting/community/person/dim_csds_person_provider_period.sql). That dimension resolves the ~5% of submitted "2021" LSOAs that are retired 2011 codes through the UKHFD 2011→2021 map.
+- **Practice** comes from [`int_csds_care_contact_context`](../../models/modelling/community/activity/int_csds_care_contact_context.sql), shared with contact reporting: the registration whose dates bracket the contact date (~92% of contacts), else the person's latest, with `practice_attribution` saying which. Where several reports cover the same period, the newest wins.
+- **`practice_context`** fans WNL practices out to name, PCN and registered borough via [`practice_wnl_all`](../../models/reference/primary_care/practice_wnl_all.sql) (REFERENCE.PRIMARY_CARE).
+- **`ods_practice`** is the national fallback: practice names for out-of-area registrations via the UKHFD ODS practice dimension ([`stg_ukhfd_all_gp_and_gdp_practices`](../../models/staging/shared/ukhfd/stg_ukhfd_all_gp_and_gdp_practices.sql)); `practice_metadata_source` records which route resolved. PCN fields stay WNL-only — no national membership source is held.
+- **`residence`** takes the person's LSOA, local authority and sub-ICB from the newest period record across providers in [`dim_csds_person_provider_period`](../../models/reporting/community/person/dim_csds_person_provider_period.sql). That dimension resolves the ~5% of submitted "2021" LSOAs that are retired 2011 codes through the UKHFD 2011→2021 map.
 - **`categorised`** derives `age_category` (the NHSE rule) and `is_costed_attendance` (attendance code 5/6 or no code; zero padding removed).
 - **`classified`** joins the two mapping seeds and resolves the currency per the assignment rules, recording `currency_source`.
 
-## 4. Price resolution — [`int_nhse_currency_price_resolution.sql`](../models/modelling/contracting/int_nhse_currency_price_resolution.sql)
+## 4. Price resolution — [`int_nhse_currency_price_resolution.sql`](../../models/modelling/contracting/int_nhse_currency_price_resolution.sql)
 
-One row per currency code with the unit price resolved once through the fallback chain (community codes all resolve exactly). Shared with the MH models; its `not_null` test guarantees no contact reaches the priced fact without a price.
+One row per currency code with the unit price resolved once through the fallback chain (community codes all resolve exactly). The mental health models use the same price table. If a code has no price, the community contact table tries the age group default (`CAO99Z` or `CCO99Z`). Its `not_null` test checks the resulting unit price.
 
-## 5. Costing — [`fct_csds_currency_contacts.sql`](../models/reporting/community/currencies/fct_csds_currency_contacts.sql)
+## 5. Costing — [`fct_csds_currency_contacts.sql`](../../models/reporting/community/currencies/fct_csds_currency_contacts.sql)
 
-One row per (referral, contact), everything above carried through, plus money: the 26/27 unit price rebased to the contact's fiscal year with the GDP deflator ([`uk_cost_indices`](../seeds/uk_cost_indices.csv)) and adjusted by the provider MFF ([`provider_market_forces_factor_2026_27`](../models/reference/finance/provider_market_forces_factor_2026_27.sql)). Attended contacts (5/6/null) are costed; DNAs and cancellations stay at zero cost so activity counts remain complete.
+One row per (referral, contact), everything above carried through, plus money: the 26/27 unit price rebased to the contact's fiscal year with the GDP deflator ([`uk_cost_indices`](../../seeds/uk_cost_indices.csv)) and adjusted by the provider MFF ([`provider_market_forces_factor_2026_27`](../../models/reference/finance/provider_market_forces_factor_2026_27.sql)). The model costs attended contacts (5 or 6) and contacts with missing attendance. Missed and cancelled appointments stay at zero cost.
 
-## 6. Cost-index roll-up — [`int_cost_index_csds_activity_monthly.sql`](../models/modelling/community/cost_index/int_cost_index_csds_activity_monthly.sql)
+## 6. Cost-index roll-up — [`int_cost_index_csds_activity_monthly.sql`](../../models/modelling/community/cost_index/int_cost_index_csds_activity_monthly.sql)
 
-Person × month aggregation of the priced contacts, feeding [`fct_person_cost_index_monthly`](../models/reporting/cross_system/cost_index/fct_person_cost_index_monthly.sql) as the `CSDS` proxy-cost source alongside SLAM, EPD and MHSDS.
+One row per linked patient and calendar month. Activity counts include all contacts, even those at zero cost. Contacts without `sk_patient_id` are excluded. The totals feed [`fct_person_cost_index_monthly`](../../models/reporting/cross_system/cost_index/fct_person_cost_index_monthly.sql) as the `CSDS` proxy-cost source alongside SLAM, EPD and MHSDS.
 
 ## Caveats analysts should know
 
@@ -71,4 +71,4 @@ Person × month aggregation of the priced contacts, feeding [`fct_person_cost_in
 - **About a third of contacts are out-of-area**: WNL community providers delivering for other ICBs. The fact does not filter them. Filter with `is_wnl_commissioner` on `fct_csds_care_contact`, which recognises the current WNL ICB code (Z9B2Z), its sub-ICB locations and legacy QMJ/QRV and borough CCG codes; `commissioner_icb_code` here maps the same family. PCN fields populate for WNL-registered practices only; practice names resolve nationally.
 - **Adults appear on children's team types** — mostly genuinely (mothers receiving antenatal/safeguarding care under children's community services, average age 31) plus some team-type miscoding in the elderly. The NHSE age-only rule is applied deliberately; these land in the Other Community Services codes.
 - **These are proxy costs** — national indicative prices on activity, not contract reconciliation.
-- Residence and practice context reflect the latest/at-contact submitted state; historical residence moves are not tracked (known refinement).
+- The currency table uses the latest residence even for earlier contacts. For residence at the time of reporting, use the contact table and its `person_provider_period_id` to find the matching row in `dim_csds_person_provider_period`.

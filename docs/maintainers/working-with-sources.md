@@ -1,7 +1,7 @@
 # Working with Sources
 
 A quick reference for adding, updating, and regenerating sources in this project.
-See [Project conventions](../PROJECT_CONVENTIONS.md) for the raw and staging
+See [Project conventions](../../PROJECT_CONVENTIONS.md) for the raw and staging
 contracts, and [How it works](#how-it-works) further down for pipeline background.
 
 ## The raw layer
@@ -23,9 +23,9 @@ from {{ source('reference_analyst_managed', 'IMD_2025') }}
 
 Rules:
 
-- **File name**: `{raw_prefix}_{table_name_sanitised}.sql`. `raw_prefix` comes from `source_mappings.yml`.
-- **Folder**: `models/raw/<domain>/`, where `domain` also comes from `source_mappings.yml` (`commissioning`, `olids`, `shared`, `pid_env`).
-- **Column aliases**: originals are double-quoted (preserves case), aliases are snake_case. Special characters get cleaned (`%` → `percent`, `#` → `number`, `&` → `and`, spaces/dashes/dots → `_`). CamelCase becomes snake_case with acronym handling (`GPPracticeCode` → `gp_practice_code`). Reserved words like `group`, `order`, `where` get `_value` appended. Columns starting with a digit get a `col_` prefix or are reordered.
+- **File name**: `{raw_prefix}_{table_name_sanitised}.sql`. Set `raw_prefix` in `source_mappings.yml` or on a manual source.
+- **Folder**: `models/raw/<domain>/`, where `domain` follows the same routing as the prefix (`commissioning`, `olids`, `shared`, `pid_env`).
+- **Column aliases**: originals are double-quoted (preserves case), aliases are snake_case. Single-character column names have special aliases (`%` → `percent`, `#` → `number`, `&` → `and`). CamelCase becomes snake_case with acronym handling (`GPPracticeCode` → `gp_practice_code`). Reserved words like `group`, `order`, `where` get `_value` appended. Columns starting with a digit get a `col_` prefix or are reordered.
 - **Never edit by hand** — raw models are regenerated on every pipeline run.
 
 New staging models and changed dependencies should reference raw models via
@@ -84,8 +84,10 @@ or restore the source routing, then run `dbt parse`. Check indirect refs and
 external consumers separately. A later run compares against the files from the
 previous run, so review the warning before running generation again.
 
-The existing domain defaults and filename rules remain unchanged. For a manual
-source, use `config.meta.domain` and `config.meta.raw_prefix` to set its routing.
+For a manual source, set both `config.meta.domain` and `config.meta.raw_prefix`
+if you want to control the raw file location without a mapping. Setting either
+makes step 3 use the source metadata for both. If you omit one, it defaults to
+`commissioning` or `raw_<source_name>`, even if the mapping specifies a value.
 
 ## Adding a new source
 
@@ -149,7 +151,7 @@ Tables that appear in `MY_SCHEMA` but not in the manual YAML are ignored. Downst
 
 ## Drift warnings
 
-Step 2 of the pipeline compares manual YAML files against the live Snowflake schema and prints warnings when they disagree:
+Step 2 compares manual YAML files against the metadata last extracted by step 1b and prints warnings when they disagree:
 
 ```
 Manual source drift check - 2 warning(s) across 14 table(s):
@@ -169,10 +171,10 @@ Manual source drift check - 2 warning(s) across 14 table(s):
 
 ## Common pitfalls
 
-- **Never edit `models/raw/**/*.sql` or `auto_*.yml` by hand** — both are regenerated from the source YAMLs on every run. Fix the source YAML instead.
+- **Never edit `models/raw/**/*.sql` or `auto_*.yml` by hand.** Step 2 generates source YAML from extracted metadata and mappings. Step 3 generates raw SQL from source YAML.
 - **`DEV__` vs prod database** — `sources.yml` entries often use `DEV__<database>` so dev builds work. When prod and dev schemas drift, raw models can compile against a table shape that only exists in one environment. If a raw model throws `invalid identifier`, check that `source_mappings.yml` and the manual YAML both point at the same database as the raw model is being built against.
 - **Duplicate source names** — step 3 fails fast if the same source name appears in more than one manual YAML file. Don't copy-paste source blocks between files.
-- **Missing mapping** — if step 3 warns `No mapping found for source '<name>'`, add the source to `source_mappings.yml` (with `manual: true` if it's a manual YAML) so raw models pick up the right `raw_prefix` and `domain`.
+- **Missing mapping.** If step 3 warns `No mapping found for source '<name>'`, check its defaults. For a manual source, set both routing fields on the source or add a `manual: true` mapping for metadata checks.
 
 ---
 
@@ -184,15 +186,16 @@ This section is for context — day-to-day work doesn't need it.
 
 ```
 scripts/sources/
-  source_mappings.yml            # Source registry (every source in the project)
+  source_mappings.yml            # Sources included in metadata extraction
   1a_generate_metadata_query.py  # Writes metadata_query.sql from the mappings
-  1b_extract_metadata.py         # Runs the query via Snowflake SSO -> table_metadata.csv
+  1b_extract_metadata.py         # Runs the query in Snowflake -> table_metadata.csv
   2_generate_sources.py          # Writes auto_*.yml + drift check on manual YAMLs
   3_generate_raw_models.py       # Writes models/raw/**/*.sql from all source YAMLs
   run_all_source_generation.py   # Runs 1a -> 1b -> 2 -> 3
 ```
 
-Step `1b` opens a browser for Snowflake SSO. Steps `2` and `3` are offline.
+Step `1b` uses `SNOWFLAKE_PAT` if the variable is present. Otherwise it opens
+a browser for Snowflake SSO. Steps `2` and `3` are offline.
 
 ### Source file types
 
@@ -214,7 +217,7 @@ In `source_mappings.yml`, entries tagged `manual: true` still appear in the meta
 
 Two things happen to every manual source whose `(database, schema)` matches a mapping in `source_mappings.yml`:
 
-1. **Silent type sync** — `data_type` values in the manual YAML are rewritten to match live metadata. No warning is printed for type changes because they are idempotent and don't break downstream SQL.
+1. **Silent type sync** — `data_type` values in the manual YAML are rewritten to match live metadata. Review type changes in the diff. A new type can affect downstream SQL even when the script emits no warning.
 2. **Warning-only drift check** — added, removed, or renamed columns and missing tables are reported but not auto-corrected. These need human review.
 
 ### Pipeline failures

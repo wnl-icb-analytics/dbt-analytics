@@ -1,8 +1,10 @@
 # MHSDS: from submissions to useful reporting
 
+See [how referrals relate to contacts and caseloads](../mental-health.md).
+
 ## Goal of the layer
 
-Make MHSDS simple to query for questions about people, demand, care and recorded
+Make the Mental Health Services Data Set (MHSDS) simple to query for questions about people, demand, care and recorded
 outcomes. Analysts should be able to choose a reporting table, filter the dates
 and use its measures without writing their own submission-selection,
 deduplication or code-lookup logic. Costing classifications are separate from
@@ -79,7 +81,7 @@ The [reporting guide](mhsds-domain-models.md) explains each table's row meaning
 and definitions. `REPORTING.SEMANTIC.SEM_MHSDS` provides named measures and
 supported relationships over the care entities.
 
-Use the [assurance and testing guide](mhsds-assurance-testing.md) for the recorded
+Use the [assurance and testing guide](../maintainers/mhsds-assurance-testing.md) for the recorded
 validation evidence, automated checks and analyst acceptance questions.
 
 ## What remains in modelling

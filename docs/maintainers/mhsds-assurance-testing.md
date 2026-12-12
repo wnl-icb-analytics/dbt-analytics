@@ -2,8 +2,8 @@
 
 This records the testing behind the current MHSDS reporting layer: what was
 checked, what the checks found and what remains uncertain. Use the
-[analyst overview](mhsds-domain-overview.md) to choose a table and the
-[reporting guide](mhsds-domain-models.md) for its definitions.
+[analyst overview](../model_documentation/mhsds-domain-overview.md) to choose a table and the
+[reporting guide](../model_documentation/mhsds-domain-models.md) for its definitions.
 
 Evidence review updated: 23 September 2026. Counts below describe development
 snapshots, not fixed targets for later submissions. Analyst acceptance has not
@@ -176,12 +176,12 @@ guard particular failures found during development:
 
 | Question | Checks |
 |---|---|
-| Do person population and recorded caseload reconcile? | [Person summary](../tests/mhsds_person_summary_rules.sql), [caseload](../tests/mhsds_current_caseload_reconciles.sql), [period evidence dates](../tests/mhsds_referral_period_evidence_dates.sql) |
-| Are diagnoses and clinical items retained without duplicate identities? | [Diagnosis source](../tests/mhsds_diagnosis_source_reconciliation.sql), [clinical records](../tests/mhsds_clinical_records_reconcile.sql), [clinical identity](../tests/mhsds_clinical_record_identity.sql) |
-| Are assessment responses and instances interpreted consistently? | [Response semantics](../tests/mhsds_assessment_response_semantics.sql), [signed ranges](../tests/mhsds_assessment_signed_ranges.sql), [pair context](../tests/mhsds_assessment_pair_context.sql) |
-| Do version and context rules hold? | [Care activity fields](../tests/stg_mhsds_care_activity_uses_spec_version_fields.sql), [contact context](../tests/mhsds_contact_context_rules.sql), [inpatient fields](../tests/mhsds_inpatient_uses_specification_defined_fields.sql) |
-| Are known label and date errors guarded? | [Employment codes](../tests/mhsds_employment_reference_coverage.sql), [complaint Read codes](../tests/mhsds_complaint_declared_read_labels.sql), [sentinel dates](../tests/mhsds_reporting_dates_exclude_source_sentinels.sql) |
-| Do named semantic counts agree with reporting? | [Semantic count reconciliation](../tests/generic/mhsds_semantic_counts.sql), attached to `sem_mhsds` |
+| Do person population and recorded caseload reconcile? | [Person summary](../../tests/mhsds_person_summary_rules.sql), [caseload](../../tests/mhsds_current_caseload_reconciles.sql), [period evidence dates](../../tests/mhsds_referral_period_evidence_dates.sql) |
+| Are diagnoses and clinical items retained without duplicate identities? | [Diagnosis source](../../tests/mhsds_diagnosis_source_reconciliation.sql), [clinical records](../../tests/mhsds_clinical_records_reconcile.sql), [clinical identity](../../tests/mhsds_clinical_record_identity.sql) |
+| Are assessment responses and instances interpreted consistently? | [Response semantics](../../tests/mhsds_assessment_response_semantics.sql), [signed ranges](../../tests/mhsds_assessment_signed_ranges.sql), [pair context](../../tests/mhsds_assessment_pair_context.sql) |
+| Do version and context rules hold? | [Care activity fields](../../tests/stg_mhsds_care_activity_uses_spec_version_fields.sql), [contact context](../../tests/mhsds_contact_context_rules.sql), [inpatient fields](../../tests/mhsds_inpatient_uses_specification_defined_fields.sql) |
+| Are known label and date errors guarded? | [Employment codes](../../tests/mhsds_employment_reference_coverage.sql), [complaint Read codes](../../tests/mhsds_complaint_declared_read_labels.sql), [sentinel dates](../../tests/mhsds_reporting_dates_exclude_source_sentinels.sql) |
+| Do named semantic counts agree with reporting? | [Semantic count reconciliation](../../tests/generic/mhsds_semantic_counts.sql), attached to `sem_mhsds` |
 
 These checks are narrower than the aggregate profiles. The date test names
 particular fields; the semantic test names particular measures and breakdowns.

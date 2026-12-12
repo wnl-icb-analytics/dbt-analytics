@@ -60,7 +60,8 @@ key is retained with separate existence and person-agreement flags. A matching
 referral key does not establish that both records describe the same person.
 Current referral details are not copied onto a conflicting contact.
 
-`attendance_code` uses the original submitted attended-or-did-not-attend field.
+`attendance_code` uses the original submitted attended-or-did-not-attend field
+and falls back to `attendance_status` if the original is blank or missing.
 The later `attendance_status` field is retained separately as
 `attendance_status_code`. Where both are populated they agree after
 zero-padding is removed. The later field is absent throughout version 1.0 and
@@ -71,12 +72,13 @@ Submitted consultation mechanism and older consultation medium remain separate.
 No cross-version mapping is guessed. National labels use the newest definition,
 including retired codes, rather than implying a historically effective label.
 Unmatched codes remain visible with a null description. Shared national contact
-code definitions reuse the existing MHSDS-named reference interface; they are
-not MHSDS-specific clinical rules.
+codes use the `nhs_dd_*` reference tables, including `nhs_dd_attendance_status`.
 
 Commissioner fields distinguish submitted commissioner from source-derived ICB,
-sub-ICB and derivation reason. The facts apply no current-footprint or GP-practice
-fallback. Programme attribution belongs downstream.
+sub-ICB and derivation reason. Both facts flag WNL commissioning with
+`is_wnl_commissioner` and retain other commissioners. The contact table also
+reports the GP practice and how it was chosen in `practice_attribution`.
+Practice does not determine the commissioner flag.
 
 ## Validation on 8 September 2026
 
@@ -262,7 +264,7 @@ corrections, so this change preserves the existing latest-referral grain and
 provides the exact historical parent link.
 
 The retained aggregate-only analysis
-[`csds_referral_contact_identity_profile.sql`](../analyses/community/csds_referral_contact_identity_profile.sql)
+[`csds_referral_contact_identity_profile.sql`](../../analyses/community/csds_referral_contact_identity_profile.sql)
 rechecks submitted-person agreement, patient bridges, local identifiers and
 reporting-period differences by dataset version. It returns counts only.
 
@@ -278,7 +280,7 @@ identity changes and are not copied into the new historical parent link.
 
 ## Interpreting age, duration and date checks
 
-The [CSDS technical output specification](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-sets/community-services-data-set/specifications-and-guidance)
+The [CSDS technical output specification](https://digital.nhs.uk/binaries/content/assets/website-assets/data-and-information/datasets/community-services/csds_etos_v1.6.10_final.xlsx)
 v1.6.10 defines contact and activity duration in minutes, with a maximum
 four-digit numeric format. It does not impose a 1,440-minute cap. The 325
 contacts and 318 activities above that exploratory threshold all remain within

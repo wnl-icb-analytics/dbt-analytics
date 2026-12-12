@@ -48,7 +48,7 @@ available for labelling; reference presence is not evidence of validity on the
 event date.
 
 The [national ECDS guidance page](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-sets/emergency-care-data-set-ecds/ecds-guidance)
-provides the ETOS releases. UKHFD currently contains version 4.0.8. Assessment
+provides the ETOS releases. At the time of the review, UKHFD contained version 4.0.8. Assessment
 categories distinguish NEWS2, pain, delirium and frailty. The original ECDS
 group code remains available, including `FUNC` for the 4AT and Rockwood tools.
 Observation categories use their published observation terms.
@@ -92,28 +92,31 @@ Clinical time is the observation's `observed_at` or the assessment's
 `validated_at`, with that basis recorded explicitly. Missing clinical times stay
 unknown. Attendance dates and delivery timestamps do not replace them.
 
-The adapter uses the existing parent-delivery watermark and withdrawal handling.
+For each record type, the adapter processes deliveries at or after the latest
+delivery time it has already loaded. It also processes rows without a delivery
+time and removes withdrawn records. The monthly full refresh picks up older
+corrections and reference changes. Coordinate source and attendance refreshes
+before building the facts, since a refresh can replace attendance identifiers.
+Do not deduplicate a measurement against a score or related finding merely because
+they share an attendance.
+
 Single-valued attendance fields come from `int_sus_uec_attendance_clinical_item`,
 a view that reads the attendance once; the same view supplies their withdrawal
 check. Notifiable disease uses the newer SUS code field first, then a trimmed
 6-18 digit code from the legacy field. Legacy descriptions are excluded.
-This work (#1209) merges into `feat/longitudinal-adapters` before #1165
-reaches main, so production builds the ECDS adapter once, from scratch, with the
-other new adapters. That initial build needs no separate full refresh. dbt builds
-the child facts and the attendance item view first. A DEV table built before the
-result fields existed needs a full refresh because `on_schema_change` is `fail`.
-Subsequent loads replay the boundary delivery; the existing monthly full refresh reconciles
-older corrections and reference changes. Coordinate source and attendance refreshes
-before building the facts, since a refresh can replace attendance identifiers.
-After the legacy notification fix, rebuild the attendance model and fully refresh
-an existing ECDS adapter to recover codes on deliveries behind its watermark.
-Production's initial build includes them without a separate full refresh.
-Do not deduplicate a measurement against a score or related finding merely because
-they share an attendance.
+
+### Original rollout
+
+The rollout plan for #1209 and #1165 put the result fields and notification
+fix in the first production build of the ECDS adapter. dbt builds the child
+facts and the attendance item view first. A DEV table built before the result
+fields existed needs a full refresh because `on_schema_change` is `fail`.
+For an adapter built before the notification fix, rebuild the attendance model
+and fully refresh the adapter to recover codes on older deliveries.
 
 ## Validation
 
-The subsequent [coverage and correctness review](ecds-measurement-review.md)
+The subsequent [coverage and correctness review](../ecds-measurement-review.md)
 separates source fidelity from clinical validity and records the refresh, unit
 and patient-linkage limitations found by profiling.
 
@@ -157,7 +160,7 @@ did not rebuild the shared DEV adapter or analyst views.
 
 On 16 September 2026, the refreshed facts supplied about 62.3M observations and
 42.9M scored assessments. The
-[aggregate reconciliation](../analyses/acute/ecds_clinical_record_integration.sql)
+[aggregate reconciliation](../../analyses/acute/ecds_clinical_record_integration.sql)
 compared every source fact row with `fct_person_clinical_record`. Both record
 types had zero missing rows, unexpected rows or changed payloads. The comparison
 covers source identity, person and provider linkage, parent identity, codes,

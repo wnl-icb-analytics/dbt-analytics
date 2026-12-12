@@ -38,10 +38,11 @@ accepted assessment occurrences, including equal scores on different dates.
 CYP612 links directly to a care activity, despite its "Contact" table name.
 It has no submitted assessment date. Its `dmic_observation_date` is a warehouse
 addition absent from ETOS. The model keeps that date separately and inherits
-contact time through the same accepted activity only when populated person
-identifiers agree across assessment, activity and contact. CYP202 components
-likewise require a person-consistent contact before inheriting its time.
-Missing or conflicting identity does not authorise time inheritance.
+contact time through the linked activity in the same submission. A known
+person mismatch between assessment and activity, or between activity and
+contact, blocks inheritance. CYP202 components use the activity and contact
+check. Missing person identifiers leave agreement unknown but still allow
+[contact time to pass through](contact-linked-date-recovery.md).
 
 Complex Derivations lists a person, provider, concept and score key for CYP612,
 but the group has no RecordStartDate or RecordEndDate fields. Profiling found
@@ -272,7 +273,7 @@ The follow-up investigation on 9 September 2026 found no justified code
 replacement for the 974,621 unlabelled numeric Read-v2 immunisations. All are
 submitted under CSDS version 1.0, with retained reporting periods between
 1 October 2017 and 30 June 2020. Their 973,198 distinct tokens remain unchanged.
-The [retained Snowflake diagnostics](../scripts/snowflake/profile_csds_legacy_immunisation.sql)
+The [retained Snowflake diagnostics](../../scripts/snowflake/profile_csds_legacy_immunisation.sql)
 return aggregate results only and require the existing DEV clinical fact and
 legacy source views. They do not create or alter warehouse objects.
 
@@ -378,7 +379,7 @@ explicitly preserves inactive concepts and their readable descriptions. The
 current staging model retains 312,564 inactive SNOMED concepts; it has no
 active-only filter. The Read reference likewise has no retirement filter.
 
-The [historical-label diagnostics](../scripts/snowflake/profile_csds_historical_labels.sql)
+The [historical-label diagnostics](../../scripts/snowflake/profile_csds_historical_labels.sql)
 compare unresolved submitted codes with every available UKHFD revision, without
 filtering status, `Is_Latest` or `In_Source_Data`. UKHFD contains 157,236 distinct
 Read v2 concept codes, 332,112 CTV3 concept codes and their term histories. No
@@ -388,7 +389,7 @@ coding in historical records.
 
 The full Read v2 term archive does identify 18 exact seven-character labels in
 the numeric immunisation population. [NHS Digital's terminology guidance,
-page 11](https://github.com/nhsconnect/gpconnect/blob/3027e354fc146623e7bd561700ebc750bb839189/pages/accessrecord_structured/GuidanceOnCodeableConcept.pdf)
+page 11 (archived copy)](https://github.com/amirmehrkar/gpconnect/blob/3027e354fc146623e7bd561700ebc750bb839189/pages/accessrecord_structured/GuidanceOnCodeableConcept.pdf)
 defines this representation as the five-character Read code followed by its
 two-character term code. The CSDS ETOS Clinical Terminology Validations sheet
 accepts five- or seven-character Read values. The shared reference now uses the
@@ -427,7 +428,7 @@ SNOMED mapping. Full-stack compilation passed all 6,912 nodes.
 ## Child health, diagnosis and growth sections
 
 Existing longitudinal adapters require the
-[one-off CSDS and MHSDS backfill](longitudinal-activity.md#deploying-the-additional-csds-and-mhsds-clinical-sections)
+[one-off CSDS and MHSDS backfill](../model_documentation/longitudinal-activity.md#deploying-the-additional-csds-and-mhsds-clinical-sections)
 when these additions are deployed. An incremental build alone does not load
 their older records.
 

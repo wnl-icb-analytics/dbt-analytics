@@ -1,10 +1,16 @@
 # dim_person_demographics_basic pipeline
 
+See [residents and registered patients in West and North London](../population.md).
+The current table has one row per `sk_patient_id`. Use `flag_current_resident`
+or `flag_current_registered` to select the WNL population. Both flags use
+PDS records. The registration check now uses active WNL practices in
+`dim_practice`.
+
 ## Overview
 
 This documentation covers versioning for the prod state of the dim_person_demographics_basic model ([DIM_PERSON_DEMOGRAPHICS_BASIC | Table](https://app.snowflake.com/atkjncu/wnl/#/data/databases/REPORTING/schemas/POPULATION/table/DIM_PERSON_DEMOGRAPHICS_BASIC)).
 
-A more raw view of the combined demographic data is available in the intermediate combined model ([INT_PERSON_PMI_COMBINED | Table](https://app.snowflake.com/atkjncu/wnl/#/data/databases/MODELLING/schemas/POPULATION/table/INT_PERSON_PMI_COMBINED/data-preview)). This table contains the data source and event date for each patient used in the final table.
+To check where a value came from, use the combined model ([INT_PERSON_PMI_COMBINED | Table](https://app.snowflake.com/atkjncu/wnl/#/data/databases/MODELLING/schemas/POPULATION/table/INT_PERSON_PMI_COMBINED)). It shows the source and event date separately for each demographic field.
 
 Currently the following datasets are used in the Demographics Basic table:
 - PDS ([INT_PERSON_PMI_DATASET_PDS | Table](https://app.snowflake.com/atkjncu/wnl/#/data/databases/MODELLING/schemas/POPULATION/table/INT_PERSON_PMI_DATASET_PDS))
@@ -12,6 +18,11 @@ Currently the following datasets are used in the Demographics Basic table:
 - Ethnicity National Data Sets ([INT_PERSON_PMI_DATASET_ETHNICITY_NATIONAL_DATA_SETS | Table](https://app.snowflake.com/atkjncu/wnl/#/data/databases/MODELLING/schemas/POPULATION/table/INT_PERSON_PMI_DATASET_ETHNICITY_NATIONAL_DATA_SETS))
 
 Note that the logic for the PDS Snapshot table largely follows the same logic as the Demographics Basic table but is limited to data available in PDS only (with ethnicity data supplemented using Ethnicity National Data Sets) ([DIM_SNAPSHOT_PERSON_PDS_DEMOGRAPHICS | Table](https://app.snowflake.com/atkjncu/wnl/#/data/databases/REPORTING/schemas/POPULATION/table/DIM_SNAPSHOT_PERSON_PDS_DEMOGRAPHICS)).
+
+The annual table has one row per person and snapshot date. It covers the
+last five 31 March dates before today. Its NCL fields and PDS population
+differ from the current WNL flags, so the two tables do not form a single
+population trend.
 
 ## Version History
 ### V1.0.0 - 22/01/2026
@@ -35,7 +46,7 @@ Note that the logic for the PDS Snapshot table largely follows the same logic as
 
 ### V1.1.0 - 26/01/2026
 * The logic to determine which dataset to pull from is more advanced:
-  * Previous logic: Use PDS where it exists otherwise SUS (expect for ethnicity data where ETHNICITY_NATIONAL_DATA_SETS | Table is used when possible)
+  * Previous logic: Use PDS where it exists otherwise SUS (except for ethnicity data where ETHNICITY_NATIONAL_DATA_SETS | Table is used when possible)
   * New logic: Custom per field but typically:
     * Use detailed values over unknowns/nulls (i.e. for gender, use 'Male' 'Female', 'Not specified' over 'Unknown' or NULL if possible) 
     * Use the most recent record across the datasets (2024 SUS data > 2022 PDS data)

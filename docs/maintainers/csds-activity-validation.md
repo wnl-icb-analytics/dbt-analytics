@@ -123,7 +123,7 @@ compare individual expected and actual logical keys, reporting missing and
 unexpected keys even when their row counts balance.
 
 The reusable aggregate-only analysis
-[`csds_activity_source_profile.sql`](../analyses/community/csds_activity_source_profile.sql)
+[`csds_activity_source_profile.sql`](../../analyses/community/csds_activity_source_profile.sql)
 rechecks source grains, parent linkage, unknown identities, supplied age and
 terminology coverage from the accepted staging and reporting interfaces.
 Compile it with the established DEV target; no patient rows are returned.
@@ -253,7 +253,7 @@ Synthetic checks cover measurement restrictions, unknown context, the numeric
 placeholder and exact-match precedence.
 
 The retained read-only Snowflake script
-[`profile_csds_unit_gaps.sql`](../scripts/snowflake/profile_csds_unit_gaps.sql)
+[`profile_csds_unit_gaps.sql`](../../scripts/snowflake/profile_csds_unit_gaps.sql)
 rechecks numeric placeholders, case-fold candidates, the CSDS_SIMPLE comparison
 and hypothetical Dictionary-key matches. Measurement categories in the hypothetical key comparison require the
 submitted SNOMED coding scheme.
@@ -285,7 +285,7 @@ leading zeroes and letter suffixes. The latest definition is selected across
 full source history without excluding retired terms or absent delivery rows.
 Term_198 takes precedence over Term_60 and Term_30 where populated.
 
-[NHS Digital's CodeableConcept guidance, section 2.6.1.2](https://github.com/nhsconnect/gpconnect/blob/3027e354fc146623e7bd561700ebc750bb839189/pages/accessrecord_structured/GuidanceOnCodeableConcept.pdf)
+[NHS Digital's CodeableConcept guidance, section 2.6.1.2 (archived copy)](https://github.com/amirmehrkar/gpconnect/blob/3027e354fc146623e7bd561700ebc750bb839189/pages/accessrecord_structured/GuidanceOnCodeableConcept.pdf)
 explains that the seven-character representation identifies a specific term.
 Alternative terms are not always synonyms of the five-character concept.
 The fallback therefore supplies only the exact historical term, with no

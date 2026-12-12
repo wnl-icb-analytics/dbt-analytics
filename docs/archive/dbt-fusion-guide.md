@@ -1,5 +1,8 @@
 # dbt Fusion Extension Guide
 
+> [Archived guide](README.md). For current instructions, use the
+> [dbt handbook](https://dbt-onboarding.vercel.app/) and [project conventions](../../PROJECT_CONVENTIONS.md).
+
 A practical guide to using the dbt VS Code extension in this project. The extension provides IDE features that make working with dbt models faster and less error-prone.
 
 ## What is dbt Fusion?

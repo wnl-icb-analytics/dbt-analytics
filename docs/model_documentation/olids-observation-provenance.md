@@ -26,18 +26,18 @@ to the shared macro outputs. `get_observations` keeps its existing `id` field;
 content rather than tracking metadata. A consumer needing source provenance can
 join its observation ID back to staging.
 
-Staging continues to exclude deleted records and records without a person ID.
+Staging excludes deleted records, records without a person ID and rows marked
+as GP2GP copies (`is_gp2_gp_copy`). It does not exclude every GP2GP import.
 Measurement fields and problem flags remain null where the added source has no
-applicable value. No values or dates are invented. Programme models and published
-outputs, including C-LTCS and Valproate, are unchanged by this PR.
+applicable value. The change to expose the source fields did not change
+programme models or published outputs, including C-LTCS and Valproate.
 
 ## Validation and publication
 
 [dbt-OLIDS PR 298](https://github.com/wnl-icb-analytics/dbt-OLIDS/pull/298)
-owns the combined population and its publication. It must publish the new columns
-before this staging change is built. Existing analytics can already consume the
-added rows through its original column projections; this PR exposes the additional
-fields without changing those existing columns.
+introduced the combined population. The upstream publication supplied the
+new columns before staging exposed them. Models reading only the original
+columns also receive the extra rows.
 
 The raw model is regenerated with the established source generator. Source YAML
 and staging explicitly project the new fields. Validate in the existing `dev`
@@ -45,9 +45,12 @@ target and shared `DEV__` layers after upstream publication. The upstream
 [full profile](https://github.com/wnl-icb-analytics/dbt-OLIDS/blob/main/docs/expanded-observation-completeness.md)
 contains row preservation, completeness and code-list checks.
 
-Programme corrections are separate work. [Valproate issue 1126](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1126)
-tracks the existing Valproate
-union will duplicate referral event rows and IDs after upstream expansion, while
-its referral-present flags and earliest/latest dates are unaffected by duplicate
-copies. The foot-screening interpretation defect is tracked in
+## Avoiding duplicate referral counts
+
+[Valproate issue 1126](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1126)
+described a referral appearing both as a request and as an expanded observation.
+The extra copy affected event counts and IDs, but left presence flags and
+earliest and latest dates unchanged. `int_valproate_araf_referral_events` now
+keeps the request and skips the observation linked by `observation_id`.
+The separate foot-screening question is recorded in
 [issue 1125](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1125).

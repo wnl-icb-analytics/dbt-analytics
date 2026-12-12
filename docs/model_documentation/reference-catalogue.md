@@ -15,9 +15,9 @@ and interpretation. The restricted historical CSDS unit aliases also belong
 here. Their SNOMED keys do not make these definitions a general terminology.
 
 `REFERENCE.TERMINOLOGY` contains clinical coding systems, classification maps,
-measurement terminology and clinical code sets. SNOMED, Read, UCUM and the
-patient-referral code set remain here. The general clinical unit lookup stays
-with UCUM; the CSDS-specific aliases sit in the data dictionary.
+measurement terminology and clinical code sets. It includes SNOMED, Read
+and UCUM. The general clinical unit lookup stays with UCUM. The CSDS-specific
+aliases sit in the data dictionary.
 
 ## ECDS measurement definitions
 
@@ -44,9 +44,15 @@ for record grains, national guidance and matching limits.
 | `UCUM_UNIT` | One historical case-sensitive unit code with its latest available definition |
 | `UCUM_UNIT_HISTORY` | One unit-code definition revision |
 | `CLINICAL_UNIT_OF_MEASUREMENT` | One exact-case unit code or supported alias |
-| `PATIENT_REFERRAL_SNOMED_CODES` | One code in the agreed referral code set |
+| `READ_CODE_SCHEME_CORRECTION` | One submitted Read scheme and exact-case code that the evidence places in the other scheme |
+| `COMBINED_CODESETS` | One code in a cluster for a particular source |
 | `PCD_REFSET_LATEST` | One active membership in the latest Primary Care Domain release |
 | `PCD_REFSET_SNAPSHOTS` | One Primary Care Domain membership within a release snapshot |
+
+The [curated terminology source](../../models/sources/manual_reference_terminology.yml)
+supplies the combined code sets and both PCD tables. For the patient referral
+code set, see [GP referral requests](gp-referral-requests.md). The upstream
+dbt-OLIDS project selects those referrals.
 
 The PCD names distinguish current membership from release snapshots. They do
 not imply that every historically valid member remains in the latest set.
@@ -67,7 +73,10 @@ describes the UK map-block structure. The
 states that the published forward maps cannot be used in reverse. The locally
 inverted landing tables therefore have no dbt reference counterpart.
 
-## Deployment
+## Original deployment
+
+These steps record a one-off move. The retirement script drops old tables.
+It is not part of a routine build.
 
 Build the five new terminology models with their dependencies and the five
 moved dictionary models. The SNOMED concept reference includes its NHS Digital
@@ -80,7 +89,7 @@ all-column fingerprints before dropping the five old terminology tables.
 It creates no compatibility aliases. Run this after the branch is deployed,
 so a scheduled build does not recreate models from the old folder paths.
 
-## Validation
+## Validation at the time of the move
 
 The DEV build passed 62 tests across 35 models and two existing seeds. Both
 forward maps retain their source counts: 212,089 ICD-10 map members and

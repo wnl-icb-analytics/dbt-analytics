@@ -2,7 +2,24 @@
 
 15 September 2026. Read-only review of Hana Ali's `ECDS - Quick Report.sql` attachment against the current production dbt models. No model or warehouse table was changed. The proposed output is one row per ECDS attendance. The legacy SQL Server view has not been queried here, so these are dbt-side baselines, not a completed reconciliation.
 
-## Field and measure crosswalk
+## Current reporting rules
+
+The original comparison below records what the legacy report did. For new
+analysis, use the [definitions in `obt_encounter_uec`](../../models/reporting/acute/obt_encounter_uec.yml).
+
+- `discharge_destination_group` places hospital at home in `Other`. Missing
+  and unmapped destinations are `Unknown`.
+- `is_four_hour_breach` is true above 240 minutes, false at exactly 240 and
+  null when duration is missing.
+- For the 12-hour rate, sum `over_12_hours_count` and divide by the number of
+  unplanned attendances with both departure date and time. Only durations
+  above 720 minutes count towards the numerator. The local 72-hour count
+  uses durations above 4,320 minutes without that population restriction.
+- `is_mental_health_referral` records any psychiatric referral.
+  `is_mental_health_related_attendance` uses the NHS England definition.
+  `is_cyp_mental_health` restricts that definition to under-18s.
+
+## Original field and measure crosswalk
 
 | QuickReport item | Current dbt source | Intended implementation and decision |
 | --- | --- | --- |
@@ -45,4 +62,4 @@ The revised any-diagnosis CYP rule adds 405 under-18 attendances to the primary-
 5. The analytics-data management interface group decided to add these fields to `obt_encounter_uec` rather than publish a separate QuickReport model. The OBT remains one row per attendance and is materialised as a table so the diagnosis and referral joins run during the build rather than on every query.
 6. On 7 October 2026, Hana confirmed that separate drug, alcohol, overdose, dementia and delirium flags are not required. Retain the NHS England mental-health-related attendance definition and review the need for separate flags only if reporting requirements change.
 7. A future local mental-health flag may use a referral to Psychiatry. Kavitha and the mental-health leads are deciding whether the rule should use only the first referral or any referral. Until they agree that definition, `is_mental_health_referral` is referral evidence and must not be presented as the agreed local mental-health classification.
-8. Confirm with Hana that hospital at home should remain in the non-admitted measure. The current implementation counts it as non-admitted and states this in the column description.
+8. The original implementation counted hospital at home as non-admitted, pending confirmation with Hana. The current reporting rule above places it in `Other`.

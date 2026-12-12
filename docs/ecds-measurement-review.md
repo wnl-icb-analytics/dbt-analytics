@@ -30,8 +30,8 @@ A later live comparison found about 1.5M old observation rows and 1.2M old
 assessment rows whose keys were no longer in the latest source. All source
 fields still agreed for keys present in both versions.
 
-Snowflake Time Travel at **13:24:20 UTC on 16 September 2026** reproduces the
-fact-build source. Against that snapshot, both facts have **zero missing rows,
+Snowflake Time Travel at **13:24:20 UTC on 16 September 2026** reproduced the
+fact-build source. Against that snapshot, both facts had **zero missing rows,
 zero added rows and zero altered source fields**, including codes, values, units,
 timestamps, approval flags, sequences and import identifiers.
 

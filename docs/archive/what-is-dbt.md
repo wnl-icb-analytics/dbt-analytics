@@ -1,6 +1,9 @@
 # What is dbt?
 
-An introduction to dbt for anyone joining this project. If you already know dbt and want to get started, jump straight to [CONTRIBUTING.md](../CONTRIBUTING.md) or the [Modelling Guide](modelling-guide.md).
+> [Archived guide](README.md). For current instructions, use the
+> [dbt handbook](https://dbt-onboarding.vercel.app/) and [project conventions](../../PROJECT_CONVENTIONS.md).
+
+An introduction to dbt for anyone joining this project. If you already know dbt and want to get started, jump straight to [CONTRIBUTING.md](../../CONTRIBUTING.md) or the [Modelling Guide](modelling-guide.md).
 
 ## The Problem
 
@@ -133,7 +136,7 @@ dbt test                     # Run all tests
 dbt test -s model_name       # Test a specific model
 ```
 
-Tests run automatically in CI on every pull request (see [GitHub Actions](../github-actions.md)). A failing test blocks the PR from merging.
+Tests run automatically in CI on every pull request (see [GitHub Actions](../maintainers/github-actions.md)). A failing test blocks the PR from merging.
 
 ### 4. Documentation
 
@@ -205,7 +208,7 @@ Each layer is a folder in the `models/` directory. The [Modelling Guide](modelli
 
 ## Getting Started
 
-1. **Set up your environment** — follow [CONTRIBUTING.md](../CONTRIBUTING.md)
+1. **Set up your environment** — follow [CONTRIBUTING.md](../../CONTRIBUTING.md)
 2. **Understand the layers** — read the [Modelling Guide](modelling-guide.md)
 3. **Learn the daily workflow** — see the [Development Guide](development-guide.md)
 4. **Use the dbt Fusion extension** — see the [dbt Fusion Guide](dbt-fusion-guide.md) for IDE features

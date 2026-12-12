@@ -1,6 +1,21 @@
 # Plan: point-in-time history for person-level measures (SCD2 + monthly capture)
 
-**Status:** Partly implemented. The C-LTCS score snapshots (§4.1), the seven
+> **Historical design, July 2026.** This plan records the original choices
+> and alternatives. For the current definitions, see the [snapshots](../../snapshots)
+> and [monthly activity capture](../../models/reporting/cltcs/cltcs_activity_monthly_capture.sql).
+>
+> Treatment and frailty scores now keep separate histories for each combination
+> of `sk_patient_id` and `inclusion_rule`. A person can belong to both current
+> cohorts. The former `segment_7` histories are closed. The
+> [adult population](../../models/reporting/cltcs/cltcs_adult_population.sql)
+> uses `cltcs_practice_neighbourhood` and excludes unmapped practices.
+>
+> The combined frailty snapshot described in section 4.2 has since been
+> replaced by separate histories for [eFI2](../../snapshots/fct_person_efi2_snapshot.yml)
+> and [Rockwood](../../snapshots/int_rockwood_latest_snapshot.yml). See also
+> [coded frailty and calculated scores](../segmentation.md).
+
+**Status at the time of the plan:** Partly implemented. The C-LTCS score snapshots (§4.1), the seven
 consolidated-table snapshots (§4.2), and the monthly append capture (§6.1) are built
 and compile-validated. Decisions actioned: scheduling **Option A** (left in the daily
 build), and a **4-year (48-month) retention prune** via `post_hook` on
@@ -31,10 +46,10 @@ Two mechanisms, chosen by how the source behaves:
 
 Follow the actual code, not the (stale) `docs/archive/snapshots-guide.md`.
 
-- **Format:** Snapshots are **YAML** files in [`snapshots/`](../snapshots), one
+- **Format:** Snapshots are **YAML** files in [`snapshots/`](../../snapshots), one
   `*_snapshot.yml` per source relation. Examples:
-  [`cltcs_cohort_membership_snapshot.yml`](../snapshots/cltcs_cohort_membership_snapshot.yml),
-  [`cltcs_score_treatment_snapshot.yml`](../snapshots/cltcs_score_treatment_snapshot.yml).
+  [`cltcs_cohort_membership_snapshot.yml`](../../snapshots/cltcs_cohort_membership_snapshot.yml),
+  [`cltcs_score_treatment_snapshot.yml`](../../snapshots/cltcs_score_treatment_snapshot.yml).
 - **House config block:**
   ```yaml
   config:
@@ -47,9 +62,9 @@ Follow the actual code, not the (stale) `docs/archive/snapshots-guide.md`.
 - **`relation`** is a `ref(...)` (or `source(...)`) — snapshots cannot project
   or filter columns. To snapshot a **subset** of a wide model, build a thin
   input view first and point the snapshot at that (the pattern used by
-  [`cltcs_cohort_membership`](../models/published/direct_care/C_LTCS/cltcs_cohort_membership.sql)
+  [`cltcs_cohort_membership`](../../models/published/direct_care/C_LTCS/cltcs_cohort_membership.sql)
   and the two score snapshot inputs).
-- **Storage** is central in [`dbt_project.yml`](../dbt_project.yml) under
+- **Storage** is central in [`dbt_project.yml`](../../dbt_project.yml) under
   `snapshots: wnl_analytics:` — `database: MODELLING`,
   `target_schema: DBT_SNAPSHOTS`, plus an `add_model_comment()` post-hook. New
   snapshots inherit this; **no per-file schema/database config is needed.**
@@ -81,8 +96,8 @@ only the identifier, the scaled subdomain scores and the final score, plus
 
 | Snapshot | Input view | Contents |
 |----------|-----------|----------|
-| [`cltcs_score_treatment_snapshot`](../snapshots/cltcs_score_treatment_snapshot.yml) | [`cltcs_score_treatment_snapshot_input`](../models/reporting/cltcs/cltcs_score_treatment_snapshot_input.sql) | `sk_patient_id`, 6 `scaled_score_*`, `score_treatment` |
-| [`cltcs_score_frailty_snapshot`](../snapshots/cltcs_score_frailty_snapshot.yml) | [`cltcs_score_frailty_snapshot_input`](../models/reporting/cltcs/cltcs_score_frailty_snapshot_input.sql) | `sk_patient_id`, 7 `scaled_score_*`, `score_exclusions`, `score_frailty` |
+| [`cltcs_score_treatment_snapshot`](../../snapshots/cltcs_score_treatment_snapshot.yml) | [`cltcs_score_treatment_snapshot_input`](../../models/reporting/cltcs/cltcs_score_treatment_snapshot_input.sql) | `sk_patient_id`, 6 `scaled_score_*`, `score_treatment` |
+| [`cltcs_score_frailty_snapshot`](../../snapshots/cltcs_score_frailty_snapshot.yml) | [`cltcs_score_frailty_snapshot_input`](../../models/reporting/cltcs/cltcs_score_frailty_snapshot_input.sql) | `sk_patient_id`, 7 `scaled_score_*`, `score_exclusions`, `score_frailty` |
 
 - `unique_key: [sk_patient_id]`, `hard_deletes: invalidate`,
   `updated_at: table_refresh_date`.
@@ -121,7 +136,7 @@ only the identifier, the scaled subdomain scores and the final score, plus
 ### 4.2 Consolidated clinical tables — IMPLEMENTED in this change
 
 These are the high-value matching covariates that feed
-[`cltcs_cohort_data`](../models/published/direct_care/C_LTCS/cltcs_cohort_data.sql).
+[`cltcs_cohort_data`](../../models/published/direct_care/C_LTCS/cltcs_cohort_data.sql).
 All are stable per-person state → good SCD2 fit. All keyed `unique_key: [person_id]`,
 `hard_deletes: invalidate`, no `updated_at` (dbt stamps validity with the run time).
 
@@ -137,7 +152,7 @@ New supporting models: thin projections `dim_person_ccms_snapshot_input` and
 |--------|-----|----------------------|
 | `dim_person_conditions` | Core comorbidity / disease-register state — strongest matching covariates | `all` — auto-tracks new condition flags; no volatile columns |
 | `fct_person_behavioural_risk_factors` | Smoking / BMI / alcohol risk | `all` — all deterministic |
-| `dim_person_ccms` | Cambridge multimorbidity score — single complexity covariate | **thin projection** required: `last_updated` and `ccms_score_id` change every run ([`int_ccms_score.sql:49`](../models/modelling/olids/risk_stratification/int_ccms_score.sql)); snapshot a view exposing `person_id`, `cambridge_comorbidity_score` only, `check_cols: [cambridge_comorbidity_score]` |
+| `dim_person_ccms` | Cambridge multimorbidity score — single complexity covariate | **thin projection** required: `last_updated` and `ccms_score_id` change every run ([`int_ccms_score.sql`](../../models/stat_models/CCMS/int_ccms_score.sql)); snapshot a view exposing `person_id`, `cambridge_comorbidity_score` only, `check_cols: [cambridge_comorbidity_score]` |
 | Consolidated **frailty** view (new) | Frailty trajectory is central to matching and to `score_frailty`; today it is three feeders — `stg_aic_int_efi2_scores`, `int_rockwood_latest`, `fct_person_frailty_register` | build one `int_person_frailty` view (one row/person: eFI2 score+band, Rockwood score+band, latest frailty severity), then snapshot with `check_cols` on the scores/bands |
 | `dim_person_care_home` | Care-home / residence entry is a major state change and a key confounder | `check_cols` on `is_care_home_resident`, `residence_type`, `residence_status` |
 | `fct_person_polypharmacy_current` | Medication burden over time | `check_cols` on `medication_count`, `is_polypharmacy_5plus`, `is_polypharmacy_10plus` (not the medication_name_list array) |
@@ -151,9 +166,9 @@ The single most important design rule: **never put an every-run column in
 - **Cohort-relative scores** (the C-LTCS scores) are z-scored per `neighbourhood_code`
   (treatment also age-adjusted), so they can drift slightly on every build even
   when a patient's raw features don't change. We therefore key versioning on the
-  **final score only**, rounded to 1dp — sub-0.1 drift does not version, which
-  limits churn, and the scaled components are still captured whenever the score
-  moves. (Chosen over `check_cols` on every scaled score, which would version on
+  **final score only**, rounded to one decimal place. A change opens a
+  version only if it changes the rounded score. Each version also captures
+  the scaled components. (Chosen over `check_cols` on every scaled score, which would version on
   every build.)
 - **`dim_person_ccms`** — `last_updated`/`ccms_score_id` change every run, so
   `check_cols: all` is unsafe; use a thin projection (§4.2). *Optionally*, make
@@ -174,7 +189,7 @@ change on essentially every build, so a check-strategy snapshot would create a
 new version for nearly every patient every run. Instead capture them **once per
 month, append-only**, giving one row per patient per month.
 
-Tables in scope (all keyed on `sk_patient_id`):
+Tables proposed in the original plan (all keyed on `sk_patient_id`):
 `fct_person_sus_uec_recent`, `fct_person_sus_apc_recent`, `fct_person_sus_op_recent`,
 `fct_person_gp_recent`, `fct_person_medications_recent`,
 `fct_person_wl_current_count_total`.
@@ -189,11 +204,15 @@ dbt has no native "monthly append", so use an **incremental model** with
 only inserts once per calendar month.
 
 Built as
-[`cltcs_activity_monthly_capture`](../models/reporting/cltcs/cltcs_activity_monthly_capture.sql)
+[`cltcs_activity_monthly_capture`](../../models/reporting/cltcs/cltcs_activity_monthly_capture.sql)
 (+ `.yml` with a `dbt_utils.unique_combination_of_columns` test on
-`[sk_patient_id, snapshot_month]`). It captures A&E / inpatient / outpatient / GP /
-medications / waiting-list rolling-12-month counts over a union spine of all six
-sources (any patient with activity in at least one), `zeroifnull`-ed. Sketch:
+`[sk_patient_id, snapshot_month]`). The live model includes anyone in at least one of five
+sources. It captures 12-month A&E, inpatient, outpatient and GP activity,
+plus the current waiting list. It leaves out medications. The model sets
+`full_refresh=false` to preserve earlier months during a full refresh.
+
+The original sketch below illustrates the monthly guard. It starts with A&E
+and includes medication, so its population differs from the live model.
 
 `models/reporting/cltcs/cltcs_activity_monthly_capture.sql`:
 ```sql
@@ -269,8 +288,8 @@ capture runs so it sees fresh counts.
   state on any date use
   `qualify row_number() over (partition by sk_patient_id order by snapshot_month desc)`
   over months `<=` the target.
-- **Retention:** append grows unbounded, so a `post_hook` on the model prunes to
-  the last **48 months (4 years)**:
+- **Retention.** The `post_hook` keeps the current month and the preceding
+  48 months. It deletes months strictly before that boundary.
   `delete from {{ this }} where snapshot_month < dateadd(month, -48, date_trunc('month', current_date()))`.
   It runs after each build (a cheap no-op until a month ages out) and is kept
   separate from the append SELECT so it can't corrupt the capture logic.
@@ -294,13 +313,13 @@ the activity data are specifically wanted.
   `dbt snapshot -s <snapshot names>`.
 - **Validate:** `dbt test -s <snapshot>` (the `not_null` tests), and the
   zero-new-rows re-run check from §5.
-- **Schedule:** snapshots run **daily before the main build** in production;
-  new snapshots inherit that cadence once merged. Confirm the source models are
-  built upstream of the daily `dbt snapshot` step.
+- **Current schedule.** The [scheduled workflow](../../.github/workflows/dbt-scheduled.yml)
+  runs snapshots within `dbt build`. dbt orders the selected inputs, snapshots
+  and consumers by dependency. The separate `snapshots` option is for manual runs.
 
-## 8. Follow-ups (out of scope here)
+## 8. Follow-ups recorded in the original plan
 
-- Refresh [`docs/archive/snapshots-guide.md`](archive/snapshots-guide.md) to the
+- Refresh [`docs/archive/snapshots-guide.md`](../archive/snapshots-guide.md) to the
   current YAML style and retire the legacy `{% snapshot %}` examples.
 - Build the §4.2 snapshots and the §6 monthly capture as their own reviewed
   changes with tests.

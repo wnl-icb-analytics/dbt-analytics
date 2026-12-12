@@ -1,5 +1,7 @@
 # Longitudinal activity
 
+See [how the activity tables relate to the event history](../cross-system.md).
+
 `fct_person_healthcare_event` contains one source milestone per row.
 `fct_person_clinical_record` contains one source clinical item per row.
 Both retain unlinked and undated records. Neither assigns a journey or merges
@@ -51,9 +53,9 @@ builds in dbt-analytics use the established `dev` target and shared `DEV__` laye
 
 ## Deploying the additional CSDS and MHSDS clinical sections
 
-The agreed deployment folds these sections into #1165 and builds both clinical
-adapters from scratch. The one-off refresh below is needed only if #1165
-deploys without these sections.
+The original plan was to include these sections in #1165 and build both
+clinical adapters from scratch. The one-off refresh below only applied to
+installations of #1165 without these sections.
 
 Existing `int_csds_person_clinical_record` and
 `int_mhsds_person_clinical_record` tables need a one-off full refresh when these
@@ -218,7 +220,7 @@ which can precede admission. It is separate from the ECDS `decision_to_admit`,
 which records the emergency department decision. Ready for discharge does not
 mean the patient was discharged.
 
-If PR #1165 deploys without PR #1283, apply the APC event-type change with a
+For an installation of PR #1165 without PR #1283, apply the APC event-type change with a
 full refresh of `int_sus_healthcare_event`. Its `event_id` includes the milestone type, so older
 deliveries behind the watermark otherwise retain the former type and ID.
 
@@ -298,7 +300,7 @@ ECDS observations and scored assessments keep separate source-sequence rows,
 values, reported units and clinical timestamps. Submitted scores populate the
 result fields but remain `not_validated` for assessment interpretation, with
 `assessment_score_numeric` null. Unit labels do not establish measurement-unit
-compatibility. See the [ECDS measurement review](ecds-measurement-review.md).
+compatibility. See the [ECDS measurement review](../ecds-measurement-review.md).
 
 ## Keys and source detail
 

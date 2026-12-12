@@ -12,7 +12,7 @@ stated. Patient records and identifier examples are not included.
 | How many requests have we observed? | `fct_ers_referral`: one UBRN identifier | Includes advice, triage and requests without a creation action. Use first observed action for an observation cohort, not as an asserted referral creation date. |
 | How many referrals were created? | First action 1422 per UBRN in `fct_ers_referral_action` | Creation action time. The legacy initial-referral population also excludes a previous UBRN and starts in April 2019. |
 | How much workflow activity occurred? | `fct_ers_referral_action`: one active submitted action | Action time; distinguish action code and reason. |
-| How many providers received requests? | First eligible action per UBRN/provider | The worked example reproduces the legacy receipt action set 1412, 1430 and 1608 with a deterministic tie-break. A request can reach several providers. |
+| How many requests did each provider receive? | First eligible action per UBRN and provider | The worked example uses actions 1412, 1430 and 1608. It takes the earliest timestamp and breaks ties by action ID. A request can reach several providers. |
 | How many appointment slots are recorded? | `fct_ers_appointment`: UBRN, service and scheduled timestamp | Scheduled time. Latest recorded action is extract-current, not status as of that scheduled date. |
 | Which actions concern each slot? | `rel_ers_appointment_action` | One row per action linked to a slot. Joining this into appointments multiplies slots. |
 | Which acute records carry the same booking reference? | `rel_ers_referral_acute_record` | One UBRN/acute-source/acute-record match. Require patient-key agreement for person-level linkage; this does not prove a completed referral pathway. |

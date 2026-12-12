@@ -23,6 +23,6 @@ They do not query staging observations directly. `calculate_cvd_register` compos
 Live `fct_person_*_register` facts hold a second copy of each rule and do not call these macros.
 Change both copies together; live facts also retain future-dated evidence and use current age where required.
 
-See [LTC and QOF registers](../../docs/ltc-registers.md) for the version inventory and upgrade checklist,
+See [LTC and QOF registers](../../docs/maintainers/ltc-registers.md) for the version inventory and upgrade checklist,
 [condition definitions](../../docs/model_documentation/olids_ltc_condition_definitions.md) for membership,
-and [monthly history](../../docs/ltc-register-history.md) for population and date limits.
+and [monthly history](../../docs/model_documentation/ltc-register-history.md) for population and date limits.

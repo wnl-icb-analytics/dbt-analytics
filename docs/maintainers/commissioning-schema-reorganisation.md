@@ -1,5 +1,9 @@
 # Commissioning schema re-organisation
 
+> This is the original migration notice. The names and 35-day retirement
+> period below describe that move. Some models have since changed again.
+> Look up the current location in the [model catalogue](https://dbt-onboarding.vercel.app/models).
+
 The `COMMISSIONING_MODELLING` and `COMMISSIONING_REPORTING` schemas are replaced by domain schemas.
 Each dbt folder under `models/modelling/` and `models/reporting/` now maps to a schema of the same
 name (e.g. `models/modelling/acute` → `MODELLING.ACUTE`). A new `models/reference/` layer builds

@@ -33,8 +33,10 @@ You can add them either way:
   ```powershell
   .\scripts\setup_codespaces_secrets.ps1
   ```
-  Uses the GitHub CLI to upload the supported Snowflake values as user-level
-  Codespaces secrets scoped to this repository.
+  The helper uploads all supported non-empty values in your local `.env`
+  to Codespaces for your GitHub account, scoped to the origin repository.
+  This includes `SNOWFLAKE_PASSWORD` and `SNOWFLAKE_AUTHENTICATOR` if set.
+  To send only the five values above, use the GitHub settings instead.
 
 ## 2. Create the codespace
 
@@ -53,7 +55,8 @@ dbt compile    # parses + statically analyses the project
 ## How it works (no `.env` needed)
 
 Codespaces injects your secrets as environment variables, and `profiles.yml`
-reads them with `env_var()`. With `SNOWFLAKE_PAT` set, dbt authenticates via
+reads them with `env_var()`. If you set `SNOWFLAKE_AUTHENTICATOR`, it overrides the default. With only
+the five secrets above, dbt authenticates via
 `programmatic_access_token` (the PAT goes in the `token` field) - so there's no
 `.env` file and no browser login inside the codespace.
 
@@ -70,6 +73,6 @@ reads them with `env_var()`. With `SNOWFLAKE_PAT` set, dbt authenticates via
 - **No secrets set** — `dbt debug` will fail to connect. Add the secrets above
   (and rebuild, or open a new terminal so they're picked up).
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for full contributor setup, and
+See [CONTRIBUTING.md](../../CONTRIBUTING.md) for full contributor setup, and
 [dbt-onboarding.vercel.app](https://dbt-onboarding.vercel.app/) for the VS Code
 extension and dbt learning.

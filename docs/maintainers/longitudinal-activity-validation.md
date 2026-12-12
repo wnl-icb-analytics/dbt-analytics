@@ -1,17 +1,18 @@
 # Longitudinal activity validation
 
-Validation used the established shared `dev` target on 11 September 2026. Only
+The first checks used the shared `dev` target on 11 September 2026.
+Later sections record further checks and the original deployment plan. Only
 non-identifying aggregates were returned. OLIDS incremental loading is in
 dbt-OLIDS #302. Encounter context is prepared separately in dbt-OLIDS #303. The
 initial person-lookup correction below rewrote the prepared OLIDS snapshots; the
 later context validation also rebuilt the clinical snapshot from conformed data.
 
-The PR review corrections have not been rerun in Snowflake. The shared views no
+The initial September checks predate the PR review corrections. The shared views no
 longer sort their complete unions; timeline consumers must supply `ORDER BY`.
 APC clinical items with conflicting spell and episode person keys now retain a
 null cross-system patient key. The historical results below predate these fixes.
 The SUS adapter needs a full refresh to correct stored attributions, followed by
-downstream validation as described in [the deployment guidance](longitudinal-activity.md).
+downstream validation as described in [the deployment guidance](../model_documentation/longitudinal-activity.md).
 
 ## Grain, time and increment behaviour
 
@@ -137,6 +138,9 @@ provider and supplied time; ~0.1% of its keys had more than one accepted
 version and keep the latest.
 
 ### Required milestone deployment
+
+These instructions record the original rollout. They apply only to the
+split deployment described below.
 
 The agreed fold combines PR #1209, PR #1284 and PR #1283 into PR #1165 before
 one production deployment. That deployment builds the adapters from scratch,
@@ -383,7 +387,7 @@ its person key comes from the same appointment relation.
 Provider gaps include actions with no service context and OLIDS local
 organisation coverage. Missing provider codes are not filled from a person's
 current practice. Population and delivery windows differ across sources; see
-the [analyst guide](longitudinal-activity.md).
+the [analyst guide](../model_documentation/longitudinal-activity.md).
 
 ## e-RS anomalous slot investigation
 

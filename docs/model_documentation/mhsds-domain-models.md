@@ -50,8 +50,11 @@ For a short introduction to the layers and where to start, see
 | What ward capacity was reported, and what stays were evidenced alongside it? | `fct_mhsds_ward_capacity_period_mhs903` | Ward and accepted submission |
 | How recent are each provider's accepted submissions? | `dq_mhsds_provider_submission` | Provider and accepted reporting period |
 
-`fct_mhsds_clinical_record` remains the full clinical-item history, combining
-diagnoses, assessments and populated activity components. The diagnosis and
+`fct_mhsds_clinical_record` combines diagnoses, presenting complaints, social
+circumstances, assessments and populated activity components. For MHS011,
+the clinical table combines repeated reports of the same dated circumstance.
+`fct_mhsds_social_circumstance_observation_mhs011` keeps each accepted
+occurrence, so its row count can be higher. The diagnosis and
 assessment models provide focused projections of that established evidence.
 They reuse its identity, clinical time, label and response interpretation rules.
 
@@ -211,7 +214,7 @@ is the intended definition.
 
 ## Semantic view
 
-[`sem_mhsds`](../models/semantic/sem_mhsds.sql) exposes the domain through
+[`sem_mhsds`](../../models/semantic/sem_mhsds.sql) exposes the domain through
 `REPORTING.SEMANTIC.SEM_MHSDS`. It provides referral access, attendance,
 recorded-spell, occupancy, diagnosis-evidence, assessment-observation,
 legal-status, person and submission measures. Currency classifications and

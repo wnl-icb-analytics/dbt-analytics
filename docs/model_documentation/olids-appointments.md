@@ -1,5 +1,17 @@
 # GP appointments, healthcare events and clinical records
 
+See [how the appointment diary links to bookings and clinical records](../olids-activity.md).
+
+## Appointment counts by contact method
+
+`fct_gp_appointments_by_mode` groups clinical appointments by publishing practice,
+scheduled month, contact method and practitioner role group. It counts mapped
+status 5 as attended and 3 as did not attend. Other included statuses contribute
+to the appointment count only. `int_appointment_gp_clinical` keeps care-related
+encounters with a non-zero status and excludes the Admin role group.
+`int_appointment_gp_clinical_recent` keeps the latest scheduled month in those
+records and the preceding 59 months.
+
 ## Medication orders in clinical history
 
 Clinical records contain expanded observations and medication orders. Standalone
@@ -24,7 +36,9 @@ with no matching order for the same person. They remain available separately.
 The earlier profiles below include standalone statements and describe the
 previous population.
 
-`fct_gp_appointment` contains one current patient-associated appointment from
+## Slots, bookings and links to clinical records
+
+`fct_gp_appointment` contains one row per current patient-associated appointment from
 the filtered NCL OLIDS patient spine. It retains all current statuses, future
 appointments, administrative contexts and the 605 patient-associated blocked
 slots in the profiled snapshot. Analysts can select the population they need.
@@ -94,7 +108,8 @@ mapped-unit columns are omitted.
 ## Processing and release
 
 The large joins, union, code classification and person/date clustering belong in
-dbt-OLIDS conformed and stable. All five analytics facts are views. The normal
+dbt-OLIDS conformed and stable. The five detail facts are views. The separate
+monthly summary, `fct_gp_appointments_by_mode`, is a table. The normal
 upstream deployment publishes the new booking, event, clinical and relationship
 objects to `DATA_LAKE.OLIDS`.
 
@@ -219,6 +234,7 @@ records: 35,343 orders and 8,714 statements in this snapshot. These supplied
 identifiers remain unchanged and the original content remains in observation
 provenance. Existing analytics has no joins using those medication IDs.
 
-Valproate's existing duplicate read remains separate in #1126. All 519 ARAF
-referral rows for 284 people remain original referrals; this change adds no
-further ARAF duplicate rows in the current profile. Programme code is unchanged.
+At the September check, all 519 ARAF referral rows for 284 people were
+original referrals. The referral change added no further duplicate ARAF rows.
+The [observation notes](olids-observation-provenance.md) explain how the
+Valproate model now avoids counting the same referral twice.

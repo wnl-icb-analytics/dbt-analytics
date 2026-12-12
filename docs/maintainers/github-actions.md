@@ -5,15 +5,16 @@ production deployment and project-board updates.
 
 ## Pull request checks
 
-Every pull request receives fast feedback:
+The checks depend on which files changed and which labels the author applied.
 
 | Workflow | What it does |
 |----------|--------------|
 | `auto-author-assign.yml` | Assigns the pull request author |
 | `pr-title.yml` | Checks the title against Conventional Commits (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `ci`). Source-sync pull requests (`chore/source-sync-*` branches or the `source-sync` label) skip the check |
-| `dbt-code-quality.yml` | Checks hardcoded relations, raw/source layer boundaries, model descriptions and test coverage |
+| `dbt-code-quality.yml` | Checks hardcoded relations, raw/source layer boundaries, model descriptions, test coverage, code cluster tests and declared primary keys |
 | `dbt-compile.yml` | Runs Fusion compile against development metadata |
 | `model-ownership.yml` | Comments when changed models lack ownership metadata |
+| `model-primary-keys.yml` | Suggests primary keys supported by existing tests on changed models |
 | `dbt-pr-validation.yml` | Reports that runtime validation will run in the merge queue, or builds in development once when the `❄️snowflake-ci` label is added. The `🔄full-refresh` label adds `--full-refresh` |
 
 The staging-reference check enforces the raw boundary in changed models. Staging
@@ -34,8 +35,12 @@ then validate the exact commit GitHub would merge:
 
 - `dbt-compile.yml` compiles against production metadata.
 - `dbt-pr-validation.yml` compiles against production metadata, fetches the last
-  deployed manifest and builds `state:modified` nodes in Snowflake development.
-- Unselected parents defer to production relations.
+  deployed manifest and builds changed nodes and the nodes on paths between
+  them in Snowflake development. Unselected parents defer to production.
+- Both PR validation and partial production builds include the UEC encounter
+  parent when either UEC diagnosis or procedure codes are selected. They skip
+  `reconciliation` tests because the tables being compared can be out of sync.
+  Scheduled and full builds run these tests.
 - When no deployed manifest exists, validation builds the directly changed dbt
   nodes rather than the full project.
 
@@ -68,14 +73,16 @@ share development relations. They do not publish deployment state.
 ## Production deployment
 
 `dbt-deploy.yml` runs after dbt changes merge to `main`, or on manual dispatch.
-It:
+The workflow compiles the project with Fusion and fetches the last deployed
+manifest. It builds `state:modified+` in production, including downstream
+consumers. A manual run or a missing manifest triggers a full build.
 
-1. compiles the project with Fusion;
-2. fetches the last deployed manifest;
-3. builds `state:modified+` in production, including downstream consumers;
-4. falls back to a full build for a manual run or when no state exists;
-5. publishes dbt artifacts as the next deployment baseline; and
-6. reports failures through a GitHub issue.
+The workflow reports failures through a GitHub issue. A failed build after
+compilation still advances the baseline. A compile failure leaves the
+previous baseline in place.
+
+State-based deployments also select `tag:indicator_definitions+` when
+indicator definitions change or the previous build did not succeed.
 
 A commit or pull-request title containing `[skip deploy]` or `[skip-deploy]`
 skips the automatic production deployment. The `🔄full-refresh` label adds
@@ -86,7 +93,8 @@ deployment-state manifest.
 
 | Workflow | Trigger and purpose |
 |----------|---------------------|
-| `dbt-scheduled.yml` | Runs configured dbt selections on a schedule or manual dispatch |
+| `dbt-scheduled.yml` | Snowflake tasks trigger scheduled builds by dispatching this workflow. It can also run manually. |
+| `dbt-docs.yml` | Publishes the [model catalogue](https://dbt-onboarding.vercel.app/models) on relevant changes to `main` or manual dispatch. Editing Markdown under `docs/` alone does not trigger it. |
 | `test-coverage.yml` | Updates the model test-coverage badge after model changes on `main` |
 | `project-status-in-progress.yml` | Moves referenced issues to In Progress after branch pushes |
 | `project-status-blocked.yml` | Moves issues labelled Blocked to Blocked |
