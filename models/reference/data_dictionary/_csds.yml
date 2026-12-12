@@ -9,8 +9,9 @@ models:
       per code ever published, with the newest UKHFD definition. Combines the current code set
       with the retired Community Care Activity Type Code; the current definition is used where
       a code is in both. Retired codes remain for historical joins.
-    config: &owner_community
+    config:
       meta:
+        primary_key: [code]
         owner:
           name: Emily Baldwin
     columns: &latest_columns
@@ -42,11 +43,17 @@ models:
     description: >-
       Community Care Activity Type definition revisions from UKHFD, including the retired code
       set. One row per source code set, code and UKHFD revision.
-    config: *owner_community
+    config: &history_config_community
+      meta:
+        primary_key: [source_code_set_name, code, source_created_at]
+        owner:
+          name: Emily Baldwin
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
     data_tests: &history_grain_test
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [source_code_set_name, code, source_effective_from_at]
+            combination_of_columns: [source_code_set_name, code, source_created_at]
     columns: &history_columns
       - name: source_code_set_name
         description: NHS Data Model and Dictionary attribute name.
@@ -73,7 +80,8 @@ models:
       - name: source_imported_at
         description: Timestamp when UKHFD imported the source publication.
       - name: source_created_at
-        description: Timestamp when UKHFD created the source row.
+        description: Timestamp when UKHFD created the source row; with code set and code, identifies the revision.
+        data_tests: [not_null]
       - name: is_latest_definition
         description: TRUE for UKHFD's newest definition of the code, including retired codes.
       - name: source_effective_from_at
@@ -86,14 +94,18 @@ models:
       NHS Data Model and Dictionary Care Professional Staff Group For Community Care codes,
       used by CSDS. One row per code ever published, with the newest UKHFD definition. Retired
       codes remain for historical joins.
-    config: *owner_community
+    config:
+      meta:
+        primary_key: [code]
+        owner:
+          name: Emily Baldwin
     columns: *latest_columns
 
   - name: csds_care_professional_staff_group_history
     description: >-
       Care Professional Staff Group For Community Care definition revisions from UKHFD. One
       row per code and UKHFD revision.
-    config: *owner_community
+    config: *history_config_community
     data_tests: *history_grain_test
     columns: *history_columns
 
@@ -102,14 +114,18 @@ models:
       NHS Data Model and Dictionary Reason For Referral To Community Care codes, used by CSDS.
       One row per code ever published, with the newest UKHFD definition. Retired codes remain
       for historical joins.
-    config: *owner_community
+    config:
+      meta:
+        primary_key: [code]
+        owner:
+          name: Emily Baldwin
     columns: *latest_columns
 
   - name: csds_reason_for_referral_history
     description: >-
       Reason For Referral To Community Care definition revisions from UKHFD. One row per code
       and UKHFD revision.
-    config: *owner_community
+    config: *history_config_community
     data_tests: *history_grain_test
     columns: *history_columns
 
@@ -120,14 +136,18 @@ models:
       Closure Reason code set with the retired Referral Closure Reason For Community Care; the
       shared definition is used where a code is in both. Retired codes remain for historical
       joins.
-    config: *owner_community
+    config:
+      meta:
+        primary_key: [code]
+        owner:
+          name: Emily Baldwin
     columns: *latest_columns
 
   - name: csds_referral_closure_reason_history
     description: >-
       Referral Closure Reason definition revisions from UKHFD, including the retired code set.
       One row per source code set, code and UKHFD revision.
-    config: *owner_community
+    config: *history_config_community
     data_tests: *history_grain_test
     columns: *history_columns
 
@@ -135,8 +155,9 @@ models:
     description: >-
       One row per community service-or-team-type code ever published. Uses the
       newest UKHFD definition and retains retired codes for historical joins.
-    config: &owner
+    config:
       meta:
+        primary_key: [code]
         owner:
           name: Eddie Davison
     columns: *latest_columns
@@ -145,7 +166,11 @@ models:
     description: >-
       Community service-or-team-type definition revisions from UKHFD. One row
       per code and UKHFD revision.
-    config: *owner
+    config: &history_config_eddie
+      meta:
+        primary_key: [source_code_set_name, code, source_created_at]
+        owner:
+          name: Eddie Davison
     data_tests: *history_grain_test
     columns: *history_columns
 
@@ -153,14 +178,18 @@ models:
     description: >-
       One row per community source-of-referral code ever published. Uses the
       newest UKHFD definition and retains retired codes for historical joins.
-    config: *owner
+    config:
+      meta:
+        primary_key: [code]
+        owner:
+          name: Eddie Davison
     columns: *latest_columns
 
   - name: csds_source_of_referral_history
     description: >-
       Community source-of-referral definition revisions from UKHFD. One row per
       code and UKHFD revision.
-    config: *owner
+    config: *history_config_eddie
     data_tests: *history_grain_test
     columns: *history_columns
 
@@ -169,13 +198,17 @@ models:
       NHS Data Model and Dictionary Waiting Time Measurement Type For Community Care codes,
       used by CSDS. One row per code ever published, with the newest UKHFD definition. Retired
       codes remain for historical joins.
-    config: *owner_community
+    config:
+      meta:
+        primary_key: [code]
+        owner:
+          name: Emily Baldwin
     columns: *latest_columns
 
   - name: csds_waiting_time_measurement_type_history
     description: >-
       Waiting Time Measurement Type For Community Care definition revisions from UKHFD. One
       row per code and UKHFD revision.
-    config: *owner_community
+    config: *history_config_community
     data_tests: *history_grain_test
     columns: *history_columns

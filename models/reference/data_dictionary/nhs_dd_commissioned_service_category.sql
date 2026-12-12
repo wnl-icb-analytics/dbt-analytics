@@ -25,8 +25,8 @@ select
          WHEN 91 THEN 'Retained'
          WHEN 92 THEN 'Retained'
          WHEN 93 THEN 'Retained'
-         WHEN 98 THEN 'Other/Unknown'
-         WHEN 99 THEN 'Other/Unknown'
+         WHEN 98 THEN 'CSCC Code Other/Unknown'
+         WHEN 99 THEN 'CSCC Code Other/Unknown'
          END AS funding_status
 from {{ ref('stg_ukhfd_dsc_sc_commissioned_service_category') }}
 where is_latest_definition

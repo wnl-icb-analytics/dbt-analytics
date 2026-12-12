@@ -6,7 +6,7 @@
     cluster_by=['sk_patient_id', 'coalesce(event_at, event_date::timestamp_ntz)'],
     tags=['healthcare_event_stream', 'daily'],
     pre_hook="{{ navigation_build_warehouse() }}",
-    post_hook=["{{ navigation_remove_withdrawn_records([('referral', 'fct_mhsds_referral', 'source_record_id'), ('care_contact', 'fct_mhsds_care_contact', 'source_record_id'), ('hospital_provider_spell', 'fct_mhsds_hospital_provider_spell', 'source_record_id'), ('ward_stay', 'fct_mhsds_ward_stay', 'source_record_id'), ('mental_health_act_period', 'fct_mhsds_mental_health_act_period', 'mental_health_act_period_id'), ('community_treatment_order', 'fct_mhsds_community_treatment_order', 'community_treatment_order_id'), ('community_treatment_order_recall', 'fct_mhsds_community_treatment_order_recall', 'community_treatment_order_recall_id'), ('leave_of_absence', 'fct_mhsds_leave_of_absence', 'leave_of_absence_id'), ('home_leave', 'fct_mhsds_home_leave', 'home_leave_id'), ('absence_without_leave', 'fct_mhsds_absence_without_leave', 'absence_without_leave_id'), ('restrictive_intervention_incident', 'fct_mhsds_restrictive_intervention_incident', 'restrictive_intervention_incident_id'), ('discharge_readiness_period', 'fct_mhsds_discharge_readiness_period', 'discharge_readiness_period_id'), ('onward_referral', 'fct_mhsds_onward_referral', 'source_record_id')]) }}", "{{ navigation_build_warehouse(restore=true) }}"]
+    post_hook=["{{ navigation_remove_withdrawn_records([('referral', 'fct_mhsds_referral_mhs101', 'source_record_id'), ('care_contact', 'fct_mhsds_care_contact_mhs201', 'source_record_id'), ('hospital_provider_spell', 'fct_mhsds_hospital_provider_spell_mhs501', 'source_record_id'), ('ward_stay', 'fct_mhsds_ward_stay_mhs502', 'source_record_id'), ('mental_health_act_period', 'fct_mhsds_mental_health_act_period_mhs401', 'mental_health_act_period_id'), ('community_treatment_order', 'fct_mhsds_community_treatment_order_mhs404', 'community_treatment_order_id'), ('community_treatment_order_recall', 'fct_mhsds_community_treatment_order_recall_mhs405', 'community_treatment_order_recall_id'), ('leave_of_absence', 'fct_mhsds_leave_of_absence_mhs510', 'leave_of_absence_id'), ('home_leave', 'fct_mhsds_home_leave_mhs509', 'home_leave_id'), ('absence_without_leave', 'fct_mhsds_absence_without_leave_mhs511', 'absence_without_leave_id'), ('restrictive_intervention_incident', 'fct_mhsds_restrictive_intervention_incident_mhs505', 'restrictive_intervention_incident_id'), ('discharge_readiness_period', 'fct_mhsds_discharge_readiness_period_mhs518', 'discharge_readiness_period_id'), ('onward_referral', 'fct_mhsds_onward_referral_mhs105', 'source_record_id')]) }}", "{{ navigation_build_warehouse(restore=true) }}"]
 ) }}
 
 -- One recorded milestone per source record; the primary milestone retains unknown dates.
@@ -16,7 +16,7 @@ select
     s.person_id::varchar as source_person_id,
     'referral'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
-    'fct_mhsds_referral'::varchar as source_model_name,
+    'fct_mhsds_referral_mhs101'::varchar as source_model_name,
     'mental_health'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -64,7 +64,7 @@ select
             'basis', 'referral_discharge_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_referral') }} as s
+from {{ ref('fct_mhsds_referral_mhs101') }} as s
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'referral') }}
 union all
@@ -73,7 +73,7 @@ select
     s.person_id::varchar as source_person_id,
     'care_contact'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
-    'fct_mhsds_care_contact'::varchar as source_model_name,
+    'fct_mhsds_care_contact_mhs201'::varchar as source_model_name,
     'mental_health'::varchar as care_setting,
     s.attendance_status_code::varchar as attendance_code,
     s.attendance_status_description::varchar as attendance_name,
@@ -95,7 +95,7 @@ select
     -- A referral naming a different person is not promoted as the parent.
     iff(iff(s.is_latest_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'referral', null)::varchar as parent_record_type,
     iff(s.is_latest_referral_person_consistent is distinct from false, s.referral_source_record_id, null)::varchar as parent_record_id,
-    iff(iff(s.is_latest_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'fct_mhsds_referral', null)::varchar as parent_model_name,
+    iff(iff(s.is_latest_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'fct_mhsds_referral_mhs101', null)::varchar as parent_model_name,
     iff(iff(s.is_latest_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -108,7 +108,7 @@ select
             'basis', 'care_contact_date', 'retain_undated', true
         )
     ) as milestones
-from {{ ref('fct_mhsds_care_contact') }} as s
+from {{ ref('fct_mhsds_care_contact_mhs201') }} as s
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'care_contact') }}
 union all
@@ -117,7 +117,7 @@ select
     s.person_id::varchar as source_person_id,
     'hospital_provider_spell'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
-    'fct_mhsds_hospital_provider_spell'::varchar as source_model_name,
+    'fct_mhsds_hospital_provider_spell_mhs501'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -139,7 +139,7 @@ select
     -- A referral naming a different person is not promoted as the parent.
     iff(iff((s.person_id = pr.person_id) is distinct from false, s.referral_source_record_id, null) is not null, 'referral', null)::varchar as parent_record_type,
     iff((s.person_id = pr.person_id) is distinct from false, s.referral_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = pr.person_id) is distinct from false, s.referral_source_record_id, null) is not null, 'fct_mhsds_referral', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = pr.person_id) is distinct from false, s.referral_source_record_id, null) is not null, 'fct_mhsds_referral_mhs101', null)::varchar as parent_model_name,
     iff(iff((s.person_id = pr.person_id) is distinct from false, s.referral_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -159,8 +159,8 @@ select
             'basis', 'discharge_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_hospital_provider_spell') }} as s
-left join {{ ref('fct_mhsds_referral') }} as pr on s.referral_source_record_id = pr.source_record_id
+from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }} as s
+left join {{ ref('fct_mhsds_referral_mhs101') }} as pr on s.referral_source_record_id = pr.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'hospital_provider_spell') }}
 union all
@@ -169,7 +169,7 @@ select
     s.person_id::varchar as source_person_id,
     'ward_stay'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
-    'fct_mhsds_ward_stay'::varchar as source_model_name,
+    'fct_mhsds_ward_stay_mhs502'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -190,7 +190,7 @@ select
     null::varchar as receiving_organisation_name,
     iff(iff((s.person_id = hs.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'hospital_provider_spell', null)::varchar as parent_record_type,
     iff((s.person_id = hs.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = hs.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'fct_mhsds_hospital_provider_spell', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = hs.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'fct_mhsds_hospital_provider_spell_mhs501', null)::varchar as parent_model_name,
     iff(iff((s.person_id = hs.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -210,8 +210,8 @@ select
             'basis', 'ward_stay_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_ward_stay') }} as s
-left join {{ ref('fct_mhsds_hospital_provider_spell') }} as hs on s.hospital_provider_spell_source_record_id = hs.source_record_id
+from {{ ref('fct_mhsds_ward_stay_mhs502') }} as s
+left join {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }} as hs on s.hospital_provider_spell_source_record_id = hs.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'ward_stay') }}
 union all
@@ -220,7 +220,7 @@ select
     s.person_id::varchar as source_person_id,
     'mental_health_act_period'::varchar as source_record_type,
     s.mental_health_act_period_id::varchar as source_record_id,
-    'fct_mhsds_mental_health_act_period'::varchar as source_model_name,
+    'fct_mhsds_mental_health_act_period_mhs401'::varchar as source_model_name,
     'mental_health'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -265,7 +265,7 @@ select
             'basis', 'legal_status_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_mental_health_act_period') }} as s
+from {{ ref('fct_mhsds_mental_health_act_period_mhs401') }} as s
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'mental_health_act_period') }}
 union all
@@ -274,7 +274,7 @@ select
     s.person_id::varchar as source_person_id,
     'community_treatment_order'::varchar as source_record_type,
     s.community_treatment_order_id::varchar as source_record_id,
-    'fct_mhsds_community_treatment_order'::varchar as source_model_name,
+    'fct_mhsds_community_treatment_order_mhs404'::varchar as source_model_name,
     'mental_health'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -296,7 +296,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'mental_health_act_period', null)::varchar as parent_record_type,
     iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'fct_mhsds_mental_health_act_period', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'fct_mhsds_mental_health_act_period_mhs401', null)::varchar as parent_model_name,
     iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -317,8 +317,8 @@ select
             'basis', 'order_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_community_treatment_order') }} as s
-left join {{ ref('fct_mhsds_mental_health_act_period') }} as mp on s.mental_health_act_period_id = mp.mental_health_act_period_id
+from {{ ref('fct_mhsds_community_treatment_order_mhs404') }} as s
+left join {{ ref('fct_mhsds_mental_health_act_period_mhs401') }} as mp on s.mental_health_act_period_id = mp.mental_health_act_period_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'community_treatment_order') }}
 union all
@@ -327,7 +327,7 @@ select
     s.person_id::varchar as source_person_id,
     'community_treatment_order_recall'::varchar as source_record_type,
     s.community_treatment_order_recall_id::varchar as source_record_id,
-    'fct_mhsds_community_treatment_order_recall'::varchar as source_model_name,
+    'fct_mhsds_community_treatment_order_recall_mhs405'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -349,7 +349,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'mental_health_act_period', null)::varchar as parent_record_type,
     iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'fct_mhsds_mental_health_act_period', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'fct_mhsds_mental_health_act_period_mhs401', null)::varchar as parent_model_name,
     iff(iff((s.person_id = mp.person_id) is distinct from false, s.mental_health_act_period_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -369,8 +369,8 @@ select
             'basis', 'recall_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_community_treatment_order_recall') }} as s
-left join {{ ref('fct_mhsds_mental_health_act_period') }} as mp on s.mental_health_act_period_id = mp.mental_health_act_period_id
+from {{ ref('fct_mhsds_community_treatment_order_recall_mhs405') }} as s
+left join {{ ref('fct_mhsds_mental_health_act_period_mhs401') }} as mp on s.mental_health_act_period_id = mp.mental_health_act_period_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'community_treatment_order_recall') }}
 union all
@@ -379,7 +379,7 @@ select
     s.person_id::varchar as source_person_id,
     'leave_of_absence'::varchar as source_record_type,
     s.leave_of_absence_id::varchar as source_record_id,
-    'fct_mhsds_leave_of_absence'::varchar as source_model_name,
+    'fct_mhsds_leave_of_absence_mhs510'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -401,7 +401,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'ward_stay', null)::varchar as parent_record_type,
     iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'fct_mhsds_ward_stay', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'fct_mhsds_ward_stay_mhs502', null)::varchar as parent_model_name,
     iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -422,8 +422,8 @@ select
             'basis', 'leave_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_leave_of_absence') }} as s
-left join {{ ref('fct_mhsds_ward_stay') }} as pw on s.ward_stay_source_record_id = pw.source_record_id
+from {{ ref('fct_mhsds_leave_of_absence_mhs510') }} as s
+left join {{ ref('fct_mhsds_ward_stay_mhs502') }} as pw on s.ward_stay_source_record_id = pw.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'leave_of_absence') }}
 union all
@@ -432,7 +432,7 @@ select
     s.person_id::varchar as source_person_id,
     'home_leave'::varchar as source_record_type,
     s.home_leave_id::varchar as source_record_id,
-    'fct_mhsds_home_leave'::varchar as source_model_name,
+    'fct_mhsds_home_leave_mhs509'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -454,7 +454,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'ward_stay', null)::varchar as parent_record_type,
     iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'fct_mhsds_ward_stay', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'fct_mhsds_ward_stay_mhs502', null)::varchar as parent_model_name,
     iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -474,8 +474,8 @@ select
             'basis', 'leave_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_home_leave') }} as s
-left join {{ ref('fct_mhsds_ward_stay') }} as pw on s.ward_stay_source_record_id = pw.source_record_id
+from {{ ref('fct_mhsds_home_leave_mhs509') }} as s
+left join {{ ref('fct_mhsds_ward_stay_mhs502') }} as pw on s.ward_stay_source_record_id = pw.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'home_leave') }}
 union all
@@ -484,7 +484,7 @@ select
     s.person_id::varchar as source_person_id,
     'absence_without_leave'::varchar as source_record_type,
     s.absence_without_leave_id::varchar as source_record_id,
-    'fct_mhsds_absence_without_leave'::varchar as source_model_name,
+    'fct_mhsds_absence_without_leave_mhs511'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -506,7 +506,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'ward_stay', null)::varchar as parent_record_type,
     iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'fct_mhsds_ward_stay', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'fct_mhsds_ward_stay_mhs502', null)::varchar as parent_model_name,
     iff(iff((s.person_id = pw.person_id) is distinct from false, s.ward_stay_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -527,8 +527,8 @@ select
             'basis', 'leave_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_absence_without_leave') }} as s
-left join {{ ref('fct_mhsds_ward_stay') }} as pw on s.ward_stay_source_record_id = pw.source_record_id
+from {{ ref('fct_mhsds_absence_without_leave_mhs511') }} as s
+left join {{ ref('fct_mhsds_ward_stay_mhs502') }} as pw on s.ward_stay_source_record_id = pw.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'absence_without_leave') }}
 union all
@@ -537,7 +537,7 @@ select
     s.person_id::varchar as source_person_id,
     'restrictive_intervention_incident'::varchar as source_record_type,
     s.restrictive_intervention_incident_id::varchar as source_record_id,
-    'fct_mhsds_restrictive_intervention_incident'::varchar as source_model_name,
+    'fct_mhsds_restrictive_intervention_incident_mhs505'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -559,7 +559,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'hospital_provider_spell', null)::varchar as parent_record_type,
     iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'fct_mhsds_hospital_provider_spell', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'fct_mhsds_hospital_provider_spell_mhs501', null)::varchar as parent_model_name,
     iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -581,8 +581,8 @@ select
             'basis', 'incident_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_restrictive_intervention_incident') }} as s
-left join {{ ref('fct_mhsds_hospital_provider_spell') }} as ps on s.hospital_provider_spell_source_record_id = ps.source_record_id
+from {{ ref('fct_mhsds_restrictive_intervention_incident_mhs505') }} as s
+left join {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }} as ps on s.hospital_provider_spell_source_record_id = ps.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'restrictive_intervention_incident') }}
 union all
@@ -591,7 +591,7 @@ select
     s.person_id::varchar as source_person_id,
     'discharge_readiness_period'::varchar as source_record_type,
     s.discharge_readiness_period_id::varchar as source_record_id,
-    'fct_mhsds_discharge_readiness_period'::varchar as source_model_name,
+    'fct_mhsds_discharge_readiness_period_mhs518'::varchar as source_model_name,
     'mental_health_inpatient'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -613,7 +613,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'hospital_provider_spell', null)::varchar as parent_record_type,
     iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null)::varchar as parent_record_id,
-    iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'fct_mhsds_hospital_provider_spell', null)::varchar as parent_model_name,
+    iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'fct_mhsds_hospital_provider_spell_mhs501', null)::varchar as parent_model_name,
     iff(iff((s.person_id = ps.person_id) is distinct from false, s.hospital_provider_spell_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -635,8 +635,8 @@ select
             'basis', 'readiness_end_date', 'retain_undated', false
         )
     ) as milestones
-from {{ ref('fct_mhsds_discharge_readiness_period') }} as s
-left join {{ ref('fct_mhsds_hospital_provider_spell') }} as ps on s.hospital_provider_spell_source_record_id = ps.source_record_id
+from {{ ref('fct_mhsds_discharge_readiness_period_mhs518') }} as s
+left join {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }} as ps on s.hospital_provider_spell_source_record_id = ps.source_record_id
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'discharge_readiness_period') }}
 union all
@@ -645,7 +645,7 @@ select
     s.person_id::varchar as source_person_id,
     'onward_referral'::varchar as source_record_type,
     s.source_record_id::varchar as source_record_id,
-    'fct_mhsds_onward_referral'::varchar as source_model_name,
+    'fct_mhsds_onward_referral_mhs105'::varchar as source_model_name,
     'mental_health'::varchar as care_setting,
     null::varchar as attendance_code,
     null::varchar as attendance_name,
@@ -667,7 +667,7 @@ select
     -- A parent naming a different person is not promoted.
     iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'referral', null)::varchar as parent_record_type,
     iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null)::varchar as parent_record_id,
-    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'fct_mhsds_referral', null)::varchar as parent_model_name,
+    iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'fct_mhsds_referral_mhs101', null)::varchar as parent_model_name,
     iff(iff(s.is_referral_person_consistent is distinct from false, s.referral_source_record_id, null) is not null, 'recorded_parent', null)::varchar as relationship_type,
     s.reporting_period_end_date::date as source_submission_period,
     s.source_file_received_at::timestamp_ntz as source_received_at,
@@ -681,7 +681,7 @@ select
             'basis', 'onward_referral_date', 'retain_undated', true
         )
     ) as milestones
-from {{ ref('fct_mhsds_onward_referral') }} as s
+from {{ ref('fct_mhsds_onward_referral_mhs105') }} as s
 where true
 {{ navigation_delivery_filter('s.source_file_received_at', 'onward_referral') }}
 )

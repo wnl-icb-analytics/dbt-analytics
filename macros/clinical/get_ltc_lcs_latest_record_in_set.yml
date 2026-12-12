@@ -1,6 +1,7 @@
 macros:
   - name: get_ltc_lcs_latest_record_in_set
     description: >
+      Excludes upstream-flagged result headers before ranking. Genuine empty results remain eligible.
       Keeps each person's latest observation from the inclusion value sets, then
       checks whether that observation belongs to a test value set. Both pools
       inherit the shared P2 root permissions. Same-day ordering uses EMIS save
@@ -12,3 +13,12 @@ macros:
       - name: test_valuesets
         type: string
         description: Comma-separated value-set IDs or friendly names the kept record must match.
+  - name: ltc_lcs_latest_inclusion_record
+    description: >
+      One latest observation per person across the full inclusion pool, excluding
+      result headers. Undated observations rank last. Save time and observation
+      ID break ties on the clinical date.
+    arguments:
+      - name: inclusion_valuesets
+        type: string
+        description: Comma-separated value set IDs or friendly names forming the pool.

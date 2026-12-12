@@ -1,0 +1,190 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_submission_change_summary
+
+    description: >
+      Analyst-facing latest-position summary of versioned
+      LSACM reporting-cycle movements.
+
+      Provides one row per provider, activity financial month
+      and recipient stream.
+
+      Includes previous-cycle movement, original-to-current
+      restatement and reporting-cycle currency indicators.
+
+      Historical recipient streams are retained rather than
+      automatically excluded or merged.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+          
+    columns:
+
+      - name: table_id
+        description: SLAM feed identifier.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [SLAM_LSACM]
+
+      - name: provider_code
+        description: Provider organisation code.
+        data_tests:
+          - not_null
+
+      - name: provider_name
+        description: Configured provider name.
+        data_tests:
+          - not_null
+
+      - name: financial_year
+        description: Activity financial year.
+        data_tests:
+          - not_null
+
+      - name: activity_financial_month
+        description: Activity month represented.
+        data_tests:
+          - not_null
+
+      - name: meta_provider_code
+        description: Original submitting provider code.
+
+      - name: meta_recipient_code
+        description: Recipient stream identifier.
+
+      - name: file_site_code
+        description: Original file site code.
+
+      - name: submission_financial_month
+        description: Latest selected reporting month for this stream.
+        data_tests:
+          - not_null
+
+      - name: submission_version
+        description: Selected physical submission version.
+
+      - name: file_id
+        description: Selected physical file identifier.
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        description: Selected load batch identifier.
+        data_tests:
+          - not_null
+
+      - name: actual_activity
+        description: Latest selected actual activity.
+
+      - name: actual_value
+        description: Latest selected actual financial value.
+
+      - name: planned_activity
+        description: Latest selected planned activity.
+
+      - name: planned_value
+        description: Latest selected planned financial value.
+
+      - name: actual_activity_change_cycle
+        description: Actual activity movement from preceding cycle.
+
+      - name: actual_value_change_cycle
+        description: Financial movement from preceding cycle.
+
+      - name: actual_activity_change_original
+        description: Net actual activity restatement since original.
+
+      - name: actual_value_change_original
+        description: Net actual financial restatement since original.
+
+      - name: current_submission_year
+        description: Latest genuine provider submission financial year.
+
+      - name: current_submission_month
+        description: Latest genuine provider submission month.
+
+      - name: cycles_behind
+        description: Number of reporting periods behind the registry.
+
+      - name: is_current_reporting_cycle
+        description: Whether the latest stream position is current.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: is_current_stream_position
+        description: >
+          True when the stream's latest position belongs to
+          the provider's current genuine submission cycle.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: stream_position
+        description: >
+          CURRENT, HISTORICAL, AHEAD_OF_REGISTRY or UNKNOWN.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - CURRENT
+                  - HISTORICAL
+                  - AHEAD_OF_REGISTRY
+                  - UNKNOWN
+
+      - name: has_latest_cycle_change
+        description: >
+          Whether the latest selected reporting cycle changed
+          the monitored measures compared with the preceding
+          selected reporting cycle.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: original_cycle_month
+        description: >
+          Reporting month of the first eligible selected
+          submission cycle for this activity month and stream.
+
+      - name: original_cycle_version
+        description: >
+          Selected physical file version of the first eligible
+          reporting cycle.
+
+      - name: has_net_restatement
+        description: >
+          Whether the latest position differs from the
+          first selected reporting-cycle baseline.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - financial_year
+              - activity_financial_month
+              - meta_provider_code
+              - meta_recipient_code
+              - file_site_code

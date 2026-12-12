@@ -3,8 +3,7 @@
         materialized='table',
         tags=['childhood_imms'])
 }}
-
-
+/* CORRECTIONS in DEC<BER 2026 */
 with VACC2YRBASE as (
 SELECT DISTINCT
 PERSON_ID
@@ -20,13 +19,13 @@ PERSON_ID
 --use the built in age at event from EMIS
 ,AGE_AT_EVENT
 FROM {{ ref('int_childhood_imms_vaccination_status_current') }}
---FROM MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_VACCINATION_STATUS_CURRENT
+--from MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_VACCINATION_STATUS_CURRENT
 --Children that are currently aged 2 (based on approx dob) base population selected by age only, not relevant vaccinations
 WHERE AGE = 2
 --Replace AGE = 2 for more accurate Age Bucket which is created from actual DOB
 --WHERE age_bucket = 'Age 2-3' 
 )
--- Creating CTE for 6in1 (dose 1,2,3) born before 1st July 2024
+-- Creating CTE for 6in1 (dose 1,2,3) for ALL birth cohorts
 ,SIXIN1 AS (
        SELECT 
         v1.PERSON_ID, 
@@ -45,7 +44,7 @@ WHERE AGE = 2
     LEFT JOIN VACC2YRBASE v2 ON v1.PERSON_ID = v2.PERSON_ID AND v2.VACCINE_ID = '6IN1_2' AND v2.VACCINATION_STATUS in ('Completed', 'OutofSchedule' )
     LEFT JOIN VACC2YRBASE v3 ON v1.PERSON_ID = v3.PERSON_ID AND v3.VACCINE_ID = '6IN1_3' AND v3.VACCINATION_STATUS in ('Completed', 'OutofSchedule' )
     WHERE v1.VACCINE_ID = '6IN1_1' AND v1.VACCINATION_STATUS in ('Completed', 'OutofSchedule' ) 
-    AND (v1.BORN_JUL_2024_FLAG = FALSE AND v1.BORN_JAN_2025_FLAG = FALSE)
+    --AND (v1.BORN_JUL_2024_FLAG = FALSE AND v1.BORN_JAN_2025_FLAG = FALSE) --remove these because this was incorrect as children born from 1 July 2024 cannot qualify for sixin1_comp_by_2, even if they have received all three doses.
     
 )
 -- Creating CTE for 6in1 (dose 1,2,3,4) born on or after 1st July 2024 OR BORN on or after 1st January 2025 - 4th dose added at 18 months to replace HibMenC 
@@ -181,6 +180,8 @@ v3.AGE_AT_EVENT as menb_third_event_age,
 ,COMBINED AS (
 SELECT distinct
     v.PERSON_ID 
+    ,v.BORN_JUL_2024_FLAG
+    ,v.BORN_JAN_2025_FLAG
     ,CURRENT_DATE as run_date
     ,'2 Years' as reporting_age
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -200,14 +201,26 @@ SELECT distinct
     ,CASE WHEN s1.sixin1_first_event_age <= 2 AND s1.sixin1_second_event_age <= 2 AND s1.sixin1_third_event_age <= 2 AND s1.sixin1_fourth_event_age <= 2
     AND s1.sixin1_fourth_event_age_mths between 18 AND 24 THEN 1 ELSE 0 end as sixin1_4_comp_by_2   
     --MMRV dose 1 replaces MMR Dose 2 AGE AT EVENT years must be at least 1 but <3 and first dose must not be before FIRST_BDAY (ie mmr1_first_bday_mths is negative)
-    ,CASE WHEN mv1b.mmrv_first_event_age BETWEEN 1 AND 2 AND mv1b.mmrv_first_bday_mths >= 0 AND mv1b.mmrv_first_event_age_mths between 18 AND 24 THEN 1 
-    ELSE 0 END AS mmrv1_comp_by_2
+    -- ,CASE WHEN mv1b.mmrv_first_event_age BETWEEN 1 AND 2 AND mv1b.mmrv_first_bday_mths >= 0 AND mv1b.mmrv_first_event_age_mths between 18 AND 24 THEN 1 
+    -- ELSE 0 END AS mmrv1_comp_by_2
+    --correction December 2026 The combined calculation allows either schedule to qualify while producing just one mmrv1_comp_by_2 column.
+    ,CASE
+    WHEN mv1.mmrv_first_event_age BETWEEN 1 AND 2
+        AND mv1.mmrv_first_bday_mths >= 0
+        AND mv1.mmrv_first_event_age_mths <= 24
+        THEN 1
+    WHEN mv1b.mmrv_first_event_age BETWEEN 1 AND 2
+        AND mv1b.mmrv_first_bday_mths >= 0
+        AND mv1b.mmrv_first_event_age_mths BETWEEN 18 AND 24
+        THEN 1
+    ELSE 0
+END AS mmrv1_comp_by_2
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 --FOR THOSE BORN ON OR AFTER 1st JANUARY 2025
     --MMRV Dose 1 at 12mths and MMRV Dose 2 at 18 mths and before or on second birthday OR on or after their first birthday and before or on second birthday 
     --MMRV Doses 1 and 2 Evaluate whether or not MMRV (dose 2) has been completed between 18 mths and 2 years and after first dose 
-    ,CASE WHEN mv1.mmrv_first_event_age BETWEEN 1 AND 2 AND mv1.mmrv_first_bday_mths >= 0 AND mv1.mmrv_first_event_age_mths <=24 THEN 1 
-        ELSE 0 END AS mmrv1_comp_by_2
+    -- ,CASE WHEN mv1.mmrv_first_event_age BETWEEN 1 AND 2 AND mv1.mmrv_first_bday_mths >= 0 AND mv1.mmrv_first_event_age_mths <=24 THEN 1 
+    --     ELSE 0 END AS mmrv1_comp_by_2
     ,CASE WHEN mv1.mmrv_first_event_age BETWEEN 1 AND 2 AND mv1.mmrv_first_bday_mths >= 0 AND mv1.mmrv_second_date >= mv1.mmrv_first_date 
     AND mv1.mmrv_second_event_age <=2 AND mv1.mmrv_second_event_age_mths between 18 AND 24 THEN 1 
     ELSE 0 END AS mmrv2_comp_by_2
@@ -236,15 +249,33 @@ left join PCV p using (PERSON_ID)
 --add back in demographics
 select 
 c.*
---Define conditions for when all vaccs are completed
-,CASE WHEN 
-    --FOR THOSE BORN BEFORE 1st JULY 2024
-	(sixin1_comp_by_2 = 1 AND hibmc_comp_by_2 = 1 AND mmr1_comp_by_2 = 1 AND menb_comp_by_2 = 1 AND pcv_comp_by_2 = 1)
-    --FOR THOSE BORN ON OR AFTER 1st JULY 2024
-    OR (sixin1_4_comp_by_2 = 1 AND mmrv1_comp_by_2 = 1 AND menb_comp_by_2 = 1 AND pcv_comp_by_2 = 1)
-    --FOR THOSE BORN ON OR AFTER 1st JANUARY 2025
-    OR (sixin1_4_comp_by_2 = 1 AND mmrv1_comp_by_2 = 1 AND mmrv2_comp_by_2 = 1 AND menb_comp_by_2 = 1 AND pcv_comp_by_2 = 1)
-    THEN 1 ELSE 0 END AS all_comp_by_2 
+--Define conditions for when all vaccs are completed - corrected December 2026
+,CASE
+    --Born on or after 1st January 2025
+    WHEN c.BORN_JAN_2025_FLAG = TRUE THEN
+        CASE WHEN sixin1_4_comp_by_2 = 1
+              AND mmrv1_comp_by_2 = 1
+              AND mmrv2_comp_by_2 = 1
+              AND menb_comp_by_2 = 1
+              AND pcv_comp_by_2 = 1
+             THEN 1 ELSE 0 END
+    --Born 1st July to 31st December 2024
+    WHEN c.BORN_JUL_2024_FLAG = TRUE THEN
+        CASE WHEN sixin1_4_comp_by_2 = 1
+              AND mmr1_comp_by_2 = 1
+              AND mmrv1_comp_by_2 = 1
+              AND menb_comp_by_2 = 1
+              AND pcv_comp_by_2 = 1
+             THEN 1 ELSE 0 END
+    --Born before 1st July 2024
+    ELSE
+        CASE WHEN sixin1_comp_by_2 = 1
+              AND hibmc_comp_by_2 = 1
+              AND mmr1_comp_by_2 = 1
+              AND menb_comp_by_2 = 1
+              AND pcv_comp_by_2 = 1
+             THEN 1 ELSE 0 END
+END AS all_comp_by_2 
 ,p.GENDER
 ,p.AGE
 ,p.ETHNICITY_CATEGORY
@@ -267,7 +298,6 @@ c.*
 ,p.WARD_CODE
 ,p.WARD_NAME
 ,p.LAC_FLAG
-
 FROM combined c 
 INNER JOIN {{ ref('int_childhood_imms_current_population') }} p using (PERSON_ID) 
---INNER JOIN MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_CURRENT_POPULATION p using (PERSON_ID)
+--INNER JOIN MODELLING.OLIDS_PROGRAMME.INT_CHILDHOOD_IMMS_CURRENT_POPULATION p using (PERSON_ID) 
