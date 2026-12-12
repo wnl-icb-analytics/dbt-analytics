@@ -186,7 +186,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/dbt" --version
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.plan.outputs.run_type == 'sdl-intraday' || steps.plan.outputs.check_reuse == 'true'
         continue-on-error: ${{ steps.plan.outputs.run_type == 'daily' }}
         with:
@@ -269,7 +269,7 @@ jobs:
       - name: Save table version hashes for the next run
         if: steps.baseline.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdl-csds-versions
           path: ${{ runner.temp }}/selection.json
