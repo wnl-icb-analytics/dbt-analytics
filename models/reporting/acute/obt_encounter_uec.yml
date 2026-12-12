@@ -74,7 +74,7 @@ models:
 
       - name: arrival_at
         data_type: timestamp_tz
-        description: "Arrival at urgent care department as UK local time (Europe/London offset), from start_date and start_time. Null when either is missing. Times in the repeated autumn hour take BST; times in the skipped spring hour move forward an hour. Differences with departure_at give elapsed time across clock changes, unlike duration."
+        description: "Arrival at urgent care department as UK local time (Europe/London offset), from start_date and start_time. Null when either is missing. Snowflake assigns BST to the repeated autumn hour and GMT to the missing spring hour. The source cannot distinguish the two occurrences of an autumn time."
       
       - name: end_date
         data_type: date

@@ -49,7 +49,7 @@ select
     , timestamp_tz_from_parts(
         year(start_date), month(start_date), day(start_date)
         , hour(start_time), minute(start_time), second(start_time)
-        , 0, 'Europe/London'
+        , date_part(nanosecond, start_time), 'Europe/London'
     ) as arrival_at
     , financial_year
     , financial_month
@@ -60,7 +60,7 @@ select
     , timestamp_tz_from_parts(
         year(end_date), month(end_date), day(end_date)
         , hour(end_time), minute(end_time), second(end_time)
-        , 0, 'Europe/London'
+        , date_part(nanosecond, end_time), 'Europe/London'
     ) as departure_at
     , duration
     , initial_assessment_date
