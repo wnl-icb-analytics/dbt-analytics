@@ -12,21 +12,25 @@
    Empty value set arguments raise a compiler error in get_ltc_lcs_observations. #}
 
 select latest.person_id, latest.observation_id, latest.clinical_effective_date, latest.result_value
-from (
-    select distinct person_id, observation_id, clinical_effective_date, date_recorded, result_value
-    from ({{ get_ltc_lcs_observations(inclusion_valuesets, include_date_recorded=true, exclude_result_headers=true) }})
-    qualify row_number() over (
-        partition by person_id
-        order by
-            clinical_effective_date desc nulls last,
-            date_recorded desc nulls last,
-            observation_id desc
-    ) = 1
-) as latest
+from ({{ ltc_lcs_latest_inclusion_record(inclusion_valuesets) }}) as latest
 where exists (
     select 1
     from ({{ get_ltc_lcs_observations(test_valuesets) }}) as code_test
     where code_test.observation_id = latest.observation_id
 )
+
+{% endmacro %}
+
+{% macro ltc_lcs_latest_inclusion_record(inclusion_valuesets) %}
+
+select person_id, observation_id, clinical_effective_date, result_value
+from ({{ get_ltc_lcs_observations(inclusion_valuesets, include_date_recorded=true, exclude_result_headers=true) }})
+qualify row_number() over (
+    partition by person_id
+    order by
+        clinical_effective_date desc nulls last,
+        date_recorded desc nulls last,
+        observation_id desc
+) = 1
 
 {% endmacro %}

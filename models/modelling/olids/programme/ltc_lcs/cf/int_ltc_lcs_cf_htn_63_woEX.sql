@@ -31,35 +31,23 @@ black_ethnicity as (
     from ({{ get_ltc_lcs_observations("feda64d2-aba7-a4ce-0365-8e7f0237d461") }})
 ),
 
-clinic_systolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_priority_group_2b_vs2", "uclp_priority_group_2b_vs3") }})
-    where result_value >= 140
+systolic as (
+    {{ get_ltc_lcs_latest_bp_component(
+        "uclp_priority_group_2b_vs2", "uclp_priority_group_2b_vs3", "uclp_priority_group_2b_vs6"
+    ) }}
 ),
-clinic_diastolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_priority_group_2b_vs4", "uclp_priority_group_2b_vs5") }})
-    where result_value >= 90
-),
-home_systolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_priority_group_2b_vs2", "uclp_priority_group_2b_vs6") }})
-    where result_value >= 135
-),
-home_diastolic as (
-    select person_id
-    from ({{ get_ltc_lcs_latest_record_in_set("uclp_priority_group_2b_vs4", "uclp_priority_group_2b_vs7") }})
-    where result_value >= 85
+diastolic as (
+    {{ get_ltc_lcs_latest_bp_component(
+        "uclp_priority_group_2b_vs4", "uclp_priority_group_2b_vs5", "uclp_priority_group_2b_vs7"
+    ) }}
 ),
 
 bp_eligible as (
-    select person_id from clinic_systolic
+    select person_id from systolic
+    where clinic_value >= 140 or home_value >= 135
     union
-    select person_id from clinic_diastolic
-    union
-    select person_id from home_systolic
-    union
-    select person_id from home_diastolic
+    select person_id from diastolic
+    where clinic_value >= 90 or home_value >= 85
 ),
 
 -- Risk-factor include; eGFR/BMI retain their Latest 1 restrictions.
