@@ -11,7 +11,6 @@ with contact as (
         , unique_submission_id
         , reporting_period_end_date::date as reporting_period_end_date
         , person_id
-        , organisation_code_provider
         , care_contact_date
         , care_professional_team_local_identifier
         , unique_care_professional_team_local_identifier
@@ -35,11 +34,38 @@ with contact as (
     ) = 1
 )
 
+, same_submission as (
+    select
+        c.*
+        , t.service_or_team_type_code as same_submission_type_code
+    from contact as c
+    left join team_row as t
+        on c.unique_submission_id = t.unique_submission_id
+        and c.unique_service_request_identifier = t.unique_service_request_identifier
+        and c.care_professional_team_local_identifier = t.care_professional_team_local_identifier
+)
+
+-- Only contacts without a direct team match need a fallback. Keep the full
+-- history for these keys so the as-of and agreement rules still apply.
+, unresolved as (
+    select
+        unique_submission_id
+        , unique_service_request_identifier
+        , care_professional_team_local_identifier
+    from same_submission
+    where same_submission_type_code is null
+)
+
 -- One version per referral, team and reporting period for the as-of lookup.
 , team_by_period as (
-    select *
-    from team_row
-    where care_professional_team_local_identifier is not null
+    select t.*
+    from team_row as t
+    where exists (
+        select 1
+        from unresolved as u
+        where u.unique_service_request_identifier = t.unique_service_request_identifier
+            and u.care_professional_team_local_identifier = t.care_professional_team_local_identifier
+    )
     qualify row_number() over (
         partition by unique_service_request_identifier, care_professional_team_local_identifier,
             reporting_period_end_date
@@ -57,7 +83,7 @@ with contact as (
     from team_row
     where care_professional_team_local_identifier is not null
     group by unique_submission_id, care_professional_team_local_identifier
-    having count(distinct service_or_team_type_code) = 1
+    having min(service_or_team_type_code) = max(service_or_team_type_code)
 )
 
 -- The referral's team type in the same submission, only when all its teams agree.
@@ -66,20 +92,15 @@ with contact as (
         unique_submission_id
         , unique_service_request_identifier
         , min(service_or_team_type_code) as service_or_team_type_code
-    from team_row
+    from team_row as t
+    where exists (
+        select 1
+        from unresolved as u
+        where u.unique_submission_id = t.unique_submission_id
+            and u.unique_service_request_identifier = t.unique_service_request_identifier
+    )
     group by unique_submission_id, unique_service_request_identifier
-    having count(distinct service_or_team_type_code) = 1
-)
-
-, same_submission as (
-    select
-        c.*
-        , t.service_or_team_type_code as same_submission_type_code
-    from contact as c
-    left join team_row as t
-        on c.unique_submission_id = t.unique_submission_id
-        and c.unique_service_request_identifier = t.unique_service_request_identifier
-        and c.care_professional_team_local_identifier = t.care_professional_team_local_identifier
+    having min(service_or_team_type_code) = max(service_or_team_type_code)
 )
 
 -- The newest version of the same referral and team reported at or before the
@@ -103,6 +124,12 @@ with contact as (
     select
         c.unique_service_request_identifier
         , c.unique_care_contact_identifier
+        , c.cyp201_unique_id
+        , c.unique_submission_id
+        , c.care_professional_team_local_identifier
+        , c.unique_care_professional_team_local_identifier
+        , c.person_id
+        , c.care_contact_date
         , case
             when c.same_submission_type_code is not null then 'contact_team'
             when o.other_submission_type_code is not null then 'contact_team_other_submission'
@@ -180,17 +207,14 @@ select
     , c.unique_submission_id
     , c.care_professional_team_local_identifier as service_or_team_local_id
     , c.unique_care_professional_team_local_identifier as service_or_team_id
-    , t.service_or_team_type_code
-    , t.service_or_team_attribution_basis
+    , c.service_or_team_type_code
+    , c.service_or_team_attribution_basis
     , coalesce(at_contact.practice_code, latest.practice_code) as practice_code
     , case
         when at_contact.practice_code is not null then 'at_contact'
         when latest.practice_code is not null then 'latest_known'
     end as practice_attribution
-from contact as c
-inner join team as t
-    on c.unique_service_request_identifier = t.unique_service_request_identifier
-    and c.unique_care_contact_identifier = t.unique_care_contact_identifier
+from team as c
 left join practice_at_contact as at_contact
     on c.person_id = at_contact.person_id
     and equal_null(c.care_contact_date, at_contact.care_contact_date)

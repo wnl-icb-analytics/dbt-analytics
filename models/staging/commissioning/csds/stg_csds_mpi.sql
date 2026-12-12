@@ -4,6 +4,19 @@
 -- derivation key. A provider can submit more than one local patient record
 -- for the same person in one month, so the newest source row wins the tie.
 -- Rows without a person ID remain in stg_csds_mpi_history only.
+
+-- Rank only the keys so the window need not sort the full history rows.
+with latest as (
+    select cyp001_unique_id
+    from {{ ref('stg_csds_mpi_history') }}
+    where person_id is not null
+    qualify row_number() over (
+        partition by person_id, organisation_code_provider
+        order by reporting_period_end_date desc nulls last, effective_from desc nulls last,
+            unique_submission_id::number desc, cyp001_unique_id::number desc
+    ) = 1
+)
+
 select
     cyp001_unique_id
     , person_id
@@ -58,9 +71,4 @@ select
     , file_type
     , csds_version
 from {{ ref('stg_csds_mpi_history') }}
-where person_id is not null
-qualify row_number() over (
-    partition by person_id, organisation_code_provider
-    order by reporting_period_end_date desc nulls last, effective_from desc nulls last,
-        unique_submission_id::number desc, cyp001_unique_id::number desc
-) = 1
+inner join latest using (cyp001_unique_id)
