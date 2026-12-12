@@ -69,7 +69,15 @@ with versions as (
     from latest as l
 )
 
--- Groups are UKHFD categories. v2.0 codes use the retired mental health list v2.0 submitted against. group_key folds case, spacing and punctuation, so
+-- The shared MHSDS lookup prefers newer labels for some v2.0 codes.
+, legacy_referral_sources as (
+    select code, description, category
+    from {{ ref('mhsds_source_of_referral_history') }}
+    where is_latest_definition
+        and source_code_set_name = 'Source_Of_Referral_For_Mental_Health'
+)
+
+-- group_key folds case, spacing and punctuation, so
 -- "Self referral" and "Self-Referral" share a key and take the v2.1 spelling as group_name. A category with no v2.1
 -- counterpart keeps its own name.
 , categorised_codes as (
@@ -87,10 +95,8 @@ with versions as (
         , code
         , trim(regexp_replace(lower(category), '[^a-z0-9]+', '_'), '_') as group_key
         , category
-    from {{ ref('mhsds_source_of_referral_history') }}
-    where is_latest_definition
-        and source_code_set_name = 'Source_Of_Referral_For_Mental_Health'
-        and category is not null
+    from legacy_referral_sources
+    where category is not null
 )
 
 , iapt_referral_source_groups as (
@@ -115,9 +121,8 @@ with versions as (
 )
 
 select
-    o.referral_id as source_record_id
+    o.referral_id
     , 'IAPT' as source_dataset
-    , o.referral_id
     , o.service_request_id as local_referral_id
     , o.person_id
     , o.sk_patient_id
@@ -125,7 +130,7 @@ select
     , o.has_patient_key_changed
     , o.referral_request_received_date as referral_received_date
     , o.serv_disch_date as service_discharge_date
-    -- Recorded discharge only, as in fct_mhsds_referral; fct_iapt_referral_summary infers the as-of status.
+    -- Only the summary infers an end date when discharge is missing.
     , iff(o.serv_disch_date is not null, 'closed', 'open') as referral_status
     , o.age_referral_request_received_date as age_at_referral
     , {{ age_band_nhs('o.age_referral_request_received_date') }} as age_band_nhs_at_referral
@@ -285,7 +290,7 @@ left join {{ ref('iapt_code_lookup') }} as source_iapt
     on o.dataset_version = '2.1'
     and source_iapt.code_set_name = 'source_of_referral'
     and upper(o.source_of_referral_iapt) = source_iapt.code
-left join {{ ref('mhsds_source_of_referral') }} as source_mh
+left join legacy_referral_sources as source_mh
     on o.dataset_version = '2.0'
     and upper(o.source_of_referral_mh) = source_mh.code
 left join {{ ref('iapt_code_lookup') }} as discharge

@@ -127,7 +127,7 @@ with active as (
     select
         'fct_iapt_referral' as entity
         , count(*) as fact_rows
-        , count(distinct source_record_id) as distinct_keys
+        , count(distinct referral_id) as distinct_keys
         , count_if(sk_patient_id is null) as missing_patient_key
         , count_if(has_person_identifier_changed) as person_identifier_changed
         , count_if(has_patient_key_changed) as patient_key_changed
@@ -149,7 +149,7 @@ with active as (
     select
         'fct_iapt_care_contact' as entity
         , count(*) as fact_rows
-        , count(distinct source_record_id) as distinct_keys
+        , count(distinct referral_contact_id) as distinct_keys
         , count_if(sk_patient_id is null) as missing_patient_key
         , count_if(care_contact_date is null) as missing_date
         , count_if(care_contact_time_precision = 'timestamp') as timestamp_precision
@@ -176,7 +176,7 @@ with active as (
     select
         'fct_iapt_onward_referral' as entity
         , count(*) as fact_rows
-        , count(distinct source_record_id) as distinct_keys
+        , count(distinct onward_referral_id) as distinct_keys
         , count_if(sk_patient_id is null) as missing_patient_key
         , count_if(onward_referral_date is null) as missing_date
         , count_if(onward_referral_time is null) as missing_time
@@ -191,13 +191,13 @@ with active as (
 
 , clinical_fact as (
     select 'fct_iapt_care_activity' as entity, count(*) as fact_rows
-        , count(distinct source_record_id) as distinct_keys, count_if(sk_patient_id is null) as missing_patient_key
+        , count(distinct activity_occurrence_id) as distinct_keys, count_if(sk_patient_id is null) as missing_patient_key
     from {{ ref('fct_iapt_care_activity') }}
     union all
-    select 'fct_iapt_assessment_score', count(*), count(distinct source_record_id), count_if(sk_patient_id is null)
+    select 'fct_iapt_assessment_score', count(*), count(distinct assessment_score_id), count_if(sk_patient_id is null)
     from {{ ref('fct_iapt_assessment_score') }}
     union all
-    select 'fct_iapt_health_condition', count(*), count(distinct source_record_id), count_if(sk_patient_id is null)
+    select 'fct_iapt_health_condition', count(*), count(distinct health_condition_id), count_if(sk_patient_id is null)
     from {{ ref('fct_iapt_health_condition') }}
 )
 
@@ -245,7 +245,7 @@ with active as (
     select
         source_model_name || ':' || clinical_record_type || ':' || coalesce(parent_record_type, 'no_parent') as entity
         , count(*) as view_rows
-        , count(*) - count(distinct source_record_id) as duplicate_ids
+        , count(*) - count(distinct clinical_record_id) as duplicate_ids
         , count_if(sk_patient_id is null) as missing_patient_key
         , count_if(clinical_date is null) as undated
         , count_if(coding_system is null) as missing_coding_system
@@ -363,7 +363,7 @@ with active as (
         and upper(trim(c.code)) = legacy.code
     group by c.code_set_name
     union all
-    -- IAPT v2.0 submitted the mental health source of referral list, which can repeat a code.
+    -- Check the original mental health list used by v2.0 submissions.
     select
         'source_of_referral_mh_v2_0'
         , count(*)
@@ -372,8 +372,10 @@ with active as (
         , count_if(l.code is null)
         , count(distinct iff(l.code is null, r.source_of_referral_mh, null))
     from {{ ref('stg_iapt_referral_history') }} as r
-    left join (select distinct code from {{ ref('mhsds_source_of_referral') }}) as l
+    left join {{ ref('mhsds_source_of_referral_history') }} as l
         on upper(trim(r.source_of_referral_mh)) = l.code
+        and l.is_latest_definition
+        and l.source_code_set_name = 'Source_Of_Referral_For_Mental_Health'
     where r.dataset_version = '2.0' and r.source_of_referral_mh is not null
     union all
     -- Use the fact's version-aware consultation labels rather than repeat the vocabulary rule.

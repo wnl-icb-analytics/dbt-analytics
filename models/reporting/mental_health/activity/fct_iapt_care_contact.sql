@@ -64,7 +64,7 @@ with contacts as (
 
 select
     {{ dbt_utils.generate_surrogate_key(['c.referral_id', 'c.care_contact_id', 'c.unique_month_id']) }}
-        as source_record_id
+        as referral_contact_id
     , 'IAPT' as source_dataset
     , c.referral_id
     , c.care_contact_id
@@ -160,9 +160,9 @@ select
         when sr.referral_id is null or c.person_id is null or sr.person_id is null then null
         else c.person_id = sr.person_id
     end as is_submitted_referral_person_consistent
-    , r.source_record_id is not null as is_referral_linked
+    , r.referral_id is not null as is_referral_linked
     , case
-        when r.source_record_id is null or c.person_id is null or r.person_id is null then null
+        when r.referral_id is null or c.person_id is null or r.person_id is null then null
         else c.person_id = r.person_id
     end as is_referral_person_consistent
     , c.provider_organisation_code

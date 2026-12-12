@@ -11,8 +11,9 @@ models:
       submission's data set version does not identify its definition. This is a
       label and range reference, not a questionnaire total or submission
       validation.
-    config: &owner
+    config:
       meta:
+        primary_key: [concept_code, specification_version]
         owner:
           name: Eddie Davison
     data_tests:
@@ -23,11 +24,13 @@ models:
       - name: concept_code
         description: SNOMED CT observable concept ID.
         data_tests:
+          - not_null
           - unique:
               config:
                 where: is_latest_definition
       - name: specification_version
         description: Specification version publishing the definition. Only 2.0.26 and 2.1.22 are extracted; 2.0.27 is not public.
+        data_tests: [not_null]
       - name: specification_version_order
         description: Numeric sort key for specification_version (major x 1,000,000 + minor x 1,000 + patch). Order versions by this, not the text.
         data_tests:
@@ -54,14 +57,25 @@ models:
       One row per NHS Talking Therapies (IAPT data set) outcome measure
       observable, specification version and enumerated response (Y, N, NA and the
       WSAS work value 9). Numeric ranges stay in iapt_assessment_scale.
-    config: *owner
+    config:
+      meta:
+        primary_key: [concept_code, specification_version, response_code]
+        owner:
+          name: Eddie Davison
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [concept_code, specification_version, response_code]
     columns:
+      - name: concept_code
+        description: SNOMED CT observable concept ID.
+        data_tests: [not_null]
+      - name: specification_version
+        description: Version of the specification that lists the response.
+        data_tests: [not_null]
       - name: response_code
         description: Published response code.
+        data_tests: [not_null]
       - name: response_description
         description: Published meaning of this concept and response.
       - name: numeric_response_value

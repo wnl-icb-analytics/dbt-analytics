@@ -6,6 +6,7 @@ models:
     list as the separate code set discharge_reason_legacy.
   config:
     meta:
+      primary_key: [code_set_name, source_code_set_name, code, source_effective_from_at]
       owner:
         name: Eddie Davison
   data_tests:
@@ -16,3 +17,16 @@ models:
         - source_code_set_name
         - code
         - source_effective_from_at
+  columns:
+  - name: code_set_name
+    description: IAPT lookup containing the code.
+    data_tests: [not_null]
+  - name: source_code_set_name
+    description: NHS Data Model and Dictionary attribute.
+    data_tests: [not_null]
+  - name: code
+    description: National code within the attribute.
+    data_tests: [not_null]
+  - name: source_effective_from_at
+    description: Start of the UKHFD definition revision.
+    data_tests: [not_null]

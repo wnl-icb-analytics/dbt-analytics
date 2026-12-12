@@ -22,14 +22,31 @@ models:
       September 2026. Those fields remain in raw until populated.
     config:
       meta:
+        primary_key: [clinical_record_id]
         owner:
           name: Eddie Davison
     columns:
-      - name: source_record_id
+      - name: clinical_record_id
         description: Hash of source model, originating record id and clinical record type.
         data_tests: [not_null, unique]
-      - name: originating_source_record_id
-        description: source_record_id in source_model_name. One activity yields up to two items.
+      - name: source_dataset
+        description: Always IAPT.
+      - name: assessment_score_id
+        description: Key in fct_iapt_assessment_score for a scored item. Null for other items.
+      - name: health_condition_id
+        description: Key in fct_iapt_health_condition for a recorded condition. Null for other items.
+      - name: activity_occurrence_id
+        description: Month-specific key in fct_iapt_care_activity for a procedure, observation or activity assessment. One activity can supply several items.
+      - name: referral_contact_id
+        description: Month-specific contact key for an activity or activity assessment. Use parent_record_id for a verified parent.
+      - name: sk_patient_id
+        description: Cross-system patient key from the IAPT bridge. Null when the link is missing or ambiguous.
+      - name: referral_id
+        description: Provider-qualified referral key. Previous diagnoses have no referral.
+      - name: care_contact_id
+        description: Submitted contact identifier. It can recur in another month.
+      - name: care_activity_id
+        description: Submitted activity identifier. It can recur in another month.
       - name: source_model_name
         description: Typed fact supplying the item.
       - name: source_table
@@ -46,10 +63,14 @@ models:
         description: Fact holding the parent.
       - name: clinical_date
         description: Date from the source fact, null unless clinical_date_status is recorded.
+      - name: clinical_time
+        description: Recorded time of the assessment or linked contact. Null for date-only and undated items.
       - name: clinical_at
         description: Date and time, or midnight on the date when only a date exists. Null when unknown.
       - name: clinical_time_precision
         description: timestamp, date or unknown.
+      - name: clinical_time_basis
+        description: Source of the clinical date and time, such as the linked care contact or assessment completion.
       - name: clinical_date_status
         description: recorded, missing, source_sentinel, parent_not_linked, parent_inconsistent or not_collected.
       - name: is_source_date_inconsistent
@@ -76,13 +97,27 @@ models:
         description: Technical numeric parse. Use assessment_score_numeric for comparable scores.
       - name: clinical_value_parse_status
         description: value_missing, numeric or not_numeric for assessments and observations.
+      - name: unit_of_measurement_code
+        description: Submitted unit for an observation.
+      - name: unit_of_measurement_name
+        description: Published name of the observation unit, where matched.
       - name: unit_of_measurement_symbol
         description: UCUM symbol for an observation unit.
+      - name: assessment_tool_name
+        description: Outcome measure named in the latest published definition of the assessment code.
       - name: assessment_score_numeric
         description: Comparable assessment score on the latest definition's scale; null for non-score, historical-format, text and out-of-range values.
       - name: assessment_response_status
         description: Assessment interpretation status from fct_iapt_assessment_score.
       - name: is_assessment_response_non_score
         description: True for Not Applicable and Score not available responses.
+      - name: provider_organisation_code
+        description: ODS code of the submitting provider.
+      - name: provider_organisation_name
+        description: Latest name of the submitting provider in the organisation reference.
+      - name: reporting_period_end_date
+        description: End of the selected version's reporting month.
+      - name: source_file_received_at
+        description: Time the portal received the selected file.
       - name: source_loaded_at
         description: Time the retained source row was loaded into the warehouse.

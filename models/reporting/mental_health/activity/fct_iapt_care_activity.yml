@@ -16,22 +16,45 @@ models:
       place.
     config:
       meta:
+        primary_key: [activity_occurrence_id]
         owner:
           name: Eddie Davison
     columns:
-      - name: source_record_id
+      - name: activity_occurrence_id
         description: Hash of referral_id, care_contact_id, unique_month_id and care_activity_id.
         data_tests: [not_null, unique]
+      - name: source_dataset
+        description: Always IAPT.
       - name: source_table
         description: Always IDS202.
-      - name: contact_source_record_id
+      - name: pathway_id
+        description: NHS England pathway identifier for the person and local service request. It can change when the person is reidentified.
+      - name: referral_contact_id
         description: Key of the recorded contact in fct_iapt_care_contact (hash of referral_id, care_contact_id and unique_month_id), kept even when that contact is absent.
+      - name: referral_id
+        description: Provider-qualified key in fct_iapt_referral.
+      - name: care_contact_id
+        description: Submitted contact identifier. Use referral_contact_id across reporting months.
+      - name: care_activity_id
+        description: Submitted activity identifier. Use activity_occurrence_id across reporting months.
       - name: person_id
         description: IAPT Person_ID on the activity. IAPT-scoped; use sk_patient_id across datasets.
       - name: sk_patient_id
         description: Warehouse patient key from the IAPT bridge; null when unmapped.
+      - name: provider_organisation_code
+        description: ODS code of the submitting provider.
+      - name: provider_organisation_name
+        description: Latest name of the submitting provider in the organisation reference.
+      - name: submission_id
+        description: Accepted submission supplying the selected version.
+      - name: source_row_id
+        description: Identifier of the submitted row. It can change when a file is replaced.
+      - name: reporting_period_start_date
+        description: Start of the selected version's reporting month.
+      - name: reporting_period_end_date
+        description: End of the selected version's reporting month.
       - name: unique_month_id
-        description: NHS England month number of the activity's reporting month; part of source_record_id.
+        description: NHS England month number of the activity's reporting month; part of activity_occurrence_id.
       - name: clinical_date
         description: Date of the same-submission contact. Null unless clinical_date_status is recorded.
       - name: clinical_time
@@ -52,14 +75,30 @@ models:
         description: dmicActivityDate from the data services processing office. Evidence only; never replaces the contact date.
       - name: is_source_date_inconsistent
         description: True when clinical_date and source_derived_activity_date differ; null when either is missing.
+      - name: dataset_version
+        description: IAPT data set version of the selected file.
+      - name: file_type
+        description: Primary or Refresh.
+      - name: source_file_received_at
+        description: Time the portal received the selected file.
+      - name: source_loaded_at
+        description: Time the selected row was added to the warehouse.
       - name: parent_record_id
-        description: contact_source_record_id when the same-submission contact agrees on referral and person and the published fct_iapt_care_contact row with that key comes from the activity's submission and names the same referral, contact and non-null Person_ID; otherwise null. Missing Person_IDs never establish a parent.
+        description: referral_contact_id when the same-submission contact agrees on referral and person and the published fct_iapt_care_contact row with that key comes from the activity's submission and names the same referral, contact and non-null Person_ID; otherwise null. Missing Person_IDs never establish a parent.
       - name: parent_record_type
         description: care_contact when parent_record_id is populated.
       - name: parent_model_name
         description: fct_iapt_care_contact when parent_record_id is populated.
-      - name: clinical_activity_duration_minutes
+      - name: is_submitted_contact_linked
+        description: True when the same submission contains the recorded contact.
+      - name: is_submitted_contact_referral_consistent
+        description: True when the activity and submitted contact have the same non-null referral ID. Null if no contact was found.
+      - name: is_submitted_contact_person_consistent
+        description: True when the activity and submitted contact have the same non-null person ID. Null if no contact was found.
+      - name: care_activity_duration_minutes
         description: Submitted duration of the activity in minutes. Zero is kept distinct from null.
+      - name: has_procedure
+        description: True when the activity contains a procedure expression, including planned or offered procedures.
       - name: procedure_expression
         description: Submitted SNOMED CT expression, for example 304891004:408730004=410527000 (CBT, context offered).
       - name: procedure_expression_type
@@ -82,6 +121,8 @@ models:
         description: Semantic tag of the leading concept, for example regime/therapy or procedure.
       - name: procedure_context_code
         description: Procedure context value for the procedure_context form, for example 410527000 Offered or 385658003 Done.
+      - name: procedure_context_name
+        description: Preferred SNOMED CT term for the recorded procedure context, where matched.
       - name: procedure_description
         description: >-
           Label for analysts: the concept term, with "(context: ...)" for a procedure context and
@@ -100,6 +141,14 @@ models:
       - name: legacy_therapy_type_name
         description: IAPT v1.5 national therapy type definition from iapt_therapy_type_definitions, such as Guided
           Self Help (Book). For concepts without a v1.5 code it is the mapping guidance name.
+      - name: has_observation
+        description: True when an observation code or value was submitted, even if the other is missing.
+      - name: observation_code
+        description: SNOMED CT code submitted for the observation.
+      - name: observation_name
+        description: Preferred SNOMED CT term for the observation, where matched.
+      - name: observation_label_status
+        description: labelled, code_missing or code_unmatched.
       - name: is_assessment_observable_in_observation
         description: True when the observation code is an IAPT outcome measure observable. Guidance p41 says these must flow in IDS606/607.
       - name: observation_value
@@ -110,5 +159,9 @@ models:
         description: value_missing, numeric or not_numeric.
       - name: unit_of_measurement_code
         description: Submitted UCUM unit code, matched case-sensitively.
+      - name: unit_of_measurement_name
+        description: Published name of the observation unit, where matched.
+      - name: unit_of_measurement_symbol
+        description: Symbol for the matched observation unit.
       - name: unit_of_measurement_label_status
         description: labelled, code_missing or code_unmatched.

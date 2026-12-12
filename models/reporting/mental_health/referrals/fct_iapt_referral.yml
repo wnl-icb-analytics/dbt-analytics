@@ -11,18 +11,17 @@ models:
     Do not add retained-PathwayID successor totals to predecessor totals.
   config:
     meta:
+      primary_key: [referral_id]
       owner:
         name: Eddie Davison
   columns:
-  - name: source_record_id
+  - name: referral_id
     description: Provider-qualified referral identifier (Unique_ServiceRequestID), stable across versions.
     data_tests:
     - unique
     - not_null
   - name: source_dataset
     description: Always IAPT.
-  - name: referral_id
-    description: Same value as source_record_id; used by child facts.
   - name: local_referral_id
     description: Referral identifier assigned locally by the provider.
   - name: person_id
@@ -40,7 +39,7 @@ models:
   - name: service_discharge_date
     description: Date of the clinical decision to discharge, as submitted. Null when no discharge is recorded.
   - name: referral_status
-    description: closed when a discharge date is recorded, otherwise open, as in fct_mhsds_referral. Recorded
+    description: closed when a discharge date is recorded, otherwise open. Recorded
       evidence only. An open referral may no longer be submitted; use as_of_referral_status in
       fct_iapt_referral_summary for caseload.
     data_tests:
@@ -63,8 +62,8 @@ models:
       Blanks are accepted by the source. About 38% of referrals received in 2024 and 2025 have none, almost all from 6
       providers that leave at least 90% blank; about 30% in 2022 and 2023, spread more widely; 13% in 2026.
   - name: source_of_referral_name
-    description: UKHFD label from the list named in source_of_referral_code_set; null when unmatched, such as v2.0
-      code CH.
+    description: UKHFD label from the original mental health list for v2.0 or the IAPT list for v2.1.
+      Null when the version's list has no match.
   - name: source_of_referral_code_set
     description: mental_health for v2.0 submissions, iapt for v2.1, following the selected version's data set
       version. Null when no code is submitted.

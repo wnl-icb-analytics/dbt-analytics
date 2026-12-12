@@ -2,7 +2,7 @@ with referral_assessments as (
     select
         {{ dbt_utils.generate_surrogate_key([
             "'IDS606'", 'referral_id', 'coded_ass_tool_type', 'ass_tool_comp_date', 'ass_tool_comp_time'
-        ]) }} as source_record_id
+        ]) }} as assessment_score_id
         , 'IDS606' as source_table
         , 'referral' as assessment_source
         , submission_id
@@ -12,7 +12,8 @@ with referral_assessments as (
         , referral_id
         , null::varchar as care_contact_id
         , null::varchar as care_activity_id
-        , null::varchar as care_activity_source_record_id
+        , null::varchar as referral_contact_id
+        , null::varchar as activity_occurrence_id
         , pathway_id
         , coded_ass_tool_type as assessment_tool_code
         , pers_score as score_text
@@ -77,7 +78,7 @@ with referral_assessments as (
         -- The month follows the activity key: contact and activity identifiers can be reused in another month.
         {{ dbt_utils.generate_surrogate_key([
             "'IDS607'", 'referral_id', 'care_contact_id', 'unique_month_id', 'care_activity_id', 'coded_ass_tool_type'
-        ]) }} as source_record_id
+        ]) }} as assessment_score_id
         , 'IDS607' as source_table
         , 'care_activity' as assessment_source
         , submission_id
@@ -87,8 +88,10 @@ with referral_assessments as (
         , referral_id
         , care_contact_id
         , care_activity_id
+        , {{ dbt_utils.generate_surrogate_key(['referral_id', 'care_contact_id', 'unique_month_id']) }}
+            as referral_contact_id
         , {{ dbt_utils.generate_surrogate_key(['referral_id', 'care_contact_id', 'unique_month_id', 'care_activity_id']) }}
-            as care_activity_source_record_id
+            as activity_occurrence_id
         , pathway_id
         , coded_ass_tool_type as assessment_tool_code
         , pers_score as score_text
@@ -125,10 +128,10 @@ with referral_assessments as (
         -- (ETOS v2.1.22 Change Control rows 166 and 321).
         , regexp_replace(upper(u.score_text), '^N/A$', 'NA') as score_token
         , try_to_decimal(u.score_text, 38, 9) as score_numeric_parsed
-        , count(distinct u.reporting_period_end_date) over (partition by u.source_record_id)
+        , count(distinct u.reporting_period_end_date) over (partition by u.assessment_score_id)
             as reported_period_count
-        , min(u.person_id) over (partition by u.source_record_id)
-            is distinct from max(u.person_id) over (partition by u.source_record_id)
+        , min(u.person_id) over (partition by u.assessment_score_id)
+            is distinct from max(u.person_id) over (partition by u.assessment_score_id)
             as has_person_identifier_changed
     from (
         select * from referral_assessments
@@ -136,7 +139,7 @@ with referral_assessments as (
         select * from activity_assessments
     ) as u
     qualify row_number() over (
-        partition by u.source_record_id
+        partition by u.assessment_score_id
         order by u.unique_month_id desc nulls last, u.source_file_received_at desc nulls last,
             try_to_number(u.submission_id) desc nulls last, try_to_number(u.source_row_id) desc nulls last,
             u.submission_id desc, u.source_row_id desc
@@ -161,20 +164,20 @@ with referral_assessments as (
 
 , historical_match as (
     select
-        v.source_record_id
+        v.assessment_score_id
         , e.specification_version
     from versions as v
     inner join earlier_ranges as e
         on v.assessment_tool_code = e.concept_code
         and v.score_numeric_parsed between e.minimum_numeric_value and e.maximum_numeric_value
     qualify row_number() over (
-        partition by v.source_record_id order by e.specification_version_order desc
+        partition by v.assessment_score_id order by e.specification_version_order desc
     ) = 1
 )
 
 , scored as (
     select
-        v.source_record_id
+        v.assessment_score_id
         , 'IAPT' as source_dataset
         , v.source_table
         , v.assessment_source
@@ -211,7 +214,7 @@ with referral_assessments as (
             when scale.numeric_range_count = 1
                 and v.score_numeric_parsed between scale.minimum_numeric_value and scale.maximum_numeric_value
                 then 'within_published_range'
-            when historical_match.source_record_id is not null
+            when historical_match.assessment_score_id is not null
                 then 'historical_published_range'
             when scale.concept_code is null then 'reference_not_available'
             else 'response_unmatched'
@@ -250,7 +253,8 @@ with referral_assessments as (
         , v.pathway_id
         , v.care_contact_id
         , v.care_activity_id
-        , v.care_activity_source_record_id
+        , v.referral_contact_id
+        , v.activity_occurrence_id
         , v.is_care_activity_linked
         , v.is_care_activity_referral_consistent
         , v.is_care_activity_contact_consistent
@@ -277,7 +281,7 @@ with referral_assessments as (
         and scale.specification_version = response.specification_version
         and (v.score_token = upper(response.response_code) or v.score_numeric_parsed = response.numeric_response_value)
     left join historical_match
-        on v.source_record_id = historical_match.source_record_id
+        on v.assessment_score_id = historical_match.assessment_score_id
     left join {{ ref('snomed_concept') }} as snomed
         on v.assessment_tool_code = snomed.snomed_code
     left join {{ ref('stg_iapt_bridging') }} as b
@@ -290,10 +294,10 @@ with referral_assessments as (
 , parent_choice as (
     select
         s.*
-        , iff(s.referral_id is null, null, r.source_record_id is not null) as is_referral_linked
+        , iff(s.referral_id is null, null, r.referral_id is not null) as is_referral_linked
         -- Null when either Person_ID is missing: absence is not evidence of the same person.
         , case
-            when r.source_record_id is null or s.person_id is null or r.person_id is null then null
+            when r.referral_id is null or s.person_id is null or r.person_id is null then null
             else s.person_id = r.person_id
         end as is_referral_person_consistent
         -- A parent is published only when the published parent row names the same non-null person
@@ -311,16 +315,16 @@ with referral_assessments as (
         end as parent_record_type
     from scored as s
     left join {{ ref('fct_iapt_referral') }} as r
-        on s.referral_id = r.source_record_id
+        on s.referral_id = r.referral_id
     left join {{ ref('fct_iapt_care_activity') }} as pa
-        on s.care_activity_source_record_id = pa.source_record_id
+        on s.activity_occurrence_id = pa.activity_occurrence_id
 )
 
 -- One source in scope: id and model follow the single chosen parent_record_type.
 select
     *
     , case parent_record_type
-        when 'care_activity' then care_activity_source_record_id
+        when 'care_activity' then activity_occurrence_id
         when 'referral' then referral_id
     end as parent_record_id
     , case parent_record_type

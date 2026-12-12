@@ -7,9 +7,10 @@ with activity_contact as (
         'care_activity_to_care_contact' as parent_link
         , count_if(
             a.parent_record_id is null
+            or a.parent_record_id is distinct from a.referral_contact_id
             or a.parent_record_type is distinct from 'care_contact'
             or a.parent_model_name is distinct from 'fct_iapt_care_contact'
-            or c.source_record_id is null
+            or c.referral_contact_id is null
             or a.person_id is null
             or a.person_id is distinct from c.person_id
             or a.referral_id is distinct from c.referral_id
@@ -20,7 +21,7 @@ with activity_contact as (
         ) as invalid_count
     from {{ ref('fct_iapt_care_activity') }} as a
     left join {{ ref('fct_iapt_care_contact') }} as c
-        on a.parent_record_id = c.source_record_id
+        on a.parent_record_id = c.referral_contact_id
     where coalesce(a.parent_record_id, a.parent_record_type, a.parent_model_name) is not null
 )
 
@@ -29,9 +30,10 @@ with activity_contact as (
         'assessment_to_care_activity' as parent_link
         , count_if(
             s.parent_record_id is null
-            or s.parent_record_id is distinct from s.care_activity_source_record_id
+            or s.parent_record_id is distinct from s.activity_occurrence_id
+            or s.referral_contact_id is distinct from pa.referral_contact_id
             or s.parent_model_name is distinct from 'fct_iapt_care_activity'
-            or pa.source_record_id is null
+            or pa.activity_occurrence_id is null
             or s.person_id is null
             or s.person_id is distinct from pa.person_id
             or s.referral_id is distinct from pa.referral_id
@@ -43,7 +45,7 @@ with activity_contact as (
         ) as invalid_count
     from {{ ref('fct_iapt_assessment_score') }} as s
     left join {{ ref('fct_iapt_care_activity') }} as pa
-        on s.parent_record_id = pa.source_record_id
+        on s.parent_record_id = pa.activity_occurrence_id
     where s.parent_record_type = 'care_activity'
 )
 
@@ -54,13 +56,13 @@ with activity_contact as (
             s.parent_record_id is null
             or s.parent_record_id is distinct from s.referral_id
             or s.parent_model_name is distinct from 'fct_iapt_referral'
-            or r.source_record_id is null
+            or r.referral_id is null
             or s.person_id is null
             or s.person_id is distinct from r.person_id
         ) as invalid_count
     from {{ ref('fct_iapt_assessment_score') }} as s
     left join {{ ref('fct_iapt_referral') }} as r
-        on s.parent_record_id = r.source_record_id
+        on s.parent_record_id = r.referral_id
     where s.parent_record_type = 'referral'
 )
 
@@ -81,13 +83,13 @@ with activity_contact as (
             or h.parent_record_id is distinct from h.referral_id
             or h.parent_record_type is distinct from 'referral'
             or h.parent_model_name is distinct from 'fct_iapt_referral'
-            or r.source_record_id is null
+            or r.referral_id is null
             or h.person_id is null
             or h.person_id is distinct from r.person_id
         ) as invalid_count
     from {{ ref('fct_iapt_health_condition') }} as h
     left join {{ ref('fct_iapt_referral') }} as r
-        on h.parent_record_id = r.source_record_id
+        on h.parent_record_id = r.referral_id
     where coalesce(h.parent_record_id, h.parent_record_type, h.parent_model_name) is not null
 )
 

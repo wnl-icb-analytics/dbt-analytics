@@ -1,11 +1,11 @@
 -- An activity belongs to a contact, which is accepted only in its own month's file (ETOS v2.1.22 IDS201
--- row 6), so the month is part of both keys. contact_source_record_id matches fct_iapt_care_contact.
+-- row 6), so the month is part of both keys. referral_contact_id matches fct_iapt_care_contact.
 with versions as (
     select
         {{ dbt_utils.generate_surrogate_key(['referral_id', 'care_contact_id', 'unique_month_id', 'care_activity_id']) }}
-            as source_record_id
+            as activity_occurrence_id
         , {{ dbt_utils.generate_surrogate_key(['referral_id', 'care_contact_id', 'unique_month_id']) }}
-            as contact_source_record_id
+            as referral_contact_id
         , submission_id
         , source_row_id
         , provider_organisation_code
@@ -18,7 +18,7 @@ with versions as (
         , nullif(trim(code_obs), '') as observation_code
         , nullif(trim(obs_value), '') as observation_value
         , nullif(trim(unit_measure), '') as unit_of_measurement_code
-        , clin_contact_dur_of_care_act as clinical_activity_duration_minutes
+        , clin_contact_dur_of_care_act as care_activity_duration_minutes
         , reporting_period_start_date
         , reporting_period_end_date
         , unique_month_id
@@ -48,14 +48,14 @@ with versions as (
 
 , activities as (
     select
-        p.source_record_id
+        p.activity_occurrence_id
         , 'IAPT' as source_dataset
         , 'IDS202' as source_table
         , p.care_activity_id
         , p.care_contact_id
         , p.referral_id
         , p.pathway_id
-        , p.contact_source_record_id
+        , p.referral_contact_id
         , p.person_id
         , b.sk_patient_id
 
@@ -70,7 +70,7 @@ with versions as (
         , t.is_submitted_contact_linked
         , t.is_submitted_contact_referral_consistent
         , t.is_submitted_contact_person_consistent
-        , p.clinical_activity_duration_minutes
+        , p.care_activity_duration_minutes
 
         , p.procedure_expression is not null as has_procedure
         , p.procedure_expression
@@ -176,11 +176,11 @@ with versions as (
                 and a.person_id = c.person_id
                 and a.referral_id = c.referral_id
                 and a.care_contact_id = c.care_contact_id
-            , a.contact_source_record_id, null
+            , a.referral_contact_id, null
         ) as parent_record_id
     from activities as a
     left join {{ ref('fct_iapt_care_contact') }} as c
-        on a.contact_source_record_id = c.source_record_id
+        on a.referral_contact_id = c.referral_contact_id
 )
 
 -- One source in scope: type and model follow parent_record_id.

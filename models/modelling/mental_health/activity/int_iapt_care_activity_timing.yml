@@ -10,6 +10,7 @@ models:
       the rule has one home.
     config:
       meta:
+        primary_key: [submission_id, care_activity_id]
         owner:
           name: Eddie Davison
     data_tests:
@@ -17,6 +18,12 @@ models:
           arguments:
             combination_of_columns: [submission_id, care_activity_id]
     columns:
+      - name: submission_id
+        description: Accepted submission that supplied the activity and contact.
+        data_tests: [not_null]
+      - name: care_activity_id
+        description: Provider-qualified activity identifier within this submission.
+        data_tests: [not_null]
       - name: is_submitted_contact_linked
         description: True when the same submission contains the activity's recorded contact.
       - name: is_submitted_contact_referral_consistent

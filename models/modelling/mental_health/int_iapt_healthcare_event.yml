@@ -7,10 +7,11 @@ models:
     row, because its predecessor already has one. Its discharge milestone keeps the successor as source record,
     and its contacts and onward referrals keep the successor as their referral parent; unconfirmed candidates
     are unaffected. Contacts include cancelled and missed appointments and do not imply attendance. Built from
-    the latest accepted versions in the IAPT facts and rebuilt in full; prepared in the column shape of the other source
-    event feeds for the later cross-system longitudinal stream.
+    the latest accepted versions in the IAPT facts and rebuilt in full. The shared healthcare event view does
+    not yet include IAPT.
   config:
     meta:
+      primary_key: [event_id]
       owner:
         name: Eddie Davison
   columns:
@@ -31,7 +32,7 @@ models:
   - name: source_record_type
     description: referral, care_contact or onward_referral.
   - name: source_record_id
-    description: source_record_id in source_model_name.
+    description: Named key in source_model_name. Join to referral_id, referral_contact_id or onward_referral_id.
   - name: source_model_name
     description: IAPT fact holding the detailed record, including fields with no column here such as the onward
       referral's receiving organisation.

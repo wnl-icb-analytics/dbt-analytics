@@ -18,15 +18,16 @@ models:
       category comes from the newest revision that supplies one, because
       UKHFD's 2022 revision of the discharge reason list dropped the
       category of every code.
-    config: &owner
+    config:
       meta:
+        primary_key: [code_set_name, code]
         owner:
           name: Eddie Davison
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns: [code_set_name, code]
-    columns: &current_columns
+    columns:
       - name: code_set_name
         description: Code-set name used to distinguish codes with the same value.
         data_tests: [not_null]
@@ -63,7 +64,11 @@ models:
       UKHFD revisions for NHS Talking Therapies (IAPT data set) code
       definitions. One row per code set, source attribute, code and UKHFD
       revision.
-    config: *owner
+    config:
+      meta:
+        primary_key: [code_set_name, source_code_set_name, code, source_effective_from_at]
+        owner:
+          name: Eddie Davison
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -106,5 +111,6 @@ models:
         description: TRUE for UKHFD's newest definition of the code, including retired codes.
       - name: source_effective_from_at
         description: Timestamp from which the UKHFD definition revision applies.
+        data_tests: [not_null]
       - name: source_effective_to_at
         description: Timestamp until which the UKHFD definition revision applies; null for its newest revision.

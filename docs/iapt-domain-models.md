@@ -115,6 +115,27 @@ accepted data holds about 20 extra copies, each with the same person, provider,
 referral and pathway as its original. The onward referral history keeps
 every source row; the fact keeps one milestone per natural key.
 
+### Joining the facts
+
+Use the same key on both sides of a join. The keys below identify records
+within IAPT. Use `sk_patient_id` for links to other datasets.
+
+| Key | One row in | Also used by |
+| --- | --- | --- |
+| `referral_id` | Referral and referral summary | Periods, onward referrals, contacts and clinical facts where a referral is recorded |
+| `referral_period_id` | Referral period | One referral in one accepted submission |
+| `onward_referral_id` | Onward referral | Onward referral events |
+| `referral_contact_id` | Care contact | Activities, activity assessments and clinical items |
+| `activity_occurrence_id` | Care activity | Activity assessments and clinical items |
+| `assessment_score_id` | Assessment score | Clinical items from assessments |
+| `health_condition_id` | Health condition | Clinical items from conditions |
+| `clinical_record_id` | Clinical record | Identifies one item, so a procedure and an observation on one activity have different keys |
+
+The submitted `care_contact_id` and `care_activity_id` can repeat. Use the
+month-specific keys above. A recorded key can exist without a matching
+parent. Use `parent_record_id` and `parent_model_name` when a verified
+clinical parent is required.
+
 Submitted row identifiers (`UniqueID_IDSnnn`, `RecordNumber`) change with every
 submission and are never fact keys. `PathwayID` changes when the person is
 re-traced. `RecordStartDate` and `RecordEndDate` are final only after the refresh
@@ -127,7 +148,7 @@ assessments link only to the matching submission's contact or activity.
 
 `fct_iapt_referral` holds recorded values only. Its `referral_status` is
 `closed` when a discharge date is recorded and otherwise `open`, as in
-`fct_mhsds_referral`. `fct_iapt_referral_summary` adds the status as of the
+`fct_mhsds_referral_mhs101`. `fct_iapt_referral_summary` adds the status as of the
 latest accepted month (`as_of_date`), following the MHSDS and CSDS summaries.
 
 An undischarged referral is `open` while its last reporting period is within
@@ -202,8 +223,10 @@ referral can transfer twice, and about 260 did.
   those monthly submissions. A first-to-second interval may still start before
   transfer when the second treatment is after transfer. A predecessor without
   its own date does not gain an unprefixed wait from a successor.
-- `fct_iapt_referral_period` counts care recorded under the earlier code, so a
-  moved course is not shown as waiting again.
+- In `fct_iapt_referral_period`, the `pathway_` dates include earlier providers'
+  care only when the month's person ID matches the latest successor's non-null
+  person ID. Otherwise the month keeps its own dates and waiting state.
+  `is_transfer_successor` still describes the referral.
 
 Exclude `is_transfer_successor` to count each referral received once.
 Contacts, activities and assessments stay under the copy that reported them, so
@@ -367,8 +390,10 @@ significance and statutory sick pay. It keeps retired codes;
 `iapt_code_lookup_history` holds every UKHFD revision. Its category comes from
 the newest revision that supplies one: UKHFD's 2022 revision of the discharge
 reason list dropped every code's category and changed nothing else. Shared code
-sets come from their existing lookups, such as `mhsds_source_of_referral` for
-v2.0 referral sources and `nhs_dd_consultation_mechanism`. A code absent from UKHFD
+sets come from existing lookups. For v2.0 referral sources, the label and
+group come from the original `Source_Of_Referral_For_Mental_Health` list in
+`mhsds_source_of_referral_history`. The combined MHSDS lookup can give a
+different meaning to the same code. A code absent from UKHFD
 keeps a null label.
 
 Two historical lists label codes that the current lists lack, and a code-set
@@ -515,15 +540,15 @@ The history models and `stg_iapt_submission_header` are in
 `iapt_code_lookup_history.sql`. Consultation groups and anxiety measure
 tokens are in the `iapt_code_group` seed.
 
-The two `int_` feeds use the column shape of the other source feeds, are full
-rebuilds and are clustered on patient key and source clock timestamp. Their
+The two `int_` feeds rebuild in full and are clustered on patient key and
+source clock timestamp. The shared views do not yet include them. Their
 `event_at` and `clinical_record_at` fields are null unless precision is
 `timestamp`; date-only rows retain the date and precision. The shared reporting
 views add midnight sorting anchors. The event feed
 carries the appointment type as `event_code` and the discharge or onward
-referral reason as `outcome_code`. Fields without a shared column, such as the
-receiving organisation, stay on the source fact: join `source_record_id` to the
-model in `source_model_name`. `source_received_at` is the warehouse load time,
+referral reason as `outcome_code`. To find the original record, join the
+feed's `source_record_id` to the named key above in `source_model_name`.
+For example, a care contact event links to `fct_iapt_care_contact.referral_contact_id`. `source_received_at` is the warehouse load time,
 because files reach the warehouse a median of eight days after portal receipt
 and a few dozen took more than 30 days.
 
@@ -533,7 +558,7 @@ status across staging, facts and feeds.
 
 ## Future integration with the cross-system models
 
-Once `fct_person_healthcare_event` and `fct_person_clinical_record` are on main:
+To include IAPT in `fct_person_healthcare_event` and `fct_person_clinical_record`:
 
 1. Add an IAPT branch to both unions and to `dq_person_activity_coverage`.
 2. Pass the IAPT event code and outcome columns. Add nulls for columns IAPT

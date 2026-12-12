@@ -23,6 +23,7 @@ with chain_members as (
         m.original_referral_id
         , m.referral_id
         , m.chain_position
+        , r.person_id
         , r.first_assessment_date
         , r.first_treatment_date
         , r.last_treatment_date
@@ -36,6 +37,7 @@ with chain_members as (
 , predecessor_dates as (
     select
         successor.referral_id
+        , successor.person_id
         , min(predecessor.first_assessment_date) as first_assessment_date
         , min(predecessor.first_treatment_date) as first_treatment_date
         , max(predecessor.last_treatment_date) as last_treatment_date
@@ -43,25 +45,23 @@ with chain_members as (
     inner join member_dates as predecessor
         on successor.original_referral_id = predecessor.original_referral_id
         and predecessor.chain_position < successor.chain_position
-    group by successor.referral_id
+    group by successor.referral_id, successor.person_id
 )
 
+-- A referral can change person identifier. The transfer remains a property of the referral,
+-- but only months with the same non-null person can inherit earlier care.
 , periods as (
     select
         r.*
         , p.referral_id is not null as is_transfer_successor
-        -- NHS England derivations on this version cover care up to its reporting month.
-        , least(
-            coalesce(r.assessment_first_date, p.first_assessment_date)
-            , coalesce(p.first_assessment_date, r.assessment_first_date)
+        , least_ignore_nulls(
+            r.assessment_first_date, iff(r.person_id = p.person_id, p.first_assessment_date, null)
         ) as pathway_first_assessment_date
-        , least(
-            coalesce(r.therapy_session_first_date, p.first_treatment_date)
-            , coalesce(p.first_treatment_date, r.therapy_session_first_date)
+        , least_ignore_nulls(
+            r.therapy_session_first_date, iff(r.person_id = p.person_id, p.first_treatment_date, null)
         ) as pathway_first_treatment_date
-        , greatest(
-            coalesce(r.therapy_session_last_date, p.last_treatment_date)
-            , coalesce(p.last_treatment_date, r.therapy_session_last_date)
+        , greatest_ignore_nulls(
+            r.therapy_session_last_date, iff(r.person_id = p.person_id, p.last_treatment_date, null)
         ) as pathway_last_treatment_date
     from {{ ref('stg_iapt_referral_history') }} as r
     left join predecessor_dates as p
@@ -101,11 +101,11 @@ select
     , s.reporting_period_start_date
     , s.reporting_period_end_date
     , s.referral_request_received_date as referral_received_date
-    , s.serv_disch_date as referral_discharge_date
+    , s.serv_disch_date as service_discharge_date
     , s.is_transfer_successor
-    , s.pathway_first_assessment_date as first_assessment_date
-    , s.pathway_first_treatment_date as first_treatment_date
-    , s.pathway_last_treatment_date as last_treatment_date
+    , s.pathway_first_assessment_date
+    , s.pathway_first_treatment_date
+    , s.pathway_last_treatment_date
     , s.is_recorded_open_at_period_end
     , s.waiting_state
     -- Local waiting-list population retains predecessor care across confirmed transfers.

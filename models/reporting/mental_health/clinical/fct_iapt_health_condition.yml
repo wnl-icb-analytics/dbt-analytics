@@ -23,12 +23,17 @@ models:
       is_superseded_by_dated_record; fct_iapt_clinical_record excludes it.
     config:
       meta:
+        primary_key: [health_condition_id]
         owner:
           name: Eddie Davison
     columns:
-      - name: source_record_id
+      - name: health_condition_id
         description: Hash of table, provider, parent (provider-qualified local patient id for IDS601, referral otherwise), scheme, submitted code and, for IDS601/603, the submitted date. When the parent or code is missing, source_row_id also keeps each submitted row distinct. Codes are not normalised, so punctuation or a dagger/asterisk marker keeps submissions distinct.
         data_tests: [not_null, unique]
+      - name: source_dataset
+        description: Always IAPT.
+      - name: source_table
+        description: IDS601 for previous diagnoses, IDS602 for long-term conditions or IDS603 for presenting complaints.
       - name: condition_record_type
         description: previous_diagnosis (IDS601), long_term_condition (IDS602) or presenting_complaint (IDS603). A long_term_condition row can state absence (748031000000103) or non-specific history (836341000000105).
         data_tests:
@@ -37,10 +42,30 @@ models:
                 values: [previous_diagnosis, long_term_condition, presenting_complaint]
       - name: person_id
         description: IAPT Person_ID of the retained version. IAPT-scoped; use sk_patient_id across datasets.
+      - name: sk_patient_id
+        description: Cross-system patient key from the IAPT bridge. Null when the link is missing or ambiguous.
       - name: has_person_identifier_changed
         description: True when accepted versions carry different Person_IDs. False otherwise, never null.
       - name: referral_id
         description: Recorded referral. Null for IDS601, which is patient-level.
+      - name: submission_id
+        description: Accepted submission supplying the selected version.
+      - name: source_row_id
+        description: Identifier of the submitted row. It can change when a file is replaced.
+      - name: reporting_period_start_date
+        description: Start of the selected version's reporting month.
+      - name: reporting_period_end_date
+        description: End of the selected version's reporting month.
+      - name: unique_month_id
+        description: NHS England month number for the selected submission.
+      - name: dataset_version
+        description: IAPT data set version of the selected file.
+      - name: file_type
+        description: Primary or Refresh.
+      - name: source_file_received_at
+        description: Time the portal received the selected file.
+      - name: source_loaded_at
+        description: Time the selected row was added to the warehouse.
       - name: is_referral_linked
         description: Whether fct_iapt_referral holds the recorded referral. Null for IDS601.
       - name: is_referral_person_consistent
@@ -51,6 +76,8 @@ models:
         description: referral when parent_record_id is populated.
       - name: parent_model_name
         description: fct_iapt_referral when parent_record_id is populated.
+      - name: pathway_id
+        description: NHS England pathway identifier for the person and local service request. It can change when the person is reidentified.
       - name: coding_scheme_code
         description: Submitted scheme. IDS601 02 ICD-10 / 06 SNOMED CT; IDS602/603 01 ICD-10 / 04 SNOMED CT.
       - name: coding_scheme_name
@@ -69,6 +96,8 @@ models:
         description: True when NHSD turned a three-character submission into a four-character code, such as F41 to F41.9 (unspecified).
       - name: icd10_category_code
         description: Three-character ICD-10 category, the parent of the code.
+      - name: icd10_category_name
+        description: Name of the matching three-character ICD-10 category, where available.
       - name: code_name
         description: Code label. Three-character ICD-10 submissions take the category label, so the label never claims the precision NHSD padding added.
       - name: code_label_status
@@ -89,6 +118,10 @@ models:
         description: recorded, missing, source_sentinel (before 1901) or not_collected (IDS602 has no date item).
       - name: is_superseded_by_dated_record
         description: IDS603 only. True when a dated complaint with the same referral, scheme and submitted code is sent in a period after the undated one first appears, including a resubmitted earlier dated record. Both rows are kept here; fct_iapt_clinical_record excludes the superseded row.
+      - name: provider_organisation_code
+        description: ODS code of the submitting provider.
+      - name: provider_organisation_name
+        description: Latest name of the submitting provider in the organisation reference.
       - name: first_reported_period_end_date
         description: First accepted period containing the condition. Reporting evidence, not a clinical date.
       - name: last_reported_period_end_date

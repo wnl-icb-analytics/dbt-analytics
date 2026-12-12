@@ -7,7 +7,7 @@
 -- source_record_id drills down to the typed fact named in source_model_name; one care activity
 -- can supply a procedure and observation, told apart by source_record_type.
 select
-    {{ dbt_utils.generate_surrogate_key(["'IAPT'", 'c.source_record_id']) }} as clinical_record_id,
+    {{ dbt_utils.generate_surrogate_key(["'IAPT'", 'c.clinical_record_id']) }} as clinical_record_id,
     c.sk_patient_id::varchar as sk_patient_id,
     c.person_id::varchar as source_person_id,
     case c.source_model_name
@@ -15,7 +15,7 @@ select
         when 'fct_iapt_health_condition' then 'health_condition'
         else 'care_activity_' || c.clinical_record_type
     end::varchar as source_record_type,
-    c.originating_source_record_id::varchar as source_record_id,
+    coalesce(c.assessment_score_id, c.health_condition_id, c.activity_occurrence_id)::varchar as source_record_id,
     c.clinical_record_type::varchar as clinical_record_type,
     c.clinical_date::date as clinical_record_date,
     iff(c.clinical_time_precision = 'timestamp', c.clinical_at, null)::timestamp_ntz as clinical_record_at,
@@ -34,7 +34,7 @@ select
     c.assessment_response_status::varchar as assessment_response_status,
     c.is_assessment_response_non_score,
     c.unit_of_measurement_code::varchar as result_unit_code,
-    c.unit_of_measurement_description::varchar as result_unit_name,
+    c.unit_of_measurement_name::varchar as result_unit_name,
     c.unit_of_measurement_symbol::varchar as result_unit_symbol,
     c.provider_organisation_code::varchar as provider_organisation_code,
     c.provider_organisation_name::varchar as provider_organisation_name,

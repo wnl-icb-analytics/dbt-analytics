@@ -96,7 +96,7 @@ with conditions as (
         , {{ dbt_utils.generate_surrogate_key([
             'source_table', 'provider_organisation_code', 'parent_key', 'coding_scheme_code',
             'submitted_code', 'source_date', 'incomplete_key_source_row_id'
-        ]) }} as source_record_id
+        ]) }} as health_condition_id
     from (
         select
             *
@@ -109,14 +109,14 @@ with conditions as (
 , versions as (
     select
         *
-        , min(reporting_period_end_date) over (partition by source_record_id) as first_reported_period_end_date
-        , max(reporting_period_end_date) over (partition by source_record_id) as last_reported_period_end_date
-        , count(distinct reporting_period_end_date) over (partition by source_record_id) as reported_period_count
-        , min(person_id) over (partition by source_record_id)
-            is distinct from max(person_id) over (partition by source_record_id) as has_person_identifier_changed
+        , min(reporting_period_end_date) over (partition by health_condition_id) as first_reported_period_end_date
+        , max(reporting_period_end_date) over (partition by health_condition_id) as last_reported_period_end_date
+        , count(distinct reporting_period_end_date) over (partition by health_condition_id) as reported_period_count
+        , min(person_id) over (partition by health_condition_id)
+            is distinct from max(person_id) over (partition by health_condition_id) as has_person_identifier_changed
     from identified
     qualify row_number() over (
-        partition by source_record_id
+        partition by health_condition_id
         order by unique_month_id desc nulls last, source_file_received_at desc nulls last,
             try_to_number(submission_id) desc nulls last, try_to_number(source_row_id) desc nulls last,
             submission_id desc, source_row_id desc
@@ -139,7 +139,7 @@ with conditions as (
 
 , labelled as (
 select
-    v.source_record_id
+    v.health_condition_id
     , 'IAPT' as source_dataset
     , v.source_table
     , v.condition_record_type
@@ -253,10 +253,10 @@ left join {{ ref('organisation') }} as provider
 , parent_choice as (
     select
         l.*
-        , iff(l.referral_id is null, null, r.source_record_id is not null) as is_referral_linked
+        , iff(l.referral_id is null, null, r.referral_id is not null) as is_referral_linked
         -- Null when either Person_ID is missing: absence is not evidence of the same person.
         , case
-            when r.source_record_id is null or l.person_id is null or r.person_id is null then null
+            when r.referral_id is null or l.person_id is null or r.person_id is null then null
             else l.person_id = r.person_id
         end as is_referral_person_consistent
         -- A parent is published only when the published referral row names the same non-null person.
@@ -264,7 +264,7 @@ left join {{ ref('organisation') }} as provider
             as parent_record_id
     from labelled as l
     left join {{ ref('fct_iapt_referral') }} as r
-        on l.referral_id = r.source_record_id
+        on l.referral_id = r.referral_id
 )
 
 -- One source in scope: type and model follow parent_record_id.

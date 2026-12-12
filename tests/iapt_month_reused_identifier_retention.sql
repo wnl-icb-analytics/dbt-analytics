@@ -1,3 +1,5 @@
+{{ config(tags=['reconciliation']) }}
+
 -- A contact is accepted only in its own month's file (ETOS v2.1.22 IDS201 row 6), so a contact,
 -- activity or IDS607 identifier reused in another month is another record. Every accepted history
 -- key, qualified by reporting month, must reach its fact once. Equal totals can hide a missing

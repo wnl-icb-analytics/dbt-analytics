@@ -4,7 +4,10 @@
 -- fact, not derived here; a care activity yields up to two items.
 with items as (
     select
-        source_record_id as originating_source_record_id
+        assessment_score_id
+        , null::varchar as health_condition_id
+        , activity_occurrence_id
+        , referral_contact_id
         , 'fct_iapt_assessment_score' as source_model_name
         , source_table
         , 'assessment_score' as clinical_record_type
@@ -35,7 +38,7 @@ with items as (
         , score_numeric_parsed as clinical_value_numeric
         , score_parse_status as clinical_value_parse_status
         , null::varchar as unit_of_measurement_code
-        , null::varchar as unit_of_measurement_description
+        , null::varchar as unit_of_measurement_name
         , null::varchar as unit_of_measurement_symbol
         , assessment_tool_name
         , assessment_score_numeric
@@ -51,7 +54,10 @@ with items as (
     union all
 
     select
-        source_record_id
+        null::varchar
+        , health_condition_id
+        , null::varchar
+        , null::varchar
         , 'fct_iapt_health_condition'
         , source_table
         , condition_record_type
@@ -101,7 +107,10 @@ with items as (
     union all
 
     select
-        source_record_id
+        null::varchar
+        , null::varchar
+        , activity_occurrence_id
+        , referral_contact_id
         , 'fct_iapt_care_activity'
         , source_table
         , 'procedure'
@@ -149,7 +158,10 @@ with items as (
     union all
 
     select
-        source_record_id
+        null::varchar
+        , null::varchar
+        , activity_occurrence_id
+        , referral_contact_id
         , 'fct_iapt_care_activity'
         , source_table
         , 'observation'
@@ -196,8 +208,10 @@ with items as (
 )
 
 select
-    {{ dbt_utils.generate_surrogate_key(['source_model_name', 'originating_source_record_id', 'clinical_record_type']) }}
-        as source_record_id
+    -- An activity assessment has both keys. Its own score identifies the item.
+    {{ dbt_utils.generate_surrogate_key([
+        'source_model_name', 'coalesce(assessment_score_id, health_condition_id, activity_occurrence_id)', 'clinical_record_type'
+    ]) }} as clinical_record_id
     , 'IAPT' as source_dataset
     , *
 from items

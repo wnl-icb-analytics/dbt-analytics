@@ -8,11 +8,13 @@ models:
     period end when received by that date with no discharge by then. Its waiting state uses the NHS England first
     assessment and first treatment dates supplied with that month's version. For a confirmed transfer successor
     (int_iapt_referral_transfer), care recorded under the earlier provider code counts, so a course moved by a
-    provider code change is not shown as waiting again. Later accepted corrections can revise historical rows.
+    provider code change is not shown as waiting again. Earlier care counts only when the monthly and latest
+    successor records have the same non-null person_id. Later accepted corrections can revise historical rows.
     Select one reporting period for a snapshot. These local chain-aware waiting-list measures do not reproduce
     NHS England monthly waiting-list measures. is_nhse_use_pathway retains the supplied monthly eligibility flag.
   config:
     meta:
+      primary_key: [referral_period_id]
       owner:
         name: Eddie Davison
   columns:
@@ -50,19 +52,20 @@ models:
     - not_null
   - name: referral_received_date
     description: Referral received date as reported in this period.
-  - name: referral_discharge_date
+  - name: service_discharge_date
     description: Service discharge date as reported in this period. Null when none was recorded by then.
   - name: is_transfer_successor
-    description: TRUE when the referral continues an earlier one under a new provider code, as a confirmed transfer.
-  - name: first_assessment_date
-    description: NHS England first assessment date on this period's version, or the earliest under an earlier
-      provider code of a confirmed transfer chain.
-  - name: first_treatment_date
-    description: NHS England first treatment date on this period's version, or the earliest under an earlier
-      provider code of a confirmed transfer chain.
-  - name: last_treatment_date
-    description: Latest NHS England last treatment date on this period's version or under an earlier provider code
-      of a confirmed transfer chain.
+    description: TRUE when the referral continues under a new provider code. A different or missing person_id
+      prevents earlier care from being carried over but does not change the referral's transfer status.
+  - name: pathway_first_assessment_date
+    description: Earliest assessment date reported by this month. Includes earlier providers in a confirmed
+      transfer only when the month's person_id matches the successor's latest non-null person_id.
+  - name: pathway_first_treatment_date
+    description: Earliest treatment date reported by this month. Applies the same person check as
+      pathway_first_assessment_date.
+  - name: pathway_last_treatment_date
+    description: Latest treatment date reported by this month. Applies the same person check as
+      pathway_first_assessment_date.
   - name: is_recorded_open_at_period_end
     description: Received on or before the period end with no discharge on or before that date. Null when the
       received date is missing.
@@ -81,7 +84,7 @@ models:
     description: Calendar days from referral receipt to the period end for awaiting_assessment and awaiting_treatment
       rows. Local chain-aware population, including care before confirmed transfers. Null for other states.
   - name: days_since_last_treatment
-    description: Local chain-aware calendar days from last_treatment_date to the period end for referrals open at
+    description: Local chain-aware calendar days from pathway_last_treatment_date to the period end for referrals open at
       period end, including care before confirmed transfers. Null when closed or never treated.
   - name: is_nhse_use_pathway
     description: NHS England UsePathway_Flag on this period's version. NHS England's monthly measures filter it to

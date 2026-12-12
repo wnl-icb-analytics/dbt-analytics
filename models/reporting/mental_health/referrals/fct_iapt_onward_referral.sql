@@ -17,7 +17,7 @@ with onward_referrals as (
 )
 
 select
-    o.onward_referral_id as source_record_id
+    o.onward_referral_id
     , 'IAPT' as source_dataset
     , o.referral_id
     , o.service_request_id as local_referral_id
@@ -39,9 +39,9 @@ select
     , reason.description as onward_referral_reason_name
     , o.org_id_receiving as receiving_organisation_code
     , receiving.organisation_name as receiving_organisation_name
-    , r.source_record_id is not null as is_referral_linked
+    , r.referral_id is not null as is_referral_linked
     , case
-        when r.source_record_id is null or o.person_id is null or r.person_id is null then null
+        when r.referral_id is null or o.person_id is null or r.person_id is null then null
         else o.person_id = r.person_id
     end as is_referral_person_consistent
     , o.provider_organisation_code

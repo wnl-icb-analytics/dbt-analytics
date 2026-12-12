@@ -9,11 +9,12 @@ models:
     Rebuilt in full.
   config:
     meta:
+      primary_key: [clinical_record_id]
       owner:
         name: Eddie Davison
   columns:
   - name: clinical_record_id
-    description: Stable identifier, a hash of IAPT and the fct_iapt_clinical_record source_record_id.
+    description: Stable identifier, a hash of IAPT and the fct_iapt_clinical_record clinical_record_id.
     data_tests:
     - unique
     - not_null
@@ -26,8 +27,8 @@ models:
     description: assessment_score, health_condition, care_activity_procedure or
       care_activity_observation. Together with source_record_id it identifies one item.
   - name: source_record_id
-    description: source_record_id in source_model_name. One care activity can supply a procedure and
-      observation item under the same ID.
+    description: Join to assessment_score_id, health_condition_id or activity_occurrence_id in source_model_name.
+      A procedure and observation on the same activity share this key.
   - name: clinical_record_type
     description: assessment_score, previous_diagnosis, long_term_condition, presenting_complaint, procedure
       or observation.
