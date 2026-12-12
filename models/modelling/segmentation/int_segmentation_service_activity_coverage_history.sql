@@ -27,7 +27,7 @@ community_source_months AS (
     FROM {{ ref('fct_csds_care_contact') }}
     WHERE
         care_contact_date IS NOT NULL
-        AND source_attendance_status_code IN ('5', '6')
+        AND attendance_status_code IN ('5', '6')
     GROUP BY DATE_TRUNC('month', CAST(care_contact_date AS DATE))
 ),
 

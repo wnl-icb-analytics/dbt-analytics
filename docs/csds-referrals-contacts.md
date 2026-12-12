@@ -62,7 +62,7 @@ Current referral details are not copied onto a conflicting contact.
 
 `attendance_code` uses the original submitted attended-or-did-not-attend field.
 The later `attendance_status` field is retained separately as
-`source_attendance_status_code`. Where both are populated they agree after
+`attendance_status_code`. Where both are populated they agree after
 zero-padding is removed. The later field is absent throughout version 1.0 and
 mostly absent in 1.5. The new fact retains unknown, cancelled and did-not-attend
 records. Existing currency and encounter attendance rules are unchanged.
@@ -163,8 +163,8 @@ The facts keep their original populations and keys: 15,325,459 referrals and
 `local_referral_id`, `local_contact_id`, `team_id`, `local_team_id` and
 `submission_id`. Staging retains the source field names. `source_record_id`
 remains the standard key for the cross-source models. Contact `referral_id`
-joins the referral fact's `source_record_id`; the duplicate parent-key alias
-has been removed.
+joins the referral fact's `referral_id` (renamed from `source_record_id` in
+December 2026); the duplicate parent-key alias has been removed.
 
 Organisation codes now have names beside them. The shared `organisation`
 reference exposes 447,213 codes with their latest available names: 340,689 from
@@ -192,7 +192,7 @@ match:
 | Contact subject | 44,577 |
 | Group therapy | 11,406 |
 
-The later `source_attendance_status_code` now has its own name column, with
+The later `attendance_status_code` now has its own name column, with
 109,098 populated codes unmatched. `group_therapy_code` and `group_therapy_name`
 make clear that the source indicator is a category, not a derived boolean.
 The source commissioner derivation reason remains without a verified label
@@ -232,7 +232,7 @@ join reads the referral delivered with the contact:
 
 ```sql
 select
-    contact.source_record_id,
+    contact.referral_contact_id,
     contact.is_submitted_referral_person_consistent,
     submitted.referral_request_received_date as submitted_referral_received_date
 from {{ ref('fct_csds_care_contact') }} as contact

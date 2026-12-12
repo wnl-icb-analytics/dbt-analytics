@@ -44,14 +44,15 @@ with fiscal_years as (
 )
 
 select
-    p.unique_service_request_identifier
-    , p.unique_care_contact_identifier
+    {{ dbt_utils.generate_surrogate_key(['p.unique_service_request_identifier', 'p.unique_care_contact_identifier']) }} as referral_contact_id
+    , p.unique_service_request_identifier as referral_id
+    , p.unique_care_contact_identifier as contact_id
     , p.sk_patient_id
     , p.person_id
-    , p.org_id_prov
+    , p.org_id_prov as provider_organisation_code
     , p.care_contact_date
-    , p.dm_icb_commissioner
-    , p.dm_sub_icb_commissioner
+    , p.dm_icb_commissioner as attributed_icb_commissioner_code
+    , p.dm_sub_icb_commissioner as attributed_sub_icb_commissioner_code
     , p.commissioner_icb_code
     , p.practice_code
     , p.practice_attribution
@@ -60,11 +61,12 @@ select
     , p.pcn_code
     , p.pcn_name
     , p.practice_registered_borough
-    , p.lsoa21_residence
-    , p.residence_borough
-    , p.sub_icb_of_residence
+    , p.lsoa21_residence as residence_lsoa_2021_code
+    , p.residence_borough as residence_local_authority_name
+    , p.sub_icb_of_residence as residence_sub_icb_code
     , fy.fiscal_year_start
-    , p.attendance_status
+    , p.attendance_code
+    , p.attendance_status as attendance_status_code
     , p.is_costed_attendance
     , p.age_category
     , p.currency_code

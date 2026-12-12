@@ -7,16 +7,16 @@ models:
     \ of deletion."
   config:
     meta:
+      primary_key: [onward_referral_id]
       owner:
         name: Emily Baldwin
-  data_tests:
-  - dbt_utils.unique_combination_of_columns:
-      arguments:
-        combination_of_columns:
-        - unique_service_request_identifier
-        - onward_referral_date
-        - onward_referral_reason
   columns:
+  - name: onward_referral_id
+    description: Key of the referral, onward referral date and reason. The date or reason can be missing, so
+      the key is a hash that keeps missing values distinct. Equals onward_referral_id in fct_csds_onward_referral.
+    data_tests:
+    - unique
+    - not_null
   - name: cyp105_unique_id
     description: Delivered CYP105 row selected for the onward referral.
   - name: unique_service_request_identifier

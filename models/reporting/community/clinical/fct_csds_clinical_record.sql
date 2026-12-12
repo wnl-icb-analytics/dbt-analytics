@@ -158,7 +158,7 @@ with submitted as (
         , reference.concept_code is not null
             and r.source_table = 'CYP202' as is_assessment_code_in_activity_component
         , case
-            when referral.source_record_id is null or r.person_id is null or referral.person_id is null then null
+            when referral.referral_id is null or r.person_id is null or referral.person_id is null then null
             else r.person_id = referral.person_id
         end as is_referral_person_consistent
     from resolved as r
@@ -216,7 +216,7 @@ with submitted as (
         on trim(r.clinical_code) = reference.concept_code
         and r.resolver_system = 'SNOMED CT'
     left join {{ ref('fct_csds_referral') }} as referral
-        on r.referral_source_record_id = referral.source_record_id
+        on r.referral_source_record_id = referral.referral_id
 )
 
 select
@@ -224,7 +224,6 @@ select
     , {{ dbt_utils.generate_surrogate_key([
         'source_table', 'originating_source_record_id', 'clinical_record_type'
     ]) }} as clinical_record_id
-    , clinical_record_id as source_record_id
     , 'CSDS' as source_dataset
     , clinical_record_type
     , clinical_code
@@ -269,7 +268,7 @@ select
     , person_id
     , local_patient_id
     , referral_source_record_id as referral_id
-    , care_activity_source_record_id
+    , care_activity_source_record_id as activity_occurrence_id
     , unique_care_activity_identifier as activity_id
     , unique_care_contact_identifier as contact_id
     , is_care_activity_linked

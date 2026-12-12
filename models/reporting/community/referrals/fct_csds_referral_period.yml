@@ -22,8 +22,8 @@ models:
     data_tests:
     - unique
     - not_null
-  - name: referral_source_record_id
-    description: Provider-qualified referral identifier; joins to source_record_id in fct_csds_referral.
+  - name: referral_id
+    description: Provider-qualified referral identifier; joins referral_id in fct_csds_referral.
     data_tests:
     - not_null
   - name: source_row_id
@@ -46,7 +46,7 @@ models:
     description: Last date of the accepted reporting month; the date state is evaluated at.
   - name: referral_received_date
     description: Referral received date as reported in this period.
-  - name: referral_discharge_date
+  - name: service_discharge_date
     description: Service discharge date as reported in this period.
   - name: primary_reason_for_referral_code
     description: Submitted primary reason for referral. Unmatched codes remain visible.
@@ -60,10 +60,11 @@ models:
     description: Those teams with a closure or rejection date on or before the period end.
   - name: service_or_team_type_code
     description: Team type when all same-submission teams share one; null when there are none or they differ.
-  - name: first_recorded_attended_contact_date
+  - name: first_attended_contact_date
     description: Earliest attended contact (codes 5 or 6) evidenced by this period, across any submitted version.
-  - name: last_recorded_attended_contact_date
-    description: Latest attended contact evidenced by this period.
+      fct_csds_referral_summary uses the latest version of each contact instead.
+  - name: latest_attended_contact_date
+    description: Latest attended contact evidenced by this period, across any submitted version.
   - name: attendance_evidence_available_by_date
     description: Date by which the attendance evidence used here had been both delivered and reported.
   - name: is_recorded_open_at_period_end
@@ -83,9 +84,10 @@ models:
     description: Open at period end with no attended contact evidenced by then.
   - name: days_open_without_recorded_attendance
     description: Days from receipt to period end for open referrals without attendance; null otherwise.
-  - name: observed_days_to_first_attendance
-    description: Days from receipt to first evidenced attendance; null when either is missing or attendance precedes receipt.
-  - name: has_pre_referral_attendance
+  - name: observed_days_to_first_attended_contact
+    description: Days from receipt to first evidenced attendance; null when either is missing or attendance precedes
+      receipt. Unlike fct_csds_referral_summary, it is not nulled for referrals received before the provider's feed.
+  - name: has_pre_referral_attended_contact
     description: First evidenced attendance falls before the recorded receipt date.
   - name: submission_id
     description: Accepted submission supplying this period.

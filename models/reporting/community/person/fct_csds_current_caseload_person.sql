@@ -8,10 +8,10 @@ select
     , max(person_provider_period_id) as person_provider_period_id
     , count(*) as n_open_referrals
     , count_if(is_open_without_recorded_attendance) as n_open_referrals_without_attendance
-    , count_if(first_recorded_attended_contact_date is not null) as n_open_referrals_with_attendance
+    , count_if(first_attended_contact_date is not null) as n_open_referrals_with_attendance
     , min(referral_received_date) as earliest_open_referral_received_date
-    , max(last_recorded_attended_contact_date) as last_attended_contact_on_open_referral_date
-    , datediff(day, last_attended_contact_on_open_referral_date, evidence_date) as days_since_last_attended_contact
+    , max(latest_attended_contact_date) as latest_attended_contact_on_open_referral_date
+    , datediff(day, max(latest_attended_contact_date), reporting_period_end_date) as days_since_latest_attended_contact
 from {{ ref('fct_csds_current_caseload_referral') }}
 where person_id is not null
 group by person_id, provider_organisation_code, reporting_period_end_date

@@ -125,24 +125,36 @@ models:
     description: UKHFD community source-of-referral definitions. One row per code and UKHFD definition revision.
     config:
       meta:
+        primary_key: [code, source_created_at]
         owner:
           name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [code, source_effective_from_at]
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_csds_service_or_team_type
     description: UKHFD community service or team type definitions. One row per code and UKHFD definition revision.
     config:
       meta:
+        primary_key: [code, source_created_at]
         owner:
           name: Eddie Davison
+    # The earliest revision of a code can have no effective-from date, so the UKHFD row's
+    # creation time identifies the revision.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
-            combination_of_columns: [code, source_effective_from_at]
+            combination_of_columns: [code, source_created_at]
+      - not_null:
+          arguments:
+            column_name: source_created_at
     columns: *code_set_columns
 
   - name: stg_ukhfd_data_dictionary_mhsds_service_or_team_intended_age_group

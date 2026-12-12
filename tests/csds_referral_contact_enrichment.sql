@@ -10,13 +10,13 @@ with organisation_type as (
     ) = 1
 )
 -- A successful reference or parent match must remain visible in the reporting fact.
-select 'referral' as source_entity, f.source_record_id
+select 'referral' as source_entity, f.referral_id as record_id
 from {{ ref('fct_csds_referral') }} as f
 left join {{ ref('organisation') }} as provider
     on upper(trim(f.provider_organisation_code)) = provider.organisation_code
 where f.provider_organisation_name is distinct from provider.organisation_name
 union all
-select 'contact', f.source_record_id
+select 'contact', f.referral_contact_id
 from {{ ref('fct_csds_care_contact') }} as f
 left join {{ ref('organisation') }} as provider
     on upper(trim(f.provider_organisation_code)) = provider.organisation_code
@@ -36,18 +36,18 @@ left join organisation_type as site_organisation_type
 left join {{ ref('organisation') }} as site_organisation
     on site_organisation_type.organisation_code = site_organisation.organisation_code
 left join {{ ref('nhs_dd_attendance_status') }} as attendance
-    on nullif(ltrim(trim(f.source_attendance_status_code), '0'), '') = attendance.code
+    on nullif(ltrim(trim(f.attendance_status_code), '0'), '') = attendance.code
 left join {{ ref('stg_csds_referral_history') }} as submitted_referral
     on f.submission_id = submitted_referral.unique_submission_id
     and f.referral_id = submitted_referral.unique_service_request_identifier
 left join {{ ref('fct_csds_referral') }} as referral
-    on f.referral_id = referral.source_record_id
+    on f.referral_id = referral.referral_id
 where f.provider_organisation_name is distinct from provider.organisation_name
     or f.site_name is distinct from site.organisation_name
-    or f.source_attendance_status_name is distinct from attendance.description
-    or f.is_referral_linked is distinct from (referral.source_record_id is not null)
+    or f.attendance_status_name is distinct from attendance.description
+    or f.is_referral_linked is distinct from (referral.referral_id is not null)
     or f.is_referral_person_consistent is distinct from case
-        when referral.source_record_id is null or f.person_id is null or referral.person_id is null then null
+        when referral.referral_id is null or f.person_id is null or referral.person_id is null then null
         else f.person_id = referral.person_id
     end
     or f.referral_source_row_id is distinct from submitted_referral.cyp101_unique_id

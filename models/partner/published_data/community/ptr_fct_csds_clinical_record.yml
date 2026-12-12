@@ -22,7 +22,7 @@ models:
 
     config:
       meta:
-        primary_key: [source_record_id]
+        primary_key: [clinical_record_id]
         owner:
           name: Partner Manager
 
@@ -34,15 +34,9 @@ models:
 
       - name: clinical_record_id
         description: >
-          Unique retained clinical item key. Immunisation identities survive repeated
-          submissions; assessment occurrence identities change on replacement
-          submissions.
-
-      - name: source_record_id
-        description: >
-          Unique clinical-item key for cross-source drill-down to this fact. Equal to
-          clinical_record_id; use originating_source_record_id for the original source
-          occurrence.
+          Unique retained clinical item key. Immunisation identities survive
+          repeated submissions; assessment occurrence identities change on
+          replacement submissions.
         data_tests:
           - unique
           - not_null
@@ -250,15 +244,16 @@ models:
 
       - name: referral_id
         description: >
-          Provider-qualified referral ID, joining fct_csds_referral.source_record_id.
+          Provider-qualified referral ID, joining referral_id in fct_csds_referral.
           Directly recorded for referral assessments and provisional, primary and
           secondary diagnoses; obtained through the same-submission activity parent
           for activity-linked items.
 
-      - name: care_activity_source_record_id
+      - name: activity_occurrence_id
         description: >
-          Submission and activity occurrence key for fct_csds_care_activity. Retained
-          for activity assessments even when the parent is absent.
+          Parent activity occurrence; joins activity_occurrence_id in
+          fct_csds_care_activity. Retained for activity assessments even when
+          the parent is absent.
 
       - name: activity_id
         description: >
