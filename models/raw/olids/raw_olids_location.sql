@@ -1,6 +1,6 @@
 {{
     config(
-        description="Raw layer (OLIDS stable layer - cleaned and filtered patient records). 1:1 passthrough with cleaned column names. \nSource: DATA_LAKE.OLIDS.LOCATION \ndbt: source(''olids'', ''LOCATION'') \nColumns:\n  ID -> id\n  LDS_SOURCE_RECORD_ID -> lds_source_record_id\n  NAME -> name\n  LOCATION_TYPE_SOURCE_CONCEPT_ID -> location_type_source_concept_id\n  TYPE_DESCRIPTION -> type_description\n  IS_PRIMARY_LOCATION -> is_primary_location\n  HOUSE_NAME -> house_name\n  HOUSE_NUMBER -> house_number\n  HOUSE_NAME_FLAT_NUMBER -> house_name_flat_number\n  STREET -> street\n  ADDRESS_LINE_1 -> address_line_1\n  ADDRESS_LINE_2 -> address_line_2\n  ADDRESS_LINE_3 -> address_line_3\n  ADDRESS_LINE_4 -> address_line_4\n  POSTCODE -> postcode\n  MANAGING_ORGANISATION_ID -> managing_organisation_id\n  OPEN_DATE -> open_date\n  CLOSE_DATE -> close_date\n  IS_OBSOLETE -> is_obsolete\n  LDS_IS_DELETED -> lds_is_deleted\n  SOURCE_EXTRACTION_DATE -> source_extraction_date\n  LDS_TRANSFORM_DATETIME -> lds_transform_datetime"
+        description="Raw layer (OLIDS stable layer - cleaned and filtered patient records). 1:1 passthrough with cleaned column names. \nSource: DATA_LAKE.OLIDS.LOCATION \ndbt: source(''olids'', ''LOCATION'') \nColumns:\n  ID -> id\n  LDS_SOURCE_RECORD_ID -> lds_source_record_id\n  NAME -> name\n  LOCATION_TYPE_SOURCE_CONCEPT_ID -> location_type_source_concept_id\n  TYPE_DESCRIPTION -> type_description\n  IS_PRIMARY_LOCATION -> is_primary_location\n  HOUSE_NAME -> house_name\n  HOUSE_NUMBER -> house_number\n  HOUSE_NAME_FLAT_NUMBER -> house_name_flat_number\n  STREET -> street\n  ADDRESS_LINE_1 -> address_line_1\n  ADDRESS_LINE_2 -> address_line_2\n  ADDRESS_LINE_3 -> address_line_3\n  ADDRESS_LINE_4 -> address_line_4\n  POSTCODE -> postcode\n  MANAGING_ORGANISATION_ID -> managing_organisation_id\n  OPEN_DATE -> open_date\n  CLOSE_DATE -> close_date\n  IS_OBSOLETE -> is_obsolete\n  LDS_IS_DELETED -> lds_is_deleted\n  SOURCE_EXTRACTION_DATE -> source_extraction_date\n  LDS_SOURCE_DATASET -> lds_source_dataset\n  LDS_TRANSFORM_DATETIME -> lds_transform_datetime"
     )
 }}
 select
@@ -25,5 +25,6 @@ select
     "IS_OBSOLETE" as is_obsolete,
     "LDS_IS_DELETED" as lds_is_deleted,
     "SOURCE_EXTRACTION_DATE" as source_extraction_date,
+    "LDS_SOURCE_DATASET" as lds_source_dataset,
     "LDS_TRANSFORM_DATETIME" as lds_transform_datetime
 from {{ source('olids', 'LOCATION') }}
