@@ -144,6 +144,28 @@ class PlanTests(unittest.TestCase):
         self.selected.add("unit_test.example")
         self.assertEqual(self.reused(self.state()), {OTHER})
 
+    def test_advisory_warning_requires_the_test_to_run_again(self):
+        self.nodes[TEST] = node("test", TABLE)
+        self.nodes[TEST]["config"]["severity"] = "WARN"
+        self.selected.add(TEST)
+        result = {"unique_id": TEST, "status": "warn", "compiled_code": "select 1"}
+        skipped = {TABLE, FACT, OTHER}
+
+        def saved(results):
+            raw = {"unique_id": RAW, "status": "success", "compiled_code": "select 1",
+                   "relation_name": self.nodes[RAW]["relation_name"]}
+            return baseline(self.graph, self.selected, [raw, *results], self.inputs(), self.inputs(),
+                            self.versions, self.versions, skipped)
+
+        self.assertEqual(saved([result]), self.state())
+        self.assertFalse(safe_difference(self.nodes, self.selected, {RAW}, skipped))
+        self.assertTrue(safe_difference(self.nodes, self.selected, {RAW, TEST}, skipped))
+        self.assertEqual(set(saved([])), {OTHER})
+        for change in ({"status": "error"}, {"compiled_code": ""}, {"compiled_code": "select sysdate()"}):
+            self.assertEqual(set(saved([dict(result, **change)])), {OTHER})
+        self.nodes[TEST]["config"]["severity"] = "ERROR"
+        self.assertEqual(set(saved([result])), {OTHER})
+
     def test_compiled_clock_failure_or_mid_build_change_cannot_seed_reuse(self):
         results = [{"unique_id": k, "status": "success", "compiled_code": "select 1",
                     "relation_name": n["relation_name"]} for k, n in self.nodes.items()]
@@ -194,11 +216,13 @@ class MetadataTests(unittest.TestCase):
     def test_empty_insert_only_explains_the_current_load(self):
         key = SDL + "LSACM"
         versions = {key: ["post", "same"], TABLE: "unchanged"}
-        self.assertEqual(comparison_versions(versions, {key: ["pre", "same"]})[key], ["pre", "same"])
-        self.assertIsNone(comparison_versions(versions, {key: ["pre", "changed"]})[key])
+        report = {key: {"before": ["pre", "same"], "after": ["post", "same"]}}
+        self.assertEqual(comparison_versions(versions, report)[key], ["pre", "same"])
+        for update in (["post", "changed"], ["later correction", "same"]):
+            self.assertIsNone(comparison_versions({key: update}, report)[key])
         self.assertIsNone(comparison_versions(versions, {})[key])
         self.assertEqual(versions[key], ["post", "same"])
-        self.assertNotIn(key, comparison_versions({}, {key: "pre"}))
+        self.assertNotIn(key, comparison_versions({}, report))
 
     @patch("selection_metadata.metadata", side_effect=ValueError())
     def test_unavailable_metadata_does_not_block_loader(self, _):
@@ -213,15 +237,19 @@ class MetadataTests(unittest.TestCase):
 
     @patch("selection_metadata.metadata")
     def test_both_procedures_must_confirm_the_feed(self, read):
-        read.return_value = {SDL + f: ["before", "same"] for f in FEEDS}
+        before = {SDL + f: ["before", "same"] for f in FEEDS}
+        after = {SDL + f: ["after", "same"] for f in FEEDS}
+        after[SDL + "LSDEPLCM"][1] = "changed"
+        read.side_effect = [before, after]
         cursor = Mock()
-        refresh = {"results": [{"feed": "LSACM", "run_id": "ok"}, {"feed": "LSPLCM", "status": "error"}]}
+        refresh = {"results": [{"feed": "LSACM", "run_id": "ok"}, {"feed": "LSPLCM", "status": "error"},
+                               {"feed": "LSDEPLCM", "run_id": "ok"}]}
         load = {"results": [dict(feed=f, status="incremental", inserted=0) for f in FEEDS]}
         cursor.execute.return_value.fetchone.side_effect = [(json.dumps(refresh),), (load,)]
         with TemporaryDirectory() as tmp:
             refresh_sdl(cursor, Path(tmp))
             self.assertEqual(json.loads((Path(tmp) / "sdl-load.json").read_text()),
-                             {SDL + "LSACM": ["before", "same"]})
+                             {SDL + "LSACM": {"before": ["before", "same"], "after": ["after", "same"]}})
 
     @patch.dict(os.environ, GITHUB_RUN_ID="3")
     @patch("scheduled_selection.subprocess.run")

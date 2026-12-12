@@ -85,6 +85,8 @@ def safe_difference(nodes, selected, reduced, proposed):
     for key in removed - proposed:
         if not key.startswith("test."):
             return False
+        if nodes[key]["config"].get("severity", "").lower() == "warn":
+            return False
         parents = set(nodes[key]["depends_on"]["nodes"])
         if not parents or not parents <= proposed:
             return False
@@ -98,10 +100,8 @@ def comparison_versions(versions, report):
     for feed in LOAD_FEEDS:
         key = SDL + feed
         if key in result:
-            before = report.get(key)
-            # An empty INSERT may move the commit time, but cannot explain a
-            # replacement, a different row count or a registry correction.
-            result[key] = before if before and before[1] == versions[key][1] else None
+            load = report.get(key)
+            result[key] = load["before"] if load and load["after"] == versions[key] else None
     return result
 
 

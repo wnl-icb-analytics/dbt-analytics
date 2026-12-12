@@ -161,9 +161,13 @@ def baseline(manifest, selected, results, before, after, versions, final, skippe
         r = built.get(key, {})
         if key.startswith("test."):
             parents = set(node["depends_on"]["nodes"])
-            if not parents <= skipped and (
-                r.get("status") != "pass" or not r.get("compiled_code") or clock_dependent(key, r["compiled_code"])
-            ):
+            # WARN tests must still run against reused tables. A warning
+            # from an error-severity test cannot establish a baseline.
+            advisory = node["config"].get("severity", "").lower() == "warn"
+            if parents <= skipped and not advisory and not r:
+                continue
+            ok = r.get("status") == "pass" or (advisory and r.get("status") == "warn")
+            if not ok or not r.get("compiled_code") or clock_dependent(key, r["compiled_code"]):
                 invalid.update(parents)
         elif key.startswith("seed.") and r.get("status") != "success":
             invalid.add(key)

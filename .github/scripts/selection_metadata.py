@@ -108,10 +108,17 @@ def refresh_sdl(cursor, tmp):
         before = {}
     report = cursor.execute("CALL DATA_LAKE.SDL.SP_INCREMENTAL_LOAD_ALL()").fetchone()[0]
     try:
+        # Bound the empty INSERT exception to the loader itself. A later
+        # correction must invalidate reuse even if it leaves row counts intact.
+        after = metadata(cursor, sources) if before else {}
         refreshed = {f for f, r in feed_results(refresh).items() if r.get("run_id") and not r.get("error")}
         empty = refreshed & empty_feeds(report)
-        prior = {SDL + f: before[SDL + f] for f in empty if SDL + f in before}
-        print(f"{len(prior)} monitored SDL feeds confirmed empty.")
-        (tmp / "sdl-load.json").write_text(json.dumps(prior))
+        verified = {}
+        for feed in empty:
+            key = SDL + feed
+            if key in before and key in after and before[key][1] == after[key][1]:
+                verified[key] = {"before": before[key], "after": after[key]}
+        print(f"{len(verified)} monitored SDL feeds confirmed empty.")
+        (tmp / "sdl-load.json").write_text(json.dumps(verified))
     except Exception:
         print("No verified SDL load report. Retaining SDL models.")
