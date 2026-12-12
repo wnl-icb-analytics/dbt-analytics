@@ -46,7 +46,7 @@ r.financial_year,
 r.file_version,
 s.submission_date as due_date,
 DATE(r.created_datetime) AS date_received,
-DATE(r.sent_datetime) AS date_submitted,
+COALESCE(DATE(r.sent_datetime),DATE(r.created_datetime)) AS date_submitted,
 r.row_count as submitted_row_count
 FROM {{ ref('stg_sdl_meta_file_registry') }} r
 --FROM STAGING.SDL.STG_SDL_META_FILE_REGISTRY r
@@ -103,7 +103,7 @@ SELECT
     CASE
     WHEN e.provider_shorthand = 'MEH' AND e.dataset = 'LSDePLCM' THEN 'Exempt'
     WHEN e.provider_shorthand = 'LNWH' AND e.dataset = 'LSREF' THEN 'Not onboarded'
-    WHEN s.fy_month_submitted < l.max_fy_month_submitted THEN 'Missed'
+    --WHEN s.fy_month_submitted < l.max_fy_month_submitted THEN 'Missed'
     WHEN s.date_submitted > due_date then 'Submitted late'  
     WHEN s.date_submitted <= due_date then 'Submitted on time' 
     ELSE 'Not Submitted' END AS submission_status

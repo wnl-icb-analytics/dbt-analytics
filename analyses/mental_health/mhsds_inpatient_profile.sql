@@ -1,10 +1,10 @@
 -- Aggregate-only profile. Do not add person, provider or record identifiers.
 with spell as (
-    select * from {{ ref('fct_mhsds_hospital_provider_spell') }}
+    select * from {{ ref('fct_mhsds_hospital_provider_spell_mhs501') }}
 )
 
 , ward_stay as (
-    select * from {{ ref('fct_mhsds_ward_stay') }}
+    select * from {{ ref('fct_mhsds_ward_stay_mhs502') }}
 )
 
 , ward_details as (

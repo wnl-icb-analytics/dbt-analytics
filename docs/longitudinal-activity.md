@@ -146,13 +146,16 @@ output with a null `sk_patient_id`. Neither identity is treated as authoritative
 pending a decision from Eddie Davison, the business owner. Missing episode keys
 do not establish a conflict and retain the existing spell attribution.
 
-Deploy this attribution correction with a full refresh of
-`int_sus_person_clinical_record`, then rebuild `dq_person_activity_coverage`.
-The delivery watermark would otherwise leave older stored attributions unchanged:
+Before applying this correction, check that the APC spell, episode and encounter
+tables reflect the same delivery. Rebuild the diagnosis and procedure staging
+tables in the same command as the full refresh of `int_sus_person_clinical_record`.
+dbt builds both tables first. An incremental run would leave older attributions
+unchanged because of the delivery watermark. Then rebuild the clinical record
+view and coverage report.
 
 ```shell
-dbt build --target dev --full-refresh -s int_sus_person_clinical_record
-dbt build --target dev -s int_sus_person_clinical_record+
+dbt build --target dev --full-refresh -s stg_sus_apc_spell_episodes_clinical_coding_diagnosis_icd stg_sus_apc_spell_episodes_clinical_coding_procedure_opcs int_sus_person_clinical_record
+dbt build --target dev -s fct_person_clinical_record+ dq_person_activity_coverage
 ```
 
 Use `original_code`, `original_code_name` and `original_coding_system` for the
@@ -317,7 +320,8 @@ Existing source key names remain available:
 
 | Detail model | Key represented by `source_record_id` |
 |---|---|
-| MHSDS and CSDS facts | `source_record_id`; MHSDS legal-status, order, recall, leave, restrictive-intervention and discharge-readiness facts use their entity ID, such as `mental_health_act_period_id` |
+| CSDS facts | Each fact's grain key: `referral_id`, `referral_contact_id`, `onward_referral_id` or `clinical_record_id` |
+| MHSDS facts | `source_record_id`; MHSDS legal-status, order, recall, leave, restrictive-intervention and discharge-readiness facts use their entity ID, such as `mental_health_act_period_id` |
 | `fct_gp_appointment` | `appointment_id` |
 | `fct_gp_referral_request` | `source_record_id` |
 | `fct_gp_clinical_record` | `source_record_id` together with `source_record_type` |
@@ -333,8 +337,8 @@ Existing source key names remain available:
 | `int_sus_uec_injury_alcohol_drug` | `involvement_id` |
 | `int_sus_uec_mental_health_legal_status` | `legal_status_id` |
 
-Recorded parents follow `parent_model_name`. MHSDS/CSDS parents use
-`source_record_id`, except MHSDS legal-status periods, which use
+Recorded parents follow `parent_model_name`. CSDS parents use `referral_id` or
+`activity_occurrence_id`. MHSDS parents use `source_record_id`, except MHSDS legal-status periods, which use
 `mental_health_act_period_id`; e-RS referrals use `ubrn_id`; acute encounters use
 `visit_occurrence_id`; APC episodes use `source_record_id`; OLIDS encounters
 use `id`. A parent link is source evidence, not a completed journey. Additional

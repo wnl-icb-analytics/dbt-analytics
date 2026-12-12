@@ -2,7 +2,7 @@ select
     source_table
     , clinical_record_type
     , count(*) as record_count
-    , count(distinct source_record_id) as unique_items
+    , count(distinct clinical_record_id) as unique_items
     , sum(accepted_source_record_count) as represented_source_rows
     , count_if(sk_patient_id is null) as missing_patient_key
     , count_if(clinical_at is null) as missing_clinical_time
