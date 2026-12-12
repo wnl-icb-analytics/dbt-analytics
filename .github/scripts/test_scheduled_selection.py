@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from scheduled_selection import comparison_versions, previous, reduced_selector, safe_difference
-from selection_metadata import FEEDS, SDL, empty_feeds, metadata, normalise, refresh_sdl, tokens
+from selection_metadata import FEEDS, SDL, metadata, normalise, refresh_sdl, summarise_load, tokens
 from selection_plan import EPD, EPD_INPUTS, PREFIX, baseline, digest, plan, relations, signatures
 
 SOURCE = "source.wnl_analytics.feed.example"
@@ -241,15 +241,33 @@ class MetadataTests(unittest.TestCase):
             for _ in range(3):
                 self.assertFalse(metadata(cursor, relation))
 
-    def test_eligibility_is_per_feed_and_requires_a_verified_zero(self):
+    @patch("builtins.print")
+    def test_eligibility_is_per_feed_and_requires_a_verified_zero(self, _):
+        refresh = {"results": [dict(feed=k, run_id=1) for k in FEEDS]}
         rows = [dict(feed=k, status="incremental", inserted=0) for k in sorted(FEEDS)]
-        self.assertEqual(empty_feeds({"results": rows}), FEEDS)
+        self.assertEqual(summarise_load(refresh, {"results": rows}), FEEDS)
         for problem in [dict(inserted=2), dict(inserted=None), dict(status="rebuilt"),
                         dict(status="error"), dict(inserted=False)]:
             changed = [dict(rows[0], **problem), *rows[1:]]
-            self.assertEqual(empty_feeds({"results": changed}), FEEDS - {"LSACM"})
+            self.assertEqual(summarise_load(refresh, {"results": changed}), FEEDS - {"LSACM"})
         for bad in [rows[1:], [*rows, rows[0]]]:
-            self.assertNotIn("LSACM", empty_feeds({"results": bad}))
+            self.assertNotIn("LSACM", summarise_load(refresh, {"results": bad}))
+
+    @patch("builtins.print")
+    def test_summary_omits_raw_payloads(self, log):
+        refresh = {"results": [{"feed": "LSACM", "run_id": 1}, {"feed": "MH", "error": "private"}]}
+        report = {"results": [
+            {"feed": "LSACM", "status": "incremental", "inserted": 42, "file": "private"},
+            {"feed": "MH", "status": "error", "error": "private"},
+            {"feed": "REF", "status": "rebuilt"},
+            {"feed": "AMB", "status": "private"},
+            {"feed": "private", "status": "incremental", "inserted": 0},
+        ]}
+        self.assertFalse(summarise_load(refresh, report))
+        log.assert_any_call("LSACM refresh=ok load=incremental inserted=42")
+        log.assert_any_call("MH refresh=error load=error")
+        log.assert_any_call("REF refresh=unverified load=rebuilt")
+        self.assertNotIn("private", str(log.call_args_list))
 
     def test_empty_insert_only_explains_the_current_load(self):
         key = SDL + "LSACM"
@@ -262,16 +280,43 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(versions[key], ["post", "same"])
         self.assertNotIn(key, comparison_versions({}, report))
 
-    @patch("selection_metadata.metadata", side_effect=ValueError())
-    def test_unavailable_metadata_does_not_block_loader(self, _):
-        cursor = Mock()
-        cursor.execute.return_value.fetchone.return_value = ('{}',)
-        with TemporaryDirectory() as tmp:
-            refresh_sdl(cursor, Path(tmp))
-            self.assertEqual([c.args[0] for c in cursor.execute.call_args_list],
-                             ["CALL DATA_LAKE.SDL.SP_META_REFRESH_ALL()",
-                              "CALL DATA_LAKE.SDL.SP_INCREMENTAL_LOAD_ALL()"])
-            self.assertFalse((Path(tmp) / "sdl-load.json").exists())
+    @patch("builtins.print")
+    def test_optional_read_timeouts_cannot_block_the_loader_or_enable_reuse(self, _):
+        for stalled_read in (1, 2, 3, 4):
+            with self.subTest(stalled_read=stalled_read), TemporaryDirectory() as tmp:
+                cursor = Mock()
+                reads = []
+                procedures = []
+
+                def execute(sql, **kwargs):
+                    if sql.startswith("CALL"):
+                        procedures.append((sql, kwargs))
+                        row = dict(run_id=1) if "REFRESH" in sql else dict(status="incremental", inserted=0)
+                        cursor.fetchone.return_value = ({"results": [dict(feed="LSACM", **row)]},)
+                    else:
+                        reads.append(kwargs)
+                        if len(reads) == stalled_read:
+                            raise TimeoutError()
+                        cursor.fetchone.return_value = (123,) * 8
+                        cursor.fetchall.return_value = [("LSACM", 1, 2, 3, 4)]
+                    return cursor
+
+                cursor.execute.side_effect = execute
+                refresh_sdl(cursor, Path(tmp))
+                self.assertEqual(procedures, [("CALL DATA_LAKE.SDL.SP_META_REFRESH_ALL()", {}),
+                                              ("CALL DATA_LAKE.SDL.SP_INCREMENTAL_LOAD_ALL()", {})])
+                self.assertEqual(reads, [{"timeout": 15}] * stalled_read)
+                self.assertEqual(json.loads((Path(tmp) / "sdl-load.json").read_text()), {})
+
+    @patch("selection_metadata.metadata", return_value={})
+    def test_required_procedure_errors_remain_fatal(self, _):
+        success = Mock()
+        success.fetchone.return_value = ({"results": []},)
+        for calls in ([TimeoutError()], [success, TimeoutError()]):
+            cursor = Mock()
+            cursor.execute.side_effect = calls
+            with TemporaryDirectory() as tmp, self.assertRaises(TimeoutError):
+                refresh_sdl(cursor, Path(tmp))
 
     @patch("selection_metadata.metadata")
     def test_both_procedures_must_confirm_the_feed(self, read):

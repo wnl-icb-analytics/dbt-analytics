@@ -10,6 +10,7 @@ LOAD_FEEDS = FEEDS | {"COMOPL", "MH", "REF", "AMB"}
 REGISTRY = SDL + "META_FILE_REGISTRY"
 SOURCE_VIEWS = ("source.wnl_analytics.csds.", "source.wnl_analytics.epd_primary_care.")
 IDENT = re.compile(r'(?:"[\w -]+"|[A-Za-z_]\w*)')
+READ_TIMEOUT_SECONDS = 15
 
 
 def normalise(name):
@@ -29,7 +30,7 @@ def tokens(cursor, names, size=100):
             raise ValueError("Unexpected identifier")
         fields = [f"system$last_change_commit_time('{name}')" for name in batch]
         try:
-            row = cursor.execute("select " + ", ".join(fields)).fetchone()
+            row = cursor.execute("select " + ", ".join(fields), timeout=READ_TIMEOUT_SECONDS).fetchone()
             result.update({name: str(v) for name, v in zip(batch, row, strict=True) if v is not None})
         except Exception:
             if size > 10 and len(batch) > 10:
@@ -43,12 +44,14 @@ def metadata(cursor, relations):
     """Track underlying commits and the SQL of regenerated source views."""
     names = {k: normalise(n) for k, n in relations.items() if n and k != REGISTRY}
     versions = tokens(cursor, [n for n in names.values() if n])
+    if not versions:
+        return {}
     result = {k: digest([n, versions[n]]) for k, n in names.items() if n in versions}
     if any(k.startswith(SOURCE_VIEWS) for k in names):
         cursor.execute("""
             select table_schema, table_name, view_definition from data_lake.information_schema.views
             where table_schema in ('CSDS', 'EPD_PRIMARY_CARE')
-        """)
+        """, timeout=READ_TIMEOUT_SECONDS)
         definitions = {f'"DATA_LAKE"."{schema}"."{name}"': sql for schema, name, sql in cursor.fetchall()}
         for key, name in names.items():
             if key.startswith(SOURCE_VIEWS):
@@ -71,7 +74,7 @@ def metadata(cursor, relations):
             from data_lake.information_schema.tables t
             join registry r on t.table_name = r.name
             where t.table_schema = 'SDL' and t.table_type = 'BASE TABLE'
-        """)
+        """, timeout=READ_TIMEOUT_SECONDS)
         evidence = {row[0]: digest(row) for row in cursor.fetchall() if None not in row}
         for feed in LOAD_FEEDS:
             key = SDL + feed
@@ -87,15 +90,45 @@ def metadata(cursor, relations):
 
 
 def feed_results(report):
-    rows = (json.loads(report) if isinstance(report, str) else report)["results"]
+    try:
+        rows = (json.loads(report) if isinstance(report, str) else report)["results"]
+    except (ValueError, KeyError, TypeError):
+        return {}
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and isinstance(r.get("feed"), str) for r in rows):
+        return {}
     return {feed: matches[0] for feed in LOAD_FEEDS
             if len(matches := [r for r in rows if r["feed"].upper() == feed]) == 1}
 
 
-def empty_feeds(report):
-    """Only one explicit incremental zero can explain a changed commit token."""
-    return {feed for feed, row in feed_results(report).items()
-            if row["status"] == "incremental" and type(row["inserted"]) is int and row["inserted"] == 0}
+def summarise_load(refresh, report):
+    """Report only known feeds, fixed statuses and aggregate insert counts."""
+    refreshed, loaded = feed_results(refresh), feed_results(report)
+    empty = set()
+    for feed in sorted(LOAD_FEEDS):
+        meta = refreshed.get(feed, {})
+        status = "ok" if meta.get("run_id") and not meta.get("error") else "unverified"
+        if meta.get("status") == "error" or meta.get("error"):
+            status = "error"
+        row = loaded.get(feed, {})
+        load = row.get("status")
+        if load not in ("incremental", "rebuilt", "error"):
+            load = "unverified"
+        count = row.get("inserted")
+        detail = ""
+        if load == "incremental" and type(count) is int and count >= 0:
+            detail = f" inserted={count}"
+            if status == "ok" and count == 0:
+                empty.add(feed)
+        print(f"{feed} refresh={status} load={load}{detail}")
+    return empty
+
+
+def optional_metadata(cursor, sources):
+    try:
+        return metadata(cursor, sources)
+    except Exception:
+        print("SDL metadata unavailable. Retaining SDL models.")
+        return {}
 
 
 def refresh_sdl(cursor, tmp):
@@ -103,17 +136,12 @@ def refresh_sdl(cursor, tmp):
     # made since the last job. Never suppress a failed procedure call.
     refresh = cursor.execute("CALL DATA_LAKE.SDL.SP_META_REFRESH_ALL()").fetchone()[0]
     sources = {SDL + feed: "DATA_LAKE.SDL." + feed for feed in LOAD_FEEDS}
-    try:
-        before = metadata(cursor, sources)
-    except Exception:
-        before = {}
+    before = optional_metadata(cursor, sources)
     report = cursor.execute("CALL DATA_LAKE.SDL.SP_INCREMENTAL_LOAD_ALL()").fetchone()[0]
+    # Only the loader's own empty inserts can explain a changed commit token.
+    after = optional_metadata(cursor, sources) if before else {}
     try:
-        # Bound the empty INSERT exception to the loader itself. A later
-        # correction must invalidate reuse even if it leaves row counts intact.
-        after = metadata(cursor, sources) if before else {}
-        refreshed = {f for f, r in feed_results(refresh).items() if r.get("run_id") and not r.get("error")}
-        empty = refreshed & empty_feeds(report)
+        empty = summarise_load(refresh, report)
         verified = {}
         for feed in empty:
             key = SDL + feed
