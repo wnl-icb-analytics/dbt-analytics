@@ -1,4 +1,4 @@
-select f.source_record_id, f.source_table, f.clinical_record_type
+select f.clinical_record_id, f.source_table, f.clinical_record_type
 from {{ ref('fct_csds_clinical_record') }} as f
 left join {{ ref('stg_csds_blood_spot_result') }} as blood_spot
     on f.source_table = 'CYP604' and f.source_row_id = blood_spot.cyp604_unique_id::varchar

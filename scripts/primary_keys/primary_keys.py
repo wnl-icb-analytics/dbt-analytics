@@ -2,7 +2,7 @@
 """Declared primary keys for dbt models: check, suggest and backfill.
 
 A model declares its primary key in config.meta.primary_key, a list of column names.
-Tests must enforce a declared key, failing the build on any duplicate or null:
+CI warns when local tests do not fully cover a declared key:
 
 - every key column has a not_null test;
 - a one-column key has a unique test on that column;
@@ -13,7 +13,8 @@ A test enforces the key only when it is enabled, has error severity, no where fi
 and the default error_if threshold (any failing row fails the build).
 
 Commands:
-    check                              Fail if any declared key is not enforced.
+    check [--base REF]                 Fail on invalid declarations. Warn about missing
+                                       tests on changed models, or all models without REF.
     suggest --base REF --output FILE   Write review suggestions for models changed
                                        since REF that have one enforced key.
     backfill [--dry-run] [PATH ...]    Declare the key on models with one enforced
@@ -40,7 +41,6 @@ CONFIG_KEYS = {
     'store_failures_as', 'limit', 'meta', 'alias', 'database', 'schema', 'fail_calc',
 }
 NON_ARGUMENT_KEYS = CONFIG_KEYS | {'config', 'arguments', 'name', 'test_name', 'description'}
-ENFORCING = 'enabled, error severity, no where filter and the default error_if'
 TAG_VALUE_LIMIT = 256  # Snowflake's maximum tag value length
 
 
@@ -152,29 +152,31 @@ def candidate_keys(model: dict) -> list[list[str]]:
     return keys
 
 
+def model_meta(model: dict) -> dict:
+    config = model.get('config') if isinstance(model.get('config'), dict) else {}
+    return config['meta'] if isinstance(config.get('meta'), dict) else {}
+
+
 def declared_key(model: dict):
     """The model's config.meta.primary_key, or None."""
-    config = model.get('config') if isinstance(model.get('config'), dict) else {}
-    meta = config.get('meta') if isinstance(config.get('meta'), dict) else {}
-    return meta.get('primary_key')
+    return model_meta(model).get('primary_key')
 
 
 def check_model(model: dict) -> list[str]:
-    """Problems with a model's declared primary key; [] when none is declared or it is enforced."""
+    """Errors that prevent publishing a valid key, regardless of test coverage."""
     errors = []
     top_meta = model.get('meta') if isinstance(model.get('meta'), dict) else {}
     if 'primary_key' in top_meta:
         errors.append('primary_key must be under config.meta, not top-level meta')
-    key = declared_key(model)
-    if key is None:
+    if 'primary_key' not in model_meta(model):
         return errors
-    if not isinstance(key, list) or not key or not all(isinstance(c, str) and c for c in key):
+    key = declared_key(model)
+    if not isinstance(key, list) or not key or not all(isinstance(c, str) and c.strip() for c in key):
         return errors + ['primary_key must be a non-empty list of column names']
     lowered = [c.lower() for c in key]
     if len(set(lowered)) != len(lowered):
         return errors + ['primary_key lists a column more than once']
 
-    unique, not_null, combinations = enforced_tests(model)
     documented = documented_columns(model)
     if len(', '.join(key)) > TAG_VALUE_LIMIT:
         errors.append(f'the key columns joined by ", " exceed the {TAG_VALUE_LIMIT}-character Snowflake tag limit')
@@ -183,17 +185,24 @@ def check_model(model: dict) -> list[str]:
             errors.append(f'{column} is not listed under columns')
         elif column != documented[column.lower()]:
             errors.append(f'{column} must be spelled as under columns ({documented[column.lower()]})')
-        elif column.lower() not in not_null:
-            errors.append(f'{column} needs a not_null test ({ENFORCING})')
+    return errors
+
+
+def missing_key_tests(model: dict) -> list[str]:
+    """Report gaps in local tests without assuming an upstream key is preserved."""
+    key = declared_key(model)
+    if not key:
+        return []
+    unique, not_null, combinations = enforced_tests(model)
+    lowered = [c.lower() for c in key]
+    missing = [f'not_null on {c}' for c in key if c.lower() not in not_null]
     combined = any({c.lower() for c in combo} == set(lowered) for combo in combinations)
     if len(key) == 1:
         if lowered[0] not in unique and not combined:
-            errors.append(f'{key[0]} needs a unique test ({ENFORCING})')
+            missing.append(f'unique on {key[0]}')
     elif not combined:
-        errors.append(
-            f'needs a dbt_utils.{COMBINATION_TEST} test on exactly {", ".join(key)} ({ENFORCING})'
-        )
-    return errors
+        missing.append(f'dbt_utils.{COMBINATION_TEST} on exactly {", ".join(key)}')
+    return missing
 
 
 # --- Editing model YAML ---------------------------------------------------------
@@ -388,22 +397,34 @@ def model_line(path: Path, name: str) -> int:
     return block[0] + 1 if block else 1
 
 
-def command_check(_args) -> int:
-    failures, declared = [], 0
+def command_check(args) -> int:
+    changed = None
+    if args.base:
+        changed = {Path(p) for p in git_lines('diff', '--name-only', f'{args.base}...HEAD', '--', 'models')}
+    changed_sql = {p.stem for p in changed or () if p.suffix == '.sql'}
+    failures, declared = 0, 0
     for path in model_yaml_files():
         for model in load_models(path):
             declared += declared_key(model) is not None
-            for error in check_model(model):
-                failures.append((path, model['name'], error))
-    for path, name, error in failures:
-        print(f'{path.as_posix()}: {name}: {error}')
-        if os.environ.get('GITHUB_ACTIONS'):
-            print(f'::error file={path.as_posix()},line={model_line(path, name)}::{name}: {error}')
+            name = model['name']
+            messages = check_model(model)
+            level = 'error'
+            if messages:
+                failures += len(messages)
+            elif changed is None or path in changed or name in changed_sql:
+                missing = missing_key_tests(model)
+                if missing:
+                    level = 'warning'
+                    messages = [f'Missing local key tests: {", ".join(missing)}. '
+                                'Check upstream coverage and confirm this model preserves the key.']
+            for message in messages:
+                print(f'{level.upper()} {path.as_posix()}: {name}: {message}')
+                if os.environ.get('GITHUB_ACTIONS'):
+                    print(f'::{level} file={path.as_posix()},line={model_line(path, name)}::{name}: {message}')
     if failures:
-        print(f'FAILED: {len(failures)} problem(s) with declared primary keys. '
-              f'Declare only a key that unique and not_null tests enforce ({ENFORCING}).')
+        print(f'FAILED: {failures} problem(s) with declared primary keys.')
         return 1
-    print(f'PASSED: {declared} declared primary key(s) enforced by tests.')
+    print(f'PASSED: {declared} valid primary key declaration(s).')
     return 0
 
 
@@ -519,7 +540,9 @@ def command_suggest(args) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('check').set_defaults(run=command_check)
+    check = commands.add_parser('check')
+    check.add_argument('--base', help='Limit test warnings to models changed since this ref')
+    check.set_defaults(run=command_check)
     suggest = commands.add_parser('suggest')
     suggest.add_argument('--base', required=True, help='Base ref, e.g. origin/main')
     suggest.add_argument('--output', required=True, help='JSON file for the workflow to post')

@@ -102,19 +102,19 @@ select
     , r.unique_care_activity_identifier as unique_care_activity_identifier
     , a.contact_id as unique_care_contact_identifier
     , iff(
-        a.source_record_id is not null
+        a.activity_occurrence_id is not null
             and (r.person_id is null or a.person_id is null or r.person_id = a.person_id)
             and a.can_inherit_contact_time
         , a.care_contact_at, null
     ) as clinical_at
     , iff(
-        a.source_record_id is not null
+        a.activity_occurrence_id is not null
             and (r.person_id is null or a.person_id is null or r.person_id = a.person_id)
             and a.can_inherit_contact_time
         , a.care_contact_time_precision, null
     ) as clinical_time_precision
     , iff(
-        a.source_record_id is not null
+        a.activity_occurrence_id is not null
             and (r.person_id is null or a.person_id is null or r.person_id = a.person_id)
             and a.can_inherit_contact_time
         , 'same_submission_care_activity_contact', null
@@ -135,8 +135,8 @@ select
     , r.reporting_period_end_date::date as first_reported_period_end_date
     , r.reporting_period_end_date::date as last_reported_period_end_date
     , 1::number as accepted_source_record_count
-    , a.source_record_id is not null as is_care_activity_linked
-    , iff(a.source_record_id is null or r.person_id is null or a.person_id is null, null, r.person_id = a.person_id) as is_care_activity_person_consistent
+    , a.activity_occurrence_id is not null as is_care_activity_linked
+    , iff(a.activity_occurrence_id is null or r.person_id is null or a.person_id is null, null, r.person_id = a.person_id) as is_care_activity_person_consistent
     , a.is_submitted_contact_person_consistent as is_submitted_contact_person_consistent
     , r.asq_score_band::varchar as asq_score_band
 from {{ ref('stg_csds_activity_assessment') }} as r
@@ -148,7 +148,7 @@ left join activities as a
 union all
 
 select
-    a.source_record_id as originating_source_record_id
+    a.activity_occurrence_id as originating_source_record_id
     , a.source_row_id::varchar as source_row_id
     , 'CYP202' as source_table
     , 'procedure' as clinical_record_type
@@ -157,7 +157,7 @@ select
     , null::varchar as local_patient_id
     , null::varchar as immunisation_responsible_organisation_code
     , a.referral_id as referral_source_record_id
-    , a.source_record_id as care_activity_source_record_id
+    , a.activity_occurrence_id as care_activity_source_record_id
     , a.activity_id as unique_care_activity_identifier
     , a.contact_id as unique_care_contact_identifier
     , iff(a.can_inherit_contact_time, a.care_contact_at, null) as clinical_at
@@ -189,7 +189,7 @@ where a.procedure_code is not null
 union all
 
 select
-    a.source_record_id as originating_source_record_id
+    a.activity_occurrence_id as originating_source_record_id
     , a.source_row_id::varchar as source_row_id
     , 'CYP202' as source_table
     , 'finding' as clinical_record_type
@@ -198,7 +198,7 @@ select
     , null::varchar as local_patient_id
     , null::varchar as immunisation_responsible_organisation_code
     , a.referral_id as referral_source_record_id
-    , a.source_record_id as care_activity_source_record_id
+    , a.activity_occurrence_id as care_activity_source_record_id
     , a.activity_id as unique_care_activity_identifier
     , a.contact_id as unique_care_contact_identifier
     , iff(a.can_inherit_contact_time, a.care_contact_at, null) as clinical_at
@@ -230,7 +230,7 @@ where a.finding_code is not null
 union all
 
 select
-    a.source_record_id as originating_source_record_id
+    a.activity_occurrence_id as originating_source_record_id
     , a.source_row_id::varchar as source_row_id
     , 'CYP202' as source_table
     , 'observation' as clinical_record_type
@@ -239,7 +239,7 @@ select
     , null::varchar as local_patient_id
     , null::varchar as immunisation_responsible_organisation_code
     , a.referral_id as referral_source_record_id
-    , a.source_record_id as care_activity_source_record_id
+    , a.activity_occurrence_id as care_activity_source_record_id
     , a.activity_id as unique_care_activity_identifier
     , a.contact_id as unique_care_contact_identifier
     , iff(a.can_inherit_contact_time, a.care_contact_at, null) as clinical_at
@@ -480,7 +480,7 @@ from submitted_items as i
 union all
 
 {%- set can_inherit -%}
-    a.source_record_id is not null and a.care_contact_at is not null and a.can_inherit_contact_time
+    a.activity_occurrence_id is not null and a.care_contact_at is not null and a.can_inherit_contact_time
         and (r.person_id is null or a.person_id is null or r.person_id = a.person_id)
         and (r.person_id is null or c.person_id is null or r.person_id = c.person_id)
 {%- endset %}
@@ -516,8 +516,8 @@ select
     , r.reporting_period_end_date::date as first_reported_period_end_date
     , r.reporting_period_end_date::date as last_reported_period_end_date
     , 1::number as accepted_source_record_count
-    , a.source_record_id is not null as is_care_activity_linked
-    , iff(a.source_record_id is null or r.person_id is null or a.person_id is null, null, r.person_id = a.person_id) as is_care_activity_person_consistent
+    , a.activity_occurrence_id is not null as is_care_activity_linked
+    , iff(a.activity_occurrence_id is null or r.person_id is null or a.person_id is null, null, r.person_id = a.person_id) as is_care_activity_person_consistent
     , a.is_submitted_contact_person_consistent
     , null::varchar as asq_score_band
     , r.code_set_name
