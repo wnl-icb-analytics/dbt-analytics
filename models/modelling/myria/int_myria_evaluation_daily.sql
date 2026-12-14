@@ -26,10 +26,11 @@ with date_range as (-- Generate days for 2 years
         mp.first_file_date as eligibility_date,
         mp.onboarded_date,
         mp.death_date,
-        case when mp.group_value = 1 then 'Onboarded 60+ days' else 'Not onboarded' end as myria_status
-    from {{ ref('stg_myria_matched_patients') }} mp
-    --from STAGING.MYRIA.STG_MYRIA_MATCHED_PATIENTS mp
-    where loaded_at = (select max(loaded_at) from {{ ref('stg_myria_matched_patients') }})
+        mp.patient_type,
+        case when max(days_onboarded >= 67) over(partition by match_id) then 'Onboarded 60+ days' 
+        else 'Not onboarded' end as myria_status
+    from {{ ref('stg_myria_matched_eligible_patients') }} mp
+    where loaded_at = (select max(loaded_at) from {{ ref('stg_myria_matched_eligible_patients') }})
 )
  /*Build activity data (A&E): ae_encounter_summary as Counts:encounters, cost,duration
 limit to eligible group 66K rows by inner join with member spine. Added date range limits to reduce rows from 15 million!
@@ -46,6 +47,9 @@ limit to eligible group 66K rows by inner join with member spine. Added date ran
         , count(*) as encounters
         , sum(cost) as cost
         , sum(duration) as duration -- in minutes
+        , sum(0) as encounters_short
+        , sum(0) as encounters_medium
+        , sum(0) as encounters_long
     from {{ ref("obt_encounter_uec") }} uec
     --from REPORTING.COMMISSIonING_REPORTING.OBT_ENCOUNTER_UEC uec
         inner join member_spine m on uec.sk_patient_id = m.patient_id
@@ -70,6 +74,9 @@ limit to eligible group 66K rows by inner join with member spine. Added date ran
         , count(*) as encounters
         , sum(cost) as cost
         , sum(expected_duration) as duration
+        , sum(0) as encounters_short
+        , sum(0) as encounters_medium
+        , sum(0) as encounters_long
     from {{ ref("obt_encounter_op") }} op
     --from REPORTING.COMMISSIonING_REPORTING.OBT_ENCOUNTER_OP op
         inner join member_spine m on op.sk_patient_id = m.patient_id
@@ -99,6 +106,9 @@ Ongoing admissions up to current_date and Non-overlapping admissions dropped (no
         , sum(cost / datediff(day, apc.start_date, coalesce(dateadd(dd, 1, apc.end_date), dateadd(dd, -6, current_date))) ) as cost 
         , sum(case when d.date = apc.start_date then 0 else 1 end) as duration 
         -- each row is 1 day. 0 day los would be 0, else 1. so 3 rows would give 2 day los - which is correct for admitted on first day and discharged 2 days later.
+        , sum(case when d.date = apc.start_date and apc.duration between 0 and 1 then 1 end) as encounters_short
+        , sum(case when d.date = apc.start_date and apc.duration between 2 and 6 then 1 end) as encounters_medium
+        , sum(case when d.date = apc.start_date and coalesce(apc.duration, 7) >= 7 then 1 end) as encounters_long
     from {{ ref("obt_encounter_apc") }} apc
     --from REPORTING.COMMISSIonING_REPORTING.obt_encounter_apc as apc
     inner join member_spine m on apc.sk_patient_id = m.patient_id
@@ -130,6 +140,9 @@ includes all kinds of clinical activity including triage  - keep all for now
         , count(*) as encounters
         , sum(appointment_cost_gbp_nominal) as cost
         , sum(duration_minutes) as duration
+        , sum(0) as encounters_short
+        , sum(0) as encounters_medium
+        , sum(0) as encounters_long
     --FROM MODELLING.OLIDS_APPOINTMENTS.INT_APPOINTMENT_GP_CLINICAL gp
     from {{ ref("int_appointment_gp_clinical") }} gp
     --inner join REPORTING.OLIDS_PERSON_DEMOGRAPHICS.DIM_PERSON_DEMOGRAPHICS p using (person_id)
@@ -178,25 +191,25 @@ August evaluation - add in Elective Costs
         , sum(case when activity_type = 'Inpatient' and activity_subtype = 'Elective' then encounters else 0 end) as ip_elective_encounters
         , sum(case when activity_type = 'Inpatient' and activity_subtype = 'Elective' then cost else 0 end) as ip_elective_cost
         , sum(case when activity_type = 'Inpatient' and activity_subtype = 'Elective' then duration else 0 end) as ip_elective_duration
+        -- Inpatient NEL banded
+        , sum(case when activity_type = 'Inpatient' and activity_subtype = 'Non-elective - emergency' then encounters_short else 0 end) as ip_nel_emergency_encounters_short
+        , sum(case when activity_type = 'Inpatient' and activity_subtype = 'Non-elective - emergency' then encounters_medium else 0 end) as ip_nel_emergency_encounters_medium
+        , sum(case when activity_type = 'Inpatient' and activity_subtype = 'Non-elective - emergency' then encounters_long else 0 end) as ip_nel_emergency_encounters_long
     from combined
     group by all
 )
-/*This creates a annual time series per patient, even if they had no activity. Build a complete date spine, then attach costs/activity
+/*This creates a daily time series per patient, even if they had no activity. Build a complete date spine, then attach costs/activity
 Enables longitudinal analysis: Track cost over time, Align patients around intervention date, Compare pre vs post
 Because of the date spine + left join: Patients with no activity still appear. Their cost = 0, avoids bias when calculating averages.
 Revised calculation person level n~1200
  */
 select
-    m.hex_id ,
+    m.hex_id,
     m.local_authority,
+    m.patient_type,
     m.myria_status,
     case when d.date <= m.eligibility_date then 'Pre-intervention' else 'Post-intervention' end as activity_status,
-    count(d.date) as n_days,
-    count(d.date) / 365.0 as n_years,
-    case 
-        when count(d.date) = 0 then null
-        else 365.0 / count(d.date) 
-        end as annualisation_factor,
+    d.date,
     -- cost
     round (sum (ifnull(c.ip_nel_emergency_cost,0)), 10) as ip_nel_emergency_cost,
     round (sum (ifnull(c.ip_elective_cost,0)), 10) as ip_elective_cost,
@@ -213,10 +226,14 @@ select
     round (sum (ifnull(c.ip_nel_emergency_duration,0)), 10) as ip_nel_emergency_duration,
     round (sum (ifnull(c.ip_elective_duration,0)), 10) as ip_elective_duration,
     -- deaths
-    max(case when d.date = m.death_date then 1 else 0 end) as death_flag
+    max(case when d.date = m.death_date then 1 else 0 end) as death_flag,
+    -- encounters banded
+    round (sum (ifnull(c.ip_nel_emergency_encounters_short,0)), 10) as ip_nel_emergency_encounters_short,
+    round (sum (ifnull(c.ip_nel_emergency_encounters_medium,0)), 10) as ip_nel_emergency_encounters_medium,
+    round (sum (ifnull(c.ip_nel_emergency_encounters_long,0)), 10) as ip_nel_emergency_encounters_long
 from member_spine as m
 left join date_range as d -- date spine between 1 year before eligibility date and date of death/current date - 7 days (to allow for incomplete data)
-    on d.date between dateadd(dd, -365, eligibility_date) 
+    on d.date between dateadd(dd, -365, m.eligibility_date) 
         and case when m.death_date < dateadd(dd, -7, current_date()) then m.death_date else dateadd(dd, -7, current_date()) end
 left join fct_person_activity_by_day as c 
     on m.hex_id = c.hex_id
