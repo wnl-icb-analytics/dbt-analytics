@@ -9,13 +9,13 @@
 4.8.26 also testing new propensity matching process with caliper and control re-use up to 3 max
 */
 
-with date_range as (-- Generate days for 2 years
-    select 
-         dateadd('day', seq4() - 700, current_date) as date
-    from 
-        table(generator(rowcount => 700))
-    where 
-        date <= current_date()
+with date_range as (
+    select
+        dateadd(day, date_offset.value::int, '2025-01-01'::date) as date
+    from table(flatten(input => array_generate_range(
+        0,
+        datediff(day, '2025-01-01'::date, current_date()) + 1
+    ))) as date_offset
 )
 --memberspine derived from matched group of patients rather than whole eligible population - select the latest PROPENSITY MATCH FILE
 , member_spine as (
