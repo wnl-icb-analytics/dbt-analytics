@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: stg_ambulance_md_latest
+    description: >
+      Latest version of each incident. 
+      Staging joined to stg_ambulance_md_latest_submission, so only rows from the newest file for
+      each provider, financial year & month are kept.
+      The most recent month is flex and the earlier months are freeze.
+      Same columns as stg_ambulance_master_data.
+      The grain is one row per incident.
+
+    config:
+      meta:
+        owner:
+          name: SusieRahman
+      
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - incident_id
+          config:
+            severity: warn
+
+    columns:
+      - name: incident_id
+        description: Incident ID. Should appear once per incident, apart from 3 known flex incidents with two conveying times.
+        tests:
+          - not_null
+
+      - name: meta_sk_row_id
+        description: Unique ID for each row, supplied in the source data. Tested as unique for financial year 2025 onwards.
+        tests:
+          - not_null
+          - unique

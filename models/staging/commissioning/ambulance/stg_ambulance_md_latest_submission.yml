@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: stg_ambulance_md_latest_submission
+    description: >
+      Short list of files, with no incident data. Holds the newest file for each
+      provider, financial year and month, picked using the highest meta_file_id.
+      Grain is one row per provider, financial year and month.
+
+    config:
+      meta:
+        owner:
+          name: SusieRahman
+
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - meta_provider_code
+              - dlp_financial_year
+              - dlp_financial_month
+
+    columns:
+      - name: meta_file_id
+        description: ID of the newest file for the period. Each file has a unique ID.
+        tests:
+          - not_null
+          - unique
+
+      - name: meta_provider_code
+        description: Code of the provider that submitted the file.
+        tests:
+          - not_null
+
+      - name: dlp_financial_year
+        description: Year the file covers. Looks like a calendar year - to confirm.
+
+      - name: dlp_financial_month
+        description: Month the file covers. Month 1 is January - to confirm.
+
+      - name: meta_partition_date
+        description: First day of the month the file covers.
