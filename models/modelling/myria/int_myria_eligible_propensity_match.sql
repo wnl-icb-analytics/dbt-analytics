@@ -121,7 +121,8 @@ qualify row_number() over(partition by patient_id order by file_date) = 1
     from {{ ref('int_sus_uec_encounter') }} as ae
     inner join eligible_patients as p 
         on ae.sk_patient_id = p.patient_id
-        and ae.start_date between dateadd(day, -365, p.first_file_date) and p.first_file_date
+        and ae.start_date >= dateadd(day, -365, p.first_file_date)
+        and ae.start_date < p.first_file_date
     group by 1
 )
 , sus_op as (
@@ -131,7 +132,8 @@ qualify row_number() over(partition by patient_id order by file_date) = 1
     from {{ ref('int_sus_op_encounter') }} as op
     inner join eligible_patients as p 
         on op.sk_patient_id = p.patient_id
-        and op.start_date between dateadd(day, -365, p.first_file_date) and p.first_file_date
+        and op.start_date >= dateadd(day, -365, p.first_file_date)
+        and op.start_date < p.first_file_date
     group by 1
 )
 
