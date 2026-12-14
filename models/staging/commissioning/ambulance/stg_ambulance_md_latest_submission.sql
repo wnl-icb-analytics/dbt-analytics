@@ -7,20 +7,19 @@
 
 /* 
 Purpose:
-Works out whicg file is the latest submission for each provider, financial year & month.
+Works out which file is the latest submission for each provider, financial year & month.
 The same ambulance incident can appear more than once (ie flex and then freeze).
 This model provides the list of the newest file for each period only containing file ids
-an the period each file covers.
+and the period each file covers.
 stg_ambulance_md_latest joins the staging table (stg_ambulance_master_data) to this model, 
 so that only the rows from the newest files are kept and each ambulance incident appears once.
-
 
 Grain:
 One row per provider, financial year & month, holding the newest file.
 
 Key Features:
-Picks the newest file using the highest meta_file_id as there is no loaded date column.
-Used by stg_ambulance_md_latest which inner joins to this model.
+- Picks the newest file using the highest meta_file_id as there is no loaded date column.
+- Used by stg_ambulance_md_latest which inner joins to this model.
 
 Known Limitations: 
 meta_file_id is assumed to increase with load order.
