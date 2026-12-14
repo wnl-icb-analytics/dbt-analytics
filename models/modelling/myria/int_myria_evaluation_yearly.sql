@@ -9,13 +9,14 @@ myria_status = cohort/group (e.g. treatment vs control),activity_status = pre vs
 So each row = one cohort × pre/post period
 */
 
-with yearly_agg_by_patient (
+with yearly_agg_by_patient as (
     select
         hex_id,
         patient_type,
         myria_status,
         activity_status,
         count(*) as n_days,
+        count(*) / 365.0 as n_years,
         -- calculate how much the timeframe within each period must be scale to equate to a year.
         -- Small observed timeframes are capped at 4x annualisation to avoid extreme outliers (e.g. 1 day of activity is scaled to 365 days)
         least(case 

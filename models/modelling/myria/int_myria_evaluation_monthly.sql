@@ -27,7 +27,7 @@ select
     sum(d.ip_nel_emergency_duration) as ip_nel_emergency_duration,
     sum(d.ip_elective_duration) as ip_elective_duration,
     -- deaths
-    sum(case when d.date = m.death_date then 1 else 0 end) as death_flag,
+    sum(d.death_flag) as patient_deaths,
     -- encounters banded
     sum (d.ip_nel_emergency_encounters_short) as ip_nel_emergency_encounters_short,
     sum (d.ip_nel_emergency_encounters_medium) as ip_nel_emergency_encounters_medium,
