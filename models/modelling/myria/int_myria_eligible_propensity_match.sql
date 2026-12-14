@@ -3,14 +3,17 @@
         materialized='table',
         tags=['myria_eval'])
 }}
-/*JUNE 30th UPDATE FIND ALL PATIENTS ELIGIBLE FOR EVALUATIon USING USING THE DATES THAT MATCH THE RFL SUBMISSIonS. THIS FILE WILL AUTOMATICALLY UPDATE WHEN NEW SUBMISSIonS 
+/*JUNE 30th UPDATE FIND ALL PATIENTS ELIGIBLE FOR EVALUATION USING USING THE DATES THAT MATCH THE RFL SUBMISSIONS. THIS FILE WILL AUTOMATICALLY UPDATE WHEN NEW SUBMISSIONS 
 TO RFL ARE ADDED AND THE LATEST ENROLLMENT FILE IS ADDED from DOCCLA
 4th August 2026 - onboarded days calculation changed to use discharged date if available not current date.
+12th December 2026 - added prior year activity, and demographics at point of eligibility
 */
 with submission_dates as (
 select distinct file_date
 from {{ ref('stg_myria_rfl_submission_patients') }}
---from STAGING.MYRIA.STG_MYRIA_RFL_SUBMISSIon_PATIENTS
+where file_date <= '2026-07-14' 
+-- enrolment was paused after this date, so subsequent files should not be treated as waves
+-- or file_date >= 'resume date once known' -- add this line once enrolment resumes to include new waves of patients
 )
 -- CREATE TOTAL POOL OF ELIGIBLE PATIENTS ON EACH SUBMISSION DATE, INCLUDING CONTROL GROUP
 , total_pool as (
@@ -25,6 +28,7 @@ liver_failure, osteoporosis, parkinsons_disease, peripheral_vascular_disease,
 pulmonary_heart_disease, rheumatoid_arthritis, severe_interstitial_lung_disease,
 dbt_valid_from, dbt_valid_to, 'submission_patients' as patient_type
 from {{ ref('fct_person_myria_high_risk_patients_published_snapshot') }}
+--from modelling.dbt_snapshots.fct_person_myria_high_risk_patients_published_snapshot -- use in dev branches
 union all 
 select patient_id, local_authority, most_recent_nel_admission_date, 
 nel_ip_admissions_last_24_months, nel_ip_admissions_last_12_months, 
@@ -37,6 +41,7 @@ liver_failure, osteoporosis, parkinsons_disease, peripheral_vascular_disease,
 pulmonary_heart_disease, rheumatoid_arthritis, severe_interstitial_lung_disease,
 dbt_valid_from, dbt_valid_to, 'control_group' as patient_type
 from {{ ref('fct_person_myria_control_group_published_snapshot') }}
+--from modelling.dbt_snapshots.fct_person_myria_control_group_published_snapshot -- use in dev branches
 )
 -- FIND THE INFORMATION FOR ELIGIBLE PATIENTS ON THE FIRST (SUBMISSION) DATE THEY BECAME ELIGIBLE
 ,eligible_patients AS ( 
@@ -86,6 +91,50 @@ join total_pool s
 --select earliest appearance of person in the snapshots
 qualify row_number() over(partition by patient_id order by file_date) = 1
 )
+, patient_lookback_window as (
+    select p.patient_id,
+        p.first_file_date,
+        date(dateadd(day, f.value::int, p.first_file_date)) as x_date
+    from eligible_patients as p, lateral flatten(input => array_generate_range(-365, 0)) as f
+)
+, sus_apc as(
+    select 
+        apc.sk_patient_id as patient_id,
+        sum(case when apc.admission_method_group = 'Non-elective - emergency' and dt.x_date = apc.start_date then 1 else 0 end) as y0_nel_admissions,
+        sum(case when apc.admission_method_group = 'Non-elective - emergency' and dt.x_date > apc.start_date then 1 else 0 end) as y0_nel_beddays,
+        round(sum(case when apc.admission_method_group = 'Non-elective - emergency' 
+            then apc.cost / (1 + datediff(day, apc.start_date, coalesce(apc.end_date, dt.first_file_date))) else 0 end), 2) as y0_nel_cost,
+        sum(case when apc.admission_method_group = 'Elective' and dt.x_date = apc.start_date then 1 else 0 end) as y0_el_admissions
+    from {{ ref('int_sus_apc_encounter') }} as apc
+    inner join patient_lookback_window as dt 
+        on apc.sk_patient_id = dt.patient_id
+        and dt.x_date between apc.start_date and coalesce(apc.end_date, dt.first_file_date)
+    where apc.spec_comm_flag = 'N'
+        and apc.admission_method_group in ('Non-elective - emergency', 'Elective')
+    group by 1
+)
+, sus_ae as (
+    select 
+        ae.sk_patient_id as patient_id,
+        count(*) as y0_ae_attendances,
+        round(sum(ae.cost), 2) as y0_ae_cost
+    from {{ ref('int_sus_uec_encounter') }} as ae
+    inner join eligible_patients as p 
+        on ae.sk_patient_id = p.patient_id
+        and ae.start_date between dateadd(day, -365, p.first_file_date) and p.first_file_date
+    group by 1
+)
+, sus_op as (
+    select 
+        op.sk_patient_id as patient_id
+        , count(*) as y0_op_encounters
+    from {{ ref('int_sus_op_encounter') }} as op
+    inner join eligible_patients as p 
+        on op.sk_patient_id = p.patient_id
+        and op.start_date between dateadd(day, -365, p.first_file_date) and p.first_file_date
+    group by 1
+)
+
 --USING OLIDS match HISTORICAL DEMOGRAPHICS RATHER THAN CURRENT 
 , demographic_information as (
         select
@@ -99,20 +148,23 @@ qualify row_number() over(partition by patient_id order by file_date) = 1
         p.death_date_approx as death_date,
         p.gender, -- expected: 'male', 'female' or 'unknown'
         --Calculating age by: Taking the year difference, Subtracting 1 if the birthday hasn’t occurred yet this year- expected: 0-100 or null 
-        datediff(year, p.birth_date_approx, current_date) -
+        datediff(year, p.birth_date_approx, first_file_date) -
         case 
-        when date_part(dayofyear, p.birth_date_approx) > date_part(dayofyear, current_date) then 1 else 0 end as age_years,
+        when date_part(dayofyear, p.birth_date_approx) > date_part(dayofyear, first_file_date) then 1 else 0 end as age_years,
        -- p.age as age_years, --compare
         p.imd_decile_25 as imd_decile,
-        case when dc.person_id is not null then 1 else 0 end as is_care_home,
+        case when ch.person_id is not null then 1 else 0 end as is_care_home,
         p.ethnicity_category as ethnicity_group 
     from eligible_patients e
-    left join {{ ref('dim_person_demographics_basic') }} pds on e.patient_id = pds.sk_patient_id
-    --left join REPORTING.COMMISSIonING_REPORTING.DIM_PERSon_DEMOGRAPHICS_BASIC pds on e.patient_id = pds.sk_patient_id
-    left join {{ ref('dim_person_demographics_historical') }} p on e.patient_id = p.sk_patient_id
-    --left join REPORTING.OLIDS_PERSon_DEMOGRAPHICS.DIM_PERSon_DEMOGRAPHICS_HISTORICAL p on e.patient_id = p.sk_patient_id
-    left join {{ ref('dim_person_care_home') }} dc on p.person_id = dc.person_id
-    --left join REPORTING.OLIDS_PERSon_STATUS.DIM_PERSon_CARE_HOME dc on p.person_id = dc.person_id
+    left join {{ ref('dim_person_demographics_basic') }} pds 
+        on e.patient_id = pds.sk_patient_id
+    left join {{ ref('dim_person_demographics_historical') }} p 
+        on e.patient_id = p.sk_patient_id
+        and p.effective_start_date < date(e.first_file_date)
+        and (p.effective_end_date >= date(e.first_file_date) or p.effective_end_date is null)
+    left join {{ ref('dim_person_care_home') }} ch
+        on e.patient_id = ch.sk_patient_id
+        and ch.latest_residence_date < date(e.first_file_date)
     --include all historical OLIDS records as latest period_sequence - ie latest but if there is no match to OLIDS then keep in but flag
     qualify p.sk_patient_id is null or row_number() over (partition by p.sk_patient_id order by period_sequence desc) = 1  
    )
@@ -151,6 +203,14 @@ select
     d.most_recent_nel_admission_date,
     d.days_since_nel_admission,
     d.nel_ip_admissions_last_24_months as nel_admissions_2_years,
+    -- Prior year activity
+    coalesce(apc.y0_nel_admissions, 0) as y0_nel_admissions,
+    coalesce(apc.y0_nel_beddays, 0) as y0_nel_beddays,
+    coalesce(apc.y0_nel_cost, 0) as y0_nel_cost,
+    coalesce(apc.y0_el_admissions, 0) as y0_el_admissions,
+    coalesce(ae.y0_ae_attendances, 0) as y0_ae_attendances,
+    coalesce(ae.y0_ae_cost, 0) as y0_ae_cost,
+    coalesce(op.y0_op_encounters, 0) as y0_op_encounters,
    -- d.nel_ip_admissions_last_12_months,
     d.barnet_hospital_count,
     d.rfl_count,
@@ -179,6 +239,9 @@ from demographic_information d
 -- Enrolled status from the canonical Myria table, using the latest enrolled snapshot.
 -- Filtering to a single file_date keeps one row per patient (the append table holds one
 -- row per patient per file) and auto-advances as new Doccla files are loaded.
+left join sus_apc as apc on d.patient_id = apc.patient_id
+left join sus_ae as ae on d.patient_id = ae.patient_id
+left join sus_op as op on d.patient_id = op.patient_id
 left join (
     select * from {{ ref('stg_myria_enrolled_patients') }}
     --SELECT * from STAGING.MYRIA.STG_MYRIA_ENROLLED_PATIENTS
