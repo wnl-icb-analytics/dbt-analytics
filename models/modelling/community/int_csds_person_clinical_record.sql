@@ -3,15 +3,15 @@
     unique_key=['source_record_type', 'source_record_id'], on_schema_change='fail',
     cluster_by=['sk_patient_id', 'coalesce(clinical_record_at, clinical_record_date::timestamp_ntz)'], tags=['person_clinical_record', 'daily'],
     pre_hook="{{ navigation_build_warehouse() }}",
-    post_hook=["{{ navigation_remove_withdrawn_records([('clinical_record', 'fct_csds_clinical_record', 'source_record_id')]) }}", "{{ navigation_build_warehouse(restore=true) }}"]
+    post_hook=["{{ navigation_remove_withdrawn_records([('clinical_record', 'fct_csds_clinical_record', 'clinical_record_id')]) }}", "{{ navigation_build_warehouse(restore=true) }}"]
 ) }}
 
 select
-    {{ dbt_utils.generate_surrogate_key(["'CSDS'", 's.source_record_id']) }} as clinical_record_id,
+    {{ dbt_utils.generate_surrogate_key(["'CSDS'", 's.clinical_record_id']) }} as clinical_record_id,
     s.sk_patient_id::varchar as sk_patient_id,
     s.person_id::varchar as source_person_id,
     'clinical_record'::varchar as source_record_type,
-    s.source_record_id::varchar as source_record_id,
+    s.clinical_record_id::varchar as source_record_id,
     s.clinical_record_type::varchar as clinical_record_type,
     s.clinical_date::date as clinical_record_date,
     iff(s.clinical_time_precision = 'timestamp', s.clinical_at, null)::timestamp_ntz as clinical_record_at,
@@ -46,7 +46,7 @@ select
     end::varchar as mapped_code_name,
     iff(mapped_code is not null, 'SNOMED CT', null)::varchar as mapped_coding_system,
     case
-        when s.is_care_activity_linked and s.is_care_activity_person_consistent is distinct from false then s.care_activity_source_record_id::varchar
+        when s.is_care_activity_linked and s.is_care_activity_person_consistent is distinct from false then s.activity_occurrence_id::varchar
         when s.is_referral_person_consistent is distinct from false then s.referral_id::varchar
     end as parent_record_id,
     case

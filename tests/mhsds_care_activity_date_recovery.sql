@@ -12,7 +12,7 @@ select
     , a.care_activity_at
     , a.care_activity_time_precision
     , a.care_activity_time_basis
-from {{ ref('fct_mhsds_care_activity') }} as a
+from {{ ref('fct_mhsds_care_activity_mhs202') }} as a
 inner join {{ ref('stg_mhsds_care_activity') }} as s on a.mhs202_uniq_id = s.mhs202_uniq_id
 left join {{ ref('stg_mhsds_carecontact') }} as c
     on a.uniq_submission_id = c.uniq_submission_id

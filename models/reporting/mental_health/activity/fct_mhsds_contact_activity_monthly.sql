@@ -21,7 +21,7 @@ with activity as (
             as recorded_attended_duration_minutes
         , count_if(is_attended and clinical_contact_duration_minutes is null)
             as n_attended_contacts_with_missing_duration
-    from {{ ref('fct_mhsds_care_contact') }}
+    from {{ ref('fct_mhsds_care_contact_mhs201') }}
     group by 1, 2, 3, 4, 5
 )
 select

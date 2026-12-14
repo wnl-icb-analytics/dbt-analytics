@@ -66,12 +66,12 @@ select
         else 'referral'
     end as parent_record_type,
     case parent_record_type
-        when 'care_activity' then 'fct_mhsds_care_activity'
-        when 'referral' then 'fct_mhsds_referral'
+        when 'care_activity' then 'fct_mhsds_care_activity_mhs202'
+        when 'referral' then 'fct_mhsds_referral_mhs101'
     end as parent_model_name,
     iff(parent_record_id is not null, 'recorded_parent', null)::varchar as relationship_type
 from {{ ref('fct_mhsds_clinical_record') }} as s
-left join {{ ref('fct_mhsds_referral') }} as pr
+left join {{ ref('fct_mhsds_referral_mhs101') }} as pr
     on s.referral_source_record_id = pr.source_record_id
 left join {{ ref('snomed_concept') }} as source_snomed
     on trim(s.clinical_code) = source_snomed.snomed_code
