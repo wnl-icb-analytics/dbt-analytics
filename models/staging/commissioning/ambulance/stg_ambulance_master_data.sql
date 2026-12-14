@@ -43,6 +43,9 @@ SELECT
     , "DLP_BASELINE_FINANCIAL_MONTH" as dlp_baseline_financial_month
     , "META_VERSION_ID" as meta_version_id
     , "META_SK_ROW_ID" as meta_sk_row_id
+    , meta_file_id
+    , meta_provider_code
+    , meta_partition_date
 
     -------------------------------------------------------------------------
     -- Incident Identifiers
