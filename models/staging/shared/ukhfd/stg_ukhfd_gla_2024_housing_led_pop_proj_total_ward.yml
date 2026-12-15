@@ -1,0 +1,46 @@
+models:
+  - name: stg_ukhfd_gla_2024_housing_led_pop_proj_total_ward
+    description: "Staging model for GLA 2024 housing-led population projections at ward level, including population year, variant, sex and age."
+    config:
+      meta:
+        owner:
+          name: KateHomer55
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1
+    columns:
+      - name: Release_Date
+        description: "Release date of the source data."
+      - name: Projection_Base_Year
+        description: "Base year used for the population projection."
+      - name: Population_Year
+        description: "Year to which the population estimate or projection relates."
+      - name: GSS_Code
+        description: "Geographic GSS code supplied in the source."
+      - name: Area_Code
+        description: "Area code supplied in the source."
+      - name: Component
+        description: "Population projection component."
+      - name: Variant
+        description: "Projection variant, such as low, central or high."
+      - name: Sex
+        description: "Sex category, including total where provided."
+      - name: Age
+        description: "Age category, including total where provided."
+      - name: Population_Estimate_Or_Projection_Value
+        description: "Numeric population estimate or projection value."
+      - name: Population_Estimate_Or_Projection_Value_Str
+        description: "String representation of the population estimate or projection value."
+      - name: Effective_Snapshot_Date
+        description: "Effective date of the source snapshot."
+      - name: DataSourceFileForThisSnapshot_Version
+        description: "Version of the source file associated with the snapshot."
+      - name: Report_Period_Length
+        description: "Reporting period classification supplied in the source."
+      - name: Unique_ID
+        description: "Unique identifier supplied in the source."
+      - name: AuditKey
+        description: "Audit key supplied in the source."
+
+        
