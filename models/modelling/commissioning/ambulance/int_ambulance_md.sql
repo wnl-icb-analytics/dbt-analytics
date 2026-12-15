@@ -35,10 +35,12 @@ Known Limitations:
 SELECT  latest.*
         , lcc.chief_complaint_code_desc as chief_complaint_description
         , lct.call_type_meaning as call_type_description
-    
+        , ldc.ampds_code_desc as determinant_code_description
 
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
-LEFT JOIN {{ref('las_chief_complaint')}} as lcc
-    ON upper(trim(latest.chief_complaint_code)) = upper(trim(lcc.chief_complaint_code))
-LEFT JOIN {{ref('las_call_types')}} as lct
-    ON upper(trim(latest.call_type)) = upper(trim(lct.call_type))
+    LEFT JOIN {{ref('las_chief_complaint')}} as lcc
+        ON upper(trim(latest.chief_complaint_code)) = upper(trim(lcc.chief_complaint_code))
+    LEFT JOIN {{ref('las_call_types')}} as lct
+        ON upper(trim(latest.call_type)) = upper(trim(lct.call_type))
+    LEFT JOIN {{ref('las_determinant_codes')}} as ldc
+        ON upper(trim(latest.determinant_code)) = upper(trim(ldc.ampds_code))
