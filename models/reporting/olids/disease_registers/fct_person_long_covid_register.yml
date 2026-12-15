@@ -45,15 +45,15 @@ models:
           - unique
           - not_null
       - name: age
-        description: Current age in years
+        description: Approximate age in years at the build date or at death for deceased people. Null if the required birth or death information is missing.
       - name: is_on_register
         description: Always true; only people on the register are included
       - name: earliest_diagnosis_date
-        description: Earliest long COVID diagnosis
+        description: Earliest long COVID diagnosis. An undated diagnosis contributes 1900-01-01.
       - name: latest_diagnosis_date
-        description: Latest long COVID diagnosis
+        description: Latest long COVID diagnosis. A value of 1900-01-01 means all diagnoses are undated.
       - name: latest_resolved_date
-        description: Latest Post-COVID-19 syndrome resolved code; null or earlier than the latest diagnosis
+        description: Latest Post-COVID-19 syndrome resolved code. Null if no resolution was recorded. Any resolution precedes the latest diagnosis.
       - name: total_long_covid_diagnoses
         description: Distinct long COVID diagnosis readings (person, concept, clinical date)
       - name: all_long_covid_concept_codes
