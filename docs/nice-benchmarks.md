@@ -32,13 +32,15 @@ comparison use inclusive targets.
 
 Clinic readings qualify. Complete home averages take priority over self-reported or
 unspecified home readings on the same date. Single home readings count when no complete
-average exists. Night-time averages and minimum or maximum ABPM readings are excluded before pairing;
-daytime (day-interval) averages are preferred, and 24-hour averages are a same-day fallback.
-Unspecified ABPM ranks between daytime and 24-hour averages, with valid complete readings
-preferred before this priority. These selection rules follow the local decision in
-[issue #1440](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1440#issuecomment-6223398952)
-and its review. The waking-hours basis is described in
-[NICE NG136](https://www.nice.org.uk/guidance/ng136/chapter/Recommendations).
+average exists. Exclude explicit 24-hour and night-time ABPM averages and minimum or
+maximum readings before pairing. Prefer valid complete readings, then daytime averages
+over averages with an unspecified period.
+
+[NICE NG136 recommendation 1.4.22](https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#monitoring-treatment-and-blood-pressure-targets)
+specifies waking-hour averages for monitoring treatment. Retaining unspecified averages
+is a local fallback because the codes do not establish the recording period.
+The daily minima and context selection rules are local decisions for
+[issue #1440](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1440).
 
 The original figures below predate this selection update. Revalidation uses the same
 March NCL geography and period, with published practice membership. Applying inclusive

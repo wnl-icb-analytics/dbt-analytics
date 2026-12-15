@@ -14,14 +14,20 @@ WITH reading_rows AS (
         result_value,
         is_systolic_row,
         is_diastolic_row,
-        CASE bp_context
-            WHEN 'ABPM_DAY' THEN 1
-            WHEN 'ABPM_24H' THEN 3
-            ELSE 2
-        END AS monitoring_priority
+        IFF(bp_context = 'ABPM_DAY', 1, 2) AS monitoring_priority
     FROM {{ ref('int_blood_pressure_observations_base') }}
     WHERE effective_date::DATE <= CURRENT_DATE()
-        AND bp_context NOT IN ('ABPM_NIGHT', 'ABPM_MIN_MAX')
+        AND bp_context NOT IN ('ABPM_NIGHT', 'ABPM_MIN_MAX', 'ABPM_24H')
+),
+
+-- Keep the identifier and save time from the same observation, independently of the minima.
+ranked_components AS (
+    SELECT *,
+        ROW_NUMBER() OVER (
+            PARTITION BY person_id, reading_date, bp_context_group, reading_id, is_home_average, monitoring_priority
+            ORDER BY date_recorded DESC NULLS LAST, observation_id DESC
+        ) AS save_rank
+    FROM reading_rows
 ),
 
 complete_readings AS (
@@ -41,8 +47,8 @@ complete_readings AS (
             MAX(IFF(is_diastolic_row, result_value, NULL)))
         ELSE MAX(IFF(is_diastolic_row, result_value, NULL)) END AS diastolic_value,
         MAX(date_recorded) AS date_recorded,
-        MAX(observation_id) AS observation_id
-    FROM reading_rows
+        MAX(IFF(save_rank = 1, observation_id, NULL)) AS observation_id
+    FROM ranked_components
     GROUP BY person_id, reading_date, bp_context_group, reading_id, is_home_average, monitoring_priority
     HAVING systolic_value IS NOT NULL AND diastolic_value IS NOT NULL
 ),

@@ -31,11 +31,11 @@ models:
     data_tests: [not_null]
     description: CLINIC, HOME or ABPM. Components never cross these groups.
   - name: systolic_value
-    description: Independent minimum valid systolic in mmHg; latest complete reading value on an invalid-only
-      date.
+    description: Independent minimum valid systolic in mmHg. On invalid-only dates, the selected complete
+      value after home and ABPM preferences apply.
   - name: diastolic_value
-    description: Independent minimum valid diastolic in mmHg; latest complete reading value on an invalid-only
-      date.
+    description: Independent minimum valid diastolic in mmHg. On invalid-only dates, the selected complete
+      value after home and ABPM preferences apply.
   - name: is_valid_bp
     description: Both daily values are plausible and systolic exceeds diastolic.
   - name: is_home_bp_event
@@ -132,12 +132,12 @@ unit_tests:
           (-14414, '2026-08-01', 'SYN_SELF', 'SYN_SELFD', '2026-08-03', 80, FALSE, TRUE, 'HOME', 'HOME_SELF_REPORTED'),
           (-14415, '2026-08-01', 'SYN_DAY_OLD', 'SYN_DAY_OLDS', '2026-08-03', 150, TRUE, FALSE, 'ABPM', 'ABPM_DAY'),
           (-14415, '2026-08-01', 'SYN_DAY_OLD', 'SYN_DAY_OLDD', '2026-08-03', 95, FALSE, TRUE, 'ABPM', 'ABPM_DAY'),
-          (-14415, '2026-08-02', 'SYN_24_FALLBACK', 'SYN_24_FALLBACKS', '2026-08-03', 120, TRUE, FALSE, 'ABPM', 'ABPM_24H'),
-          (-14415, '2026-08-02', 'SYN_24_FALLBACK', 'SYN_24_FALLBACKD', '2026-08-03', 70, FALSE, TRUE, 'ABPM', 'ABPM_24H'),
+          (-14415, '2026-08-02', 'SYN_24_NEWER', 'SYN_24_NEWERS', '2026-08-03', 120, TRUE, FALSE, 'ABPM', 'ABPM_24H'),
+          (-14415, '2026-08-02', 'SYN_24_NEWER', 'SYN_24_NEWERD', '2026-08-03', 70, FALSE, TRUE, 'ABPM', 'ABPM_24H'),
           (-14415, '2026-08-01', 'SYN_24_SAME_DAY', 'SYN_24_SAME_DAYS', '2026-08-03', 120, TRUE, FALSE, 'ABPM', 'ABPM_24H'),
           (-14415, '2026-08-01', 'SYN_24_SAME_DAY', 'SYN_24_SAME_DAYD', '2026-08-03', 70, FALSE, TRUE, 'ABPM', 'ABPM_24H'),
-          (-14416, '2026-08-01', 'SYN_FALLBACK_14416', 'SYN_FALLBACK_14416S', '2026-08-03', 120, TRUE, FALSE, 'ABPM', 'ABPM_24H'),
-          (-14416, '2026-08-01', 'SYN_FALLBACK_14416', 'SYN_FALLBACK_14416D', '2026-08-03', 70, FALSE, TRUE, 'ABPM', 'ABPM_24H'),
+          (-14416, '2026-08-01', 'SYN_ONLY_24H', 'SYN_ONLY_24HS', '2026-08-03', 120, TRUE, FALSE, 'ABPM', 'ABPM_24H'),
+          (-14416, '2026-08-01', 'SYN_ONLY_24H', 'SYN_ONLY_24HD', '2026-08-03', 70, FALSE, TRUE, 'ABPM', 'ABPM_24H'),
           (-14417, '2026-08-01', 'SYN_FALLBACK_14417', 'SYN_FALLBACK_14417S', '2026-08-03', 120, TRUE, FALSE, 'ABPM', 'ABPM_UNSPECIFIED'),
           (-14417, '2026-08-01', 'SYN_FALLBACK_14417', 'SYN_FALLBACK_14417D', '2026-08-03', 70, FALSE, TRUE, 'ABPM', 'ABPM_UNSPECIFIED'),
           (-14418, '2026-08-01', 'SYN_FALLBACK_14418', 'SYN_FALLBACK_14418S', '2026-08-03', 120, TRUE, FALSE, 'HOME', 'HOME_SELF_REPORTED'),
@@ -246,22 +246,6 @@ unit_tests:
       bp_context_group: ABPM
       systolic_value: 150
       diastolic_value: 95
-      is_valid_bp: true
-      is_home_bp_event: false
-      is_abpm_bp_event: true
-    - person_id: -14415
-      reading_date: '2026-08-02'
-      bp_context_group: ABPM
-      systolic_value: 120
-      diastolic_value: 70
-      is_valid_bp: true
-      is_home_bp_event: false
-      is_abpm_bp_event: true
-    - person_id: -14416
-      reading_date: '2026-08-01'
-      bp_context_group: ABPM
-      systolic_value: 120
-      diastolic_value: 70
       is_valid_bp: true
       is_home_bp_event: false
       is_abpm_bp_event: true
