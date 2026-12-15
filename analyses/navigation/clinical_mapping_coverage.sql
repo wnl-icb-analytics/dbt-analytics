@@ -10,6 +10,7 @@ with records as (
 )
 select
     r.source_dataset,
+    iff(grouping(r.source_coding_system) = 1, 'Dataset total', 'Mapping breakdown') as summary_level,
     r.source_coding_system,
     r.snomed_mapping_method,
     r.is_snomed_mapping_assured,
@@ -28,5 +29,8 @@ left join {{ ref('snomed_concept') }} as source_concept
     and r.source_coding_system like 'SNOMED CT%'
 left join {{ ref('snomed_concept') }} as mapped_concept
     on r.mapped_code = mapped_concept.snomed_code
-group by r.source_dataset, r.source_coding_system, r.snomed_mapping_method, r.is_snomed_mapping_assured
-having count(*) >= 100
+group by grouping sets (
+    (r.source_dataset),
+    (r.source_dataset, r.source_coding_system, r.snomed_mapping_method, r.is_snomed_mapping_assured)
+)
+having grouping(r.source_coding_system) = 1 or count(*) >= 100

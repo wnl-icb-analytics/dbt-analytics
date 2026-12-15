@@ -444,3 +444,9 @@ awaiting deployment or sharing the merge group before queueing. The queue
 rebuilds modified models and any models between them in DEV. Production also
 rebuilds downstream models. A `[skip deploy]` marker would skip production
 deployment without changing the required DEV build.
+
+If the production state manifest is missing or cannot be downloaded, deployment
+falls back to a full build without the label's refresh flag. Restore the state
+manifest before deploying or explicitly run a full refresh of the CSDS, MHSDS
+and ECDS clinical adapters after building their upstream models. Rebuild their
+consumers before treating the deployment as complete.
