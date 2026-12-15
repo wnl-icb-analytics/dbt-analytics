@@ -4,11 +4,15 @@ This page lists the model coverage of all 192 NICE general practice indicators.
 Network and system indicators are out of scope. Comparisons with published data are in
 [nice-benchmarks.md](nice-benchmarks.md).
 
+See [how a diabetes check appears in the register and indicator tables](olids-registers.md).
+
 ## Querying results
 
 Use the practice achievement tables for counts and percentages. Sum the numerator and
 denominator for totals rather than averaging practice percentages. Monthly results use the
-current PCN and borough mapping.
+current PCN and borough mapping. For secondary use, check the approved population
+before using these totals. Once records have been grouped by practice, you cannot
+apply individual opt-outs.
 
 ```sql
 SELECT
@@ -53,7 +57,7 @@ Lower thresholds apply only to recorded higher-risk ethnic groups; unknown ethni
 thresholds. This differs from the NICE wording, which lowers thresholds for everyone not recorded as White.
 The shared live autism, frailty and NDH registers can use future-dated records. Their monthly register
 models restrict evidence to what was known by month-end.
-`Planned` means further code lists, data or agreed rules are needed.
+`Not built` means there is no measure model. The table gives the reason for each gap.
 Percentages in `Not built` rows describe coded activity. Missing coding does not establish that
 care was absent.
 

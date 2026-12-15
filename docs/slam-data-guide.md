@@ -1,6 +1,15 @@
-# SLAM Data: Source-to-Staging Methodology
+# SLAM contract data in `STAGING.SLAM`
 
-How the four SLAM contract-monitoring feeds (ACM, PLCM, DrPLCM, DePLCM) are transformed between a provider's submission and the tables in `STAGING`. Each stage states the problem it addresses and the method applied.
+For the costs attributed to patients and comparisons between areas, see
+[costs and the resource index](costs.md).
+
+This guide follows the four SLAM contract feeds (ACM, PLCM, DrPLCM and DePLCM)
+through the checks that turn provider submissions into monthly figures.
+
+For monthly totals, use `STAGING.SLAM.STG_LSACM_LATEST` (aggregate activity and
+prices), `STG_LSPLCM_LATEST` (patient-level activity), `STG_LSDRPLCM_LATEST`
+(drugs) or `STG_LSDEPLCM_LATEST` (devices). The tables without `_LATEST` keep
+earlier submissions too. A provider can correct a previous month's figures.
 
 ## The pipeline
 
@@ -25,14 +34,16 @@ How the four SLAM contract-monitoring feeds (ACM, PLCM, DrPLCM, DePLCM) are tran
 6. DATA_LAKE.SDL.<FEED>     materialised tables, loaded nightly, with the META_*
         │                   tables tracking files, exceptions and row coverage
         ▼
-7. STAGING.<FEED>.STG_*     dbt staging: cleaned dv_ fields, sparse columns
-        │                   dropped, tested on every refresh
+7. STAGING.SLAM.STG_*       dbt staging: cleaned dv_ fields, sparse columns
+        │                   dropped, all submission versions retained
         ▼
-8. STG_*_LATEST views       current provider statement per (provider, FY, month) -
-                            the reporting entry points
+8. STG_*_LATEST views       current statement for each provider, file site and
+                            activity month, including parallel contracts
 ```
 
 Stages 1–6 are the platform pipeline (Snowflake-Deployment repo, `services_data_local`). Stages 7–8 are this dbt project.
+The [scheduled workflow](../.github/workflows/dbt-scheduled.yml) also refreshes
+SDL at 09:00 and 13:00 UK time. It can reuse unchanged tables within the day.
 
 ## 2–3. Positional storage and layout resolution
 
@@ -98,20 +109,22 @@ Materialised nightly from the `_mapped` views. Minimal cleaning by design: canon
 
 ## 7. STAGING tables (dbt)
 
-Grain stays 1:1 with `DATA_LAKE.SDL` — same rows, no joins to other data, no business logic.
+The four staging tables keep one row per `DATA_LAKE.SDL` source row. They use
+the file registry for submission details and the organisation dictionary for
+provider codes. The tables retain earlier submissions for comparison.
 
 | Field | Method | Failure behaviour |
 |---|---|---|
-| `dv_financial_year` | Validated to `'YYYYYY'`; accepts `202526`, `2025/26`, `2025-26`, `2025-2026`; second year must follow the first | Junk (`215551`) and ambiguous bare years (`2020`) → NULL, then the FY token in the platform file name (`PLCM_2627_InformationStandard...`), then derived from the activity date (PLD feeds — see below) |
+| `dv_financial_year` | Validated to `'YYYYYY'`; accepts `202526`, `2025/26`, `2025-26`, `2025-2026`; second year must follow the first | Only LSACM accepts a bare year between 2015 and 2030 as the start year (`2020` becomes `202021`). For invalid or missing years, try the file name (`PLCM_2627_InformationStandard...`), then the activity date on patient-level feeds. |
 | `dv_financial_month` | Whole number 1 (April) – 12 (March) | Junk and fractional values → NULL, then derived from the activity date (PLD feeds) |
-| `dv_financial_period_source` | Records per row which of the three sources supplied the period: `stated`, `file_name` or `activity_date` | NULL when the period is unrecoverable |
+| `dv_financial_period_source` | Records `stated`, `file_name` or `activity_date` depending on the fallback used | Can still show a year source if the month is missing. Check both period fields. |
 | `dv_total_cost` and all price/activity/quantity fields | Parsed to `NUMBER(38,6)` when the whole value is a number: pound signs and spaces removed, commas removed only in thousands groups, accounting-style `(1,234.56)` → negative, exponents (`4.97E-13`) accepted | Text (`TBC`, `100mg + 200mg`), Excel errors (`#DIV/0!`), decimal commas (`1,5`) → NULL; drug quantity text stays in `drug_quantity_raw` |
 | `dv_dataset_created_at` | Provider's `DATE_AND_TIME_DATA_SET_CREATED` parsed across every format found in profiling (ISO, UK, US AM/PM, Excel serial numbers, several broken variants) | Unparseable values → NULL |
-| `dv_provider_code` | ODS code cleaned via the Dictionary: site-suffixed codes that are not valid org codes resolve to the parent (`RAS00` → `RAS`) | — |
+| `dv_provider_code` | Uses the row's provider code, or the file provider code if absent. Keeps codes listed as type 41 in the organisation dictionary | Otherwise takes the first three characters (`RAS00` → `RAS`). This does not verify the parent. |
 | Activity/clinical dates | Parsed from ISO, UK `DD/MM/YYYY` and `DD-MM-YYYY`, `DD-Mon-YY(YY)`, two-digit-year `DD/MM/YY`, US `MM/DD/YYYY` only when it carries an AM/PM time (SQL Server exports), and Excel serial day numbers for 2000–2030 | Unparseable, time-only artefacts (`mm:ss.s`) → NULL |
 | Column pruning | Columns <5% populated dropped (LSPLCM: 580 → ~60) | Originals remain in DATA_LAKE.SDL |
 
-**Activity-date period derivation (PLD, Drugs, Devices).** Providers bill by activity date, so when the stated period and the file-name token both fail, the period is derived from the feed's activity date: PLD uses the activity end/start dates (including the plain-named columns used by pre-Sep-2021 layouts), Drugs the dispensed then delivery date, Devices the implantation then insertion date. The rule was validated before adoption: where both a stated period and an activity date exist, the months agree at 99.86% (PLD, 531m rows), 99.85% (Drugs) and 98.8% (Devices), with year-and-month jointly matching at 99.71% (Drugs); the drug delivery date agrees 100%. The derived periods were also checked against the independent load timestamp: 0.00% are logically impossible (activity after the file was loaded) vs 0.03% of provider-stated periods, with a tighter lag distribution — the derivation is measurably cleaner than the field it backfills around. Dates are gated to plausible values (April 2015 – today) so junk cannot create phantom periods. ACM is excluded — it is an aggregate feed with no activity dates. `dv_financial_period_source` makes every row's provenance visible.
+**Activity-date period derivation (PLD, Drugs, Devices).** If the year or month is still missing, the activity date fills only the missing part. PLD tries the activity end date, activity date and start date in that order, including the plain-named columns used by pre-Sep-2021 layouts. Drugs tries dispensing, delivery, activity end and activity dates. Devices tries the implementation date then the insertion date. The rule was validated before adoption: where both a stated period and an activity date exist, the months agree at 99.86% (PLD, 531m rows), 99.85% (Drugs) and 98.8% (Devices), with year-and-month jointly matching at 99.71% (Drugs); the drug delivery date agrees 100%. The derived periods were also checked against the independent load timestamp: 0.00% are logically impossible (activity after the file was loaded) vs 0.03% of provider-stated periods, with a tighter lag distribution — the derivation is measurably cleaner than the field it backfills around. Dates are gated to plausible values (April 2015 – today) so junk cannot create phantom periods. ACM is excluded — it is an aggregate feed with no activity dates. `dv_financial_period_source` makes every row's provenance visible.
 
 The governing rule: invalid values become NULL, never guesses — and derivations are validated, gated and labelled. Originals are retained in a `*_raw` column alongside the `dv_` field, or in DATA_LAKE.SDL.
 
@@ -125,26 +138,43 @@ Staging does not validate code columns (POD, service, TFC pass through as submit
 
 **Problem.** SLAM files are cumulative year-to-date restatements (typically 4–6 months per file), with no marker for which submission is current. Summing the staging tables directly double-counts roughly 8x. The provider-populated `DATE_AND_TIME_DATA_SET_CREATED` cannot order submissions reliably: ~10% of files contain more than one value in the field, and same-day resubmissions are ambiguous. `meta_file_id` is not monotonic with load time (~45% of consecutive loads have inverted ids, mainly cascade-matched back-dated files).
 
-**Method.** Two dates do different jobs:
+**How the views choose submissions**
 
-- **Which month a row belongs to** comes from the data itself — `dv_financial_year` / `dv_financial_month` as stated inside the file. Arrival timing never assigns periods.
-- **Which file wins when two files state the same month** is decided by the platform processing log (`META_FILE_REGISTRY.CREATED_DATETIME` — when ISL loaded the file), with file/batch id tiebreaks.
+The activity month comes from `dv_financial_year` and `dv_financial_month`,
+including the fallbacks above. Arrival time never assigns an activity month.
+A file covering April to September can supply six months. An October
+submission correcting only June leaves the other five months in place.
 
-Resolution is per reporting month, not per file: for each provider and financial year, every stated month independently selects the most recently loaded file containing data for that month. Consequences:
+1. For each feed, provider, file site and activity month, consider each
+   recipient separately. Different recipients can hold parallel contracts.
+2. Prefer files whose most common financial year matches the activity year.
+   Within that group, use the latest ISL load time
+   (`META_FILE_REGISTRY.CREATED_DATETIME`), then file and batch IDs to break ties.
+   Keep files in the same group loaded in the preceding 12 hours too, as a
+   submission can arrive in parts.
+3. Check for changes of recipient. A later submission can replace one under
+   an older recipient code if it covers at least 80% of the earlier submission's
+   weight by commissioner and the month totals agree within 10% of the earlier
+   non-zero total. ACM uses absolute actual prices for weight and signed actual
+   prices for totals. The other feeds use row counts. The
+   [selection model](../models/staging/commissioning/slam/stg_slam_latest_submission.sql)
+   also lists reviewed changes of recipient.
+4. If several files remain for the same provider, site and month, the
+   [latest views](../macros/transformations/parse_slam.sql) keep the
+   highest-ranked file's rows for each combination of commissioner, point of
+   delivery and treatment function. This avoids counting overlapping data twice.
 
-- A full-year restatement supersedes all months it states.
-- A submission split across files (M1–6 + M7–12) keeps both halves.
-- A single-month correction replaces only that month.
-
-The winning file per slice is published in `STAGING.SLAM.STG_SLAM_LATEST_SUBMISSION` (feed × provider × FY × month → file). The `_LATEST` views join the staging tables to it.
+`STAGING.SLAM.STG_SLAM_LATEST_SUBMISSION` shows each selected file for the
+provider, site and month. Use `files_in_slice` to spot multiple files and
+`retired_recipient_codes` to investigate changes of recipient.
 
 ## Known limitations
 
-1. **Rows with NULL `dv_financial_year`/`month`** — no stated period, no file-name token and no usable activity date. These rows fall out of month-level reporting; raw values remain in `financial_year_raw` / `financial_month_raw`, and `dv_financial_period_source` is NULL. (Before the activity-date fallback this was ~2% of PLD — 753 pre-Sep-2021 files whose layouts had no period columns at all — and ~0.4% of Drugs; the fallback recovers roughly two-thirds of the PLD gap.)
+1. **Incomplete periods.** Rows with a missing `dv_financial_year` or `dv_financial_month` can remain in the latest views. Check both fields before reporting monthly totals. Original values remain in `financial_year_raw` and `financial_month_raw`. (Before the activity-date fallback this was ~2% of PLD — 753 pre-Sep-2021 files whose layouts had no period columns at all — and ~0.4% of Drugs; the fallback recovers roughly two-thirds of the PLD gap.)
 2. **74 cost values (of 51.6m populated, Drugs) do not parse** — true junk, NULL in `dv_total_cost`.
-3. **Backloaded history ordering**: for ~340 provider-months (none in 26/27, concentrated 20/21–23/24), load order and the provider-stated creation date disagree about which file is latest. The views follow load order.
-4. **Upstream rebuilds rewrite history**: if the platform pipeline rebuilds a feed (schema drift), the staging tables are rebuilt from it and figures can change. Nightly tests flag grain breaks.
-5. **Unmapped files**: anything in `META_UNMAPPED_FILES` is absent from all downstream layers. Currently 3 SLAM files, all missing their data upstream rather than awaiting mapping.
+3. **Backloaded history ordering**: for ~340 provider-months (none in 26/27, concentrated 20/21–23/24), load order and the provider-stated creation date disagree about which file is latest. The views prefer a matching financial year before comparing load times.
+4. **Upstream rebuilds rewrite history**: if the platform pipeline rebuilds a feed (schema drift), the staging tables are rebuilt from it and figures can change. Staging tests check row keys.
+5. **Unmapped files**: anything in `META_UNMAPPED_FILES` is absent from all downstream layers. At the time of profiling there were 3 SLAM files, all missing their data upstream rather than awaiting mapping.
 6. **Rows that do not follow their layout**: some provider rows carry an extra field (an unquoted `3,470.00`, an inserted value), so the rest of the row sits one column late and its last data field is lost. The platform pipeline finds these with `audit_rows.py`, repairs reviewed cases in `lib/row_repairs.py` and quarantines files that follow no single edit (`META_REJECTED_FILES`). Around 150 rows across all SDL feeds were affected by 2026-09; the audit is re-run to catch new ones.
 
 ### Provider coding issues
@@ -171,13 +201,13 @@ select count(t.total_cost) as src, count(s.dv_total_cost) as cleaned
 from DATA_LAKE.SDL.LSDRPLCM t
 join STAGING.SLAM.STG_LSDRPLCM s on s.meta_sk_row_id = t.meta_sk_row_id;
 
--- winning files for a period
-select meta_file_id from STAGING.SLAM.STG_SLAM_LATEST_SUBMISSION
+-- number of selected files for a period
+select count(*) as selected_file_months from STAGING.SLAM.STG_SLAM_LATEST_SUBMISSION
 where feed = 'LSACM' and dv_financial_year = '202526' and dv_financial_month = 12;
 
 -- rows excluded from month-level reporting (unrecoverable periods)
-select financial_year_raw, count(*) from STAGING.SLAM.STG_LSDRPLCM
-where dv_financial_year is null group by 1 order by 2 desc;
+select count(*) as incomplete_period_rows from STAGING.SLAM.STG_LSDRPLCM_LATEST
+where dv_financial_year is null or dv_financial_month is null;
 
 -- restatement collapse: history vs latest
 select (select count(*) from STAGING.SLAM.STG_LSDRPLCM) as history_rows,

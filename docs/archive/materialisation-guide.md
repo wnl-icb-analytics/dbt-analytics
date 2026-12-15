@@ -1,5 +1,8 @@
 # Materialisation Guide
 
+> [Archived guide](README.md). For current instructions, use the
+> [dbt handbook](https://dbt-onboarding.vercel.app/) and [project conventions](../../PROJECT_CONVENTIONS.md).
+
 How to choose the right materialisation for your models. This project runs on Snowflake, so guidance here is specific to Snowflake behaviour.
 
 For an introduction to the model layers and when each is used, see the [Modelling Guide](modelling-guide.md).

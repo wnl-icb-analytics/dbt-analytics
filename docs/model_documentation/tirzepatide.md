@@ -1,8 +1,8 @@
 # Tirzepatide candidates and QOF OBES2
 
-The tirzepatide models select candidates from shared contracts already on
-main. They do not maintain a second obesity register or re-select QOF BMI
-observations.
+Use `fct_tirzepatide_cohort_status` to count candidates for review. The model
+combines the OBES2 register with recent body mass index (BMI) measurements
+and prescribing records. A candidate still needs a clinical assessment.
 
 | Need | Source |
 | --- | --- |
@@ -30,9 +30,9 @@ backgrounds, and at least four of five comorbidities. OBES005 explicitly refers
 to the NICE TA1026 funding variation cohorts. The obesity rules in this release
 are version 51.3, dated 4 June 2026.
 
-The shared live register differs from national QOF timing. It accepts
-future-dated records and measures lipid results (12 months) and lipid therapy
-(6 months) back from the build date rather than the reporting year.
+The live OBES2 register excludes clinical and order dates after the build
+date. It measures lipid results over the preceding 12 months and lipid therapy
+over the preceding six months. Both periods end on the build date.
 
 The [NHS England commissioning guidance](https://www.england.nhs.uk/long-read/interim-commissioning-guidance-nice-ta1026-tirzepatide/)
 sets these primary care rollout groups:
@@ -70,9 +70,9 @@ and cautions, medication interactions, psychological assessment, previous
 weight-management treatment or willingness to engage with support. Lipid
 results do not confirm fasting status or a need for lipid treatment.
 
-This is not the QOF OB005 indicator. Its denominator exclusions (such as
-previous bariatric surgery), suitability and decline codes and invitation rules
-are payment rules and are not applied here.
+The programme does not apply the QOF payment indicator's denominator
+exclusions (such as previous bariatric surgery), suitability and decline
+codes or invitation rules.
 
 The OBES2 implementation uses journal ethnicity. The national patient-table
 ethnicity fallback is unavailable in the OLIDS source, so some people who

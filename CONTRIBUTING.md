@@ -115,7 +115,7 @@ dbt debug
 
 Codespaces installs everything on creation (Fusion, Python tooling, packages) and
 authenticates with your Codespaces secrets. It needs no local install or `.env`. See
-**[Developing in GitHub Codespaces](docs/codespaces.md)** for the walkthrough:
+**[Developing in GitHub Codespaces](docs/maintainers/codespaces.md)** for the walkthrough:
 which secrets to add, scoping them to the repo, and how auth works.
 
 ## Use the helper scripts
@@ -417,5 +417,5 @@ This repository commits `dbt_packages/` to ensure consistent package versions. W
 
 - Check existing [GitHub Issues](https://github.com/wnl-icb-analytics/dbt-analytics/issues)
 - Work through the courses and handbook at [dbt-onboarding.vercel.app](https://dbt-onboarding.vercel.app/)
-- Read [Working with Sources](docs/working-with-sources.md) for the source generation pipeline
+- Read [Working with Sources](docs/maintainers/working-with-sources.md) for the source generation pipeline
 - Create a new issue with details about your problem

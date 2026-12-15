@@ -1,4 +1,4 @@
-# `qadmissions_input_features` — Design Summary
+# QAdmissions input features
 
 An overview of the design decisions, deviations from the QAdmissions paper, and known areas that may need revisiting. 
 
@@ -8,7 +8,16 @@ The paper referenced throughout is Hippisley-Cox & Coupland, *BMJ Open* 2013;3:e
 
 ## Overview
 
-`qadmissions_input_features` produces one wide row per active, non-deceased adult (18..100) with known sex. Every column matches the input signature of the QAdmissions Cox model registered in Snowflake's model registry. 
+`qadmissions_input_features` has one row per active, living OLIDS person aged
+18 to 100 with gender recorded as Male or Female. It contains the inputs for
+estimating the risk of an emergency admission, plus identifiers and fields
+that explain how those inputs were derived.
+
+For the one-year risk, use `qadmissions_predictions`. Check `is_scored`
+because the table keeps rejected rows. Check `model_version` before comparing
+scores. From V5 the model is recalibrated on WNL data. The
+[input model](../../models/stat_models/qadmissions/qadmissions_input_features.sql)
+sets out the ClinRisk disclaimer required when displaying scores.
 
 Grain: one row per `person_id`. Build flow:
 
@@ -85,7 +94,9 @@ The paper says "a single variable which denoted either a high γ-GT, aspartate a
 - GGT > 150 [IU]/L (3× a 50 ULN)
 - Bilirubin > 63 µmol/L (3× a 21 ULN)
 
-Sources for the 1× ULN values are noted as ["3x normal as per sps nhs resource"](https://www.sps.nhs.uk/articles/assessing-liver-function-and-interpreting-liver-blood-tests/). 
+The local rule uses ALT where the paper describes aspartate aminotransferase
+(AST). It uses a strict greater-than test, so a value exactly at a threshold
+does not trigger the flag. The seed describes its source as ["3x normal as per sps nhs resource"](https://www.sps.nhs.uk/articles/assessing-liver-function-and-interpreting-liver-blood-tests/).
 
 ### Medication "current prescription" definition
 
@@ -101,11 +112,11 @@ The paper says lab values use "the most recently recorded value" and ethnicity i
 
 ### Alcohol coding
 
-The paper uses six SNOMED-coded alcohol categories (`Non-drinker` through `Very Heavy >9 units/day`). We derive `alcohol_cat6` from **Full AUDIT scores** (`int_alcohol_audit_scores` filtered to `audit_type = 'Full AUDIT'`) with score bands mapped to 0..5 (0 / 1-3 / 4-7 / 8-15 / 16-19 / 20+). The AUDIT instrument is not the same as the SNOMED category codes the paper used. The six paper-faithful alcohol clusters (`ALCOHOL_NON_DRINKER_COD_Q` … `ALCOHOL_VERY_HEAVY_9U_DAY_COD_Q`) are already in `DEFINITION_STORE` and could be used instead. A coverage comparison (Full AUDIT vs SNOMED-category) has not been run.
+The paper uses six SNOMED-coded alcohol categories (`Non-drinker` through `Very Heavy >9 units/day`). We derive `alcohol_cat6` from **Full AUDIT scores** (`int_alcohol_audit_scores` filtered to `audit_type = 'Full AUDIT'`) with score bands mapped to 0..5 (0 / 1-3 / 4-7 / 8-15 / 16-19 / 20+). The model selects the highest valid category on record, then the most recent score within that category. The AUDIT instrument is not the same as the SNOMED category codes the paper used. The six paper-faithful alcohol clusters (`ALCOHOL_NON_DRINKER_COD_Q` … `ALCOHOL_VERY_HEAVY_9U_DAY_COD_Q`) are already in `DEFINITION_STORE` and could be used instead. A coverage comparison (Full AUDIT vs SNOMED-category) has not been run.
 
 ### Smoking categories
 
-The paper distinguishes light (1-9/day), moderate (10-19/day) and heavy (20+/day) smokers (categories 2..4). Our `smoke_cat` only emits 0 (never), 1 (ex), or 3 (current — light) because OLIDS does not record cigarettes-per-day. All current smokers are mapped to category 3.
+The paper distinguishes light (1-9/day), moderate (10-19/day) and heavy (20+/day) smokers (categories 2..4). The model uses 3 for all current smokers and 1 for ex-smokers. Everyone else gets 0, including people without a recorded status. The input does not distinguish smoking intensity.
 
 ---
 
@@ -113,13 +124,13 @@ The paper distinguishes light (1-9/day), moderate (10-19/day) and heavy (20+/day
 
 ### Resolution codes
 
-None of the diagnosis intermediates (falls, malabsorption, VTE, liver-pancreatitis, plus the eight conditions sourced from `dim_person_conditions`) currently account for explicit resolution codes such as "VTE resolved" or "IBD in remission". The four `_COD_Q` clusters were scanned during Step 4 — they contain no resolution codes. The five "in remission" entries in `MALABSORPTION_COD_Q` are SNOMED `(disorder)` codes for active IBD with a remission qualifier, not resolution markers.
+The four direct flags for falls, malabsorption, VTE and liver disease or pancreatitis have no separate resolution check. The flags taken from `dim_person_conditions` inherit the [register rules](olids_ltc_condition_definitions.md), including any resolution rules. The four `_COD_Q` clusters were scanned during Step 4 — they contain no resolution codes. The five "in remission" entries in `MALABSORPTION_COD_Q` are SNOMED `(disorder)` codes for active IBD with a remission qualifier, not resolution markers.
 
 If the eight `dim_person_conditions`-sourced features are ever switched to QAdmissions clusters, resolution-code handling for those clusters would need to be re-evaluated.
 
 ### Time limits on diagnoses
 
-Every diagnosis is "ever" — no time window applied. The `falls_flags` CTE in `qadmissions_input_features.sql` is a plain `SELECT DISTINCT person_id, TRUE FROM int_falls_observations_all`. The paper does not state a falls window in the methods text. Adding a 12-month window to `b_falls` (or to other diagnoses) would be a `WHERE clinical_effective_date >= DATEADD(day, -365, CURRENT_DATE())` in the relevant `_flags` CTE.
+The four direct flags use any qualifying record in the available history. Register-based flags use each register's own time limits. The `falls_flags` CTE in `qadmissions_input_features.sql` is a plain `SELECT DISTINCT person_id, TRUE FROM int_falls_observations_all`. The paper does not state a falls window in the methods text. Adding a 12-month window to `b_falls` (or to other diagnoses) would be a `WHERE clinical_effective_date >= DATEADD(day, -365, CURRENT_DATE())` in the relevant `_flags` CTE.
 
 ### Lab and observation time limits
 
@@ -127,7 +138,7 @@ Every diagnosis is "ever" — no time window applied. The `falls_flags` CTE in `
 
 ### Prior emergency admissions
 
-Already capped at 12 months prior (per the paper's "emergency admissions in the year before") via `fct_person_sus_apc_recent.apc_nel_12mo`. No design choice to revisit.
+The input takes `apc_nel_12mo` from `fct_person_sus_apc_recent` and caps the count at three. The value 3 therefore means three or more non-elective admissions in the model's 12-month window.
 
 ---
 
@@ -179,10 +190,10 @@ The model needs a value for every feature in order to score a row.
 
 ## Singular tests and data drift
 
-The project has two singular tests guarding QAdmissions inputs:
+Two checks cover the lookup data used by QAdmissions inputs.
 
-- `tests/qadmissions_lab_thresholds_has_required_rows.sql` — fails if the `qadmissions_lab_thresholds` seed is missing one of the five required (measurement, direction) rows that downstream MAX(CASE) pivots silently return NULL for.
-- `tests/qadmissions_ethnicity_mapping_complete.sql` — fails if `dim_person_ethnicity.ethnicity_subcategory` exposes a value not in the `qadmissions_eth2016_to_ethrisk9` seed. Without this, a new ethnicity value (e.g. a future ETH2016 cluster, or a renamed subcategory) would silently default to ethrisk = 1 and the model would underweight that group's risk.
+- [`qadmissions_lab_thresholds_has_required_rows.sql`](../../tests/qadmissions_lab_thresholds_has_required_rows.sql) — fails if the `qadmissions_lab_thresholds` seed is missing one of the five required (measurement, direction) rows that downstream MAX(CASE) pivots silently return NULL for.
+- [`qadmissions_ethnicity_mapping_complete.sql`](../../tests/qadmissions_ethnicity_mapping_complete.sql) — fails if `dim_person_ethnicity.ethnicity_subcategory` exposes a value not in the `qadmissions_eth2016_to_ethrisk9` seed. Without this, a new ethnicity value (e.g. a future ETH2016 cluster, or a renamed subcategory) would silently default to ethrisk = 1 and the model would underweight that group's risk.
 
 Each `int_*_diagnoses_all` and `int_*_observations_all` model also has a `cluster_ids_exist` model-level test that fails if the named cluster is missing from the codeset reference data.
 

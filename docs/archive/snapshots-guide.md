@@ -1,5 +1,8 @@
 # Snapshots Guide
 
+> [Archived guide](README.md). For current instructions, use the
+> [dbt handbook](https://dbt-onboarding.vercel.app/) and [project conventions](../../PROJECT_CONVENTIONS.md).
+
 How to use dbt snapshots to track historical changes in source data. Snapshots implement [slowly changing dimension (SCD) Type 2](https://en.wikipedia.org/wiki/Slowly_changing_dimension#Type_2:_add_new_row) logic, preserving every version of a record over time.
 
 For general model-building guidance, see the [Modelling Guide](modelling-guide.md). For choosing between materialisations, see the [Materialisation Guide](materialisation-guide.md).

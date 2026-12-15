@@ -10,6 +10,9 @@
 This dbt project transforms WNL ICB healthcare data on Snowflake for analysis
 and reporting.
 
+The [analyst guides](docs/README.md) explain what each reporting schema covers
+and how the tables fit together.
+
 New to the project? Use the
 [dbt onboarding courses and handbook](https://dbt-onboarding.vercel.app/).
 Before changing a model, read the concise
@@ -126,7 +129,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup including commit signing.
 
 Cloud dev with no local install: add your Snowflake secrets once, including a
 PAT (browser SSO can't complete inside a codespace), create a codespace, and Fusion + packages are set up
-automatically. See **[Developing in GitHub Codespaces](docs/codespaces.md)**.
+automatically. See **[Developing in GitHub Codespaces](docs/maintainers/codespaces.md)**.
 
 ## Helper scripts
 
@@ -189,7 +192,7 @@ consumers.
 
 Read [Project conventions](PROJECT_CONVENTIONS.md) before changing a model. It
 defines model design, layer boundaries, naming, tests, performance and review
-rules. See [Working with Sources](docs/working-with-sources.md) for source
+rules. See [Working with Sources](docs/maintainers/working-with-sources.md) for source
 generation.
 
 ## Learning dbt
@@ -203,17 +206,22 @@ For general dbt learning: [dbt Fundamentals](https://learn.getdbt.com/courses/db
 
 ## Project reference
 
+See the [model notes](docs/model_documentation/README.md) for definitions and
+the [maintainer guides](docs/maintainers/README.md) for project setup and
+validation. For individual tables and fields, search the
+[model catalogue](https://dbt-onboarding.vercel.app/models).
+
 | Resource | Description |
 |----------|-------------|
 | [Project conventions](PROJECT_CONVENTIONS.md) | Model contracts, layer boundaries, naming, tests and review checks |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Quick-start: setup, commit signing, workflow |
-| [GitHub Codespaces](docs/codespaces.md) | Cloud dev: add secrets, create a codespace, how auth works |
-| [GitHub Actions](docs/github-actions.md) | CI/CD pipelines, deployment, project automations |
-| [Working with Sources](docs/working-with-sources.md) | Adding sources, regenerating raw models, and handling drift |
+| [GitHub Codespaces](docs/maintainers/codespaces.md) | Cloud dev: add secrets, create a codespace, how auth works |
+| [GitHub Actions](docs/maintainers/github-actions.md) | CI/CD pipelines, deployment, project automations |
+| [Working with Sources](docs/maintainers/working-with-sources.md) | Adding sources, regenerating raw models, and handling drift |
 | [SLAM Data](docs/slam-data-guide.md) | Source-to-staging methodology for the SLAM contract feeds |
-| [SUS Models](docs/sus-models.md) | Secondary care (SUS) model structure |
-| [LTC and QOF registers](docs/ltc-registers.md) | Rule locations, version inventory and QOF upgrade checks |
-| [Monthly LTC register history](docs/ltc-register-history.md) | Month-end membership, population, rebuilds and interpretation |
+| [SUS Models](docs/model_documentation/sus-models.md) | Secondary care (SUS) model structure |
+| [LTC and QOF registers](docs/maintainers/ltc-registers.md) | Rule locations, version inventory and QOF upgrade checks |
+| [Monthly LTC register history](docs/model_documentation/ltc-register-history.md) | Month-end membership, population, rebuilds and interpretation |
 | [NICE general practice indicators](docs/nice-indicators.md) | Coverage, register mappings and reasons for indicators not built |
 | [NICE indicator benchmarks](docs/nice-benchmarks.md) | Comparison with QOF and other published data, confidence and fixes |
 
