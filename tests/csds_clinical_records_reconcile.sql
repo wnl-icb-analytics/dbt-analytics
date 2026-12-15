@@ -79,7 +79,7 @@ with expected as (
 select coalesce(e.source_table, a.source_table) as source_table,
     coalesce(e.clinical_record_type, a.clinical_record_type) as clinical_record_type,
     e.source_row_id as expected_source_row_id, a.source_row_id as actual_source_row_id,
-    a.source_record_id
+    a.clinical_record_id
 from expected as e
 full outer join {{ ref('fct_csds_clinical_record') }} as a
     on e.source_table = a.source_table

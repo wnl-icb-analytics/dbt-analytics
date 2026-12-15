@@ -75,6 +75,42 @@ where organisation_name like '%Integrated Care Board'
 FROM {{ ref('stg_reference_lsoa21_ward25_lad25') }}
 --FROM STAGING.REFERENCE.STG_REFERENCE_LSOA21_WARD25_LAD25
 )
+--get GLA housing led population projections
+,gla_ward_proj as (
+SELECT
+    gss_code AS lad_code,
+    area_code AS ward_code,
+    ROUND(MAX(CASE WHEN population_year = '2024'
+        THEN population_estimate_or_projection_value END)) AS pop_proj_2024,
+    ROUND(MAX(CASE WHEN population_year = '2025'
+        THEN population_estimate_or_projection_value END)) AS pop_proj_2025,
+    ROUND(MAX(CASE WHEN population_year = '2026'
+        THEN population_estimate_or_projection_value END)) AS pop_proj_2026
+FROM {{ ref('stg_ukhfd_gla_2024_housing_led_pop_proj_total_ward') }}
+--FROM STAGING.UKHFD.STG_UKHFD_GLA_2024_HOUSING_LED_POP_PROJ_TOTAL_WARD
+WHERE gss_code IN (
+    'E09000003', 'E09000007', 'E09000010', 'E09000014',
+    'E09000019', 'E09000005', 'E09000009', 'E09000013',
+    'E09000015', 'E09000017', 'E09000018', 'E09000020',
+    'E09000033'
+)
+AND sex = 'total'
+AND variant = 'central_ward'
+AND area_code <> 'total'
+AND population_year IN ('2024', '2025','2026')
+GROUP BY
+    gss_code,
+    area_code
+)
+--weighted populations available for Acute services for 2025/26 only
+,weighted_pop as (
+select p.financial_year, p.practice_code, p.WEIGHTED_PATIENTS_GENERAL_ACUTE as acute_weighted_2526, p.WEIGHTED_PATIENTS_CORE as core_weighted_2526
+FROM {{ ref('practice_weighted_population') }} p
+--FROM REFERENCE.PRIMARY_CARE.PRACTICE_WEIGHTED_POPULATION p
+INNER JOIN {{ ref('practice_wnl_all') }} w using (practice_code)
+--INNER JOIN REFERENCE.PRIMARY_CARE.PRACTICE_WNL_ALL w using (practice_code)
+WHERE financial_year = '2025/26'
+)
 --build table for last 3 financial years and rolling 12m flag
 ,base_table as (
 SELECT
@@ -84,13 +120,14 @@ u.visit_occurrence_id,
 u.commissioner_code_at_event as commissioner_code,
 IFF(u.commissioner_code_at_event IN ('07X','07M','08H','08D','07R','07P','07W','07Y','08C','08E','08G','08Y','09A','W2U3Z','93C','93C00','Z9B2Z','QRV','QRV00','QMJ','QMJ00'),'WNL','Other') comm_group,
 --PRIMARY CARE substitute PDS registered code where missing or coded as missing in the ECDS.
+--substitute PDS registered code where missing,
 CASE 
 WHEN u.reg_practice_at_event in ('Z11111','V88888','Unknow','X99999','999999','Z10000','Z12345','V99998','V81999','V81997','V81998','Y90001') 
-OR u.reg_practice_at_event IS NULL THEN UPPER(pds.practice_code)
+OR NULLIF(TRIM(u.reg_practice_at_event), '') IS NULL THEN UPPER(pds.practice_code)
 ELSE UPPER(u.reg_practice_at_event) END as practice_code,
 CASE 
 WHEN u.reg_practice_at_event in ('Z11111','V88888','Unknow','X99999','999999','Z10000','Z12345','V99998','V81999','V81997','V81998','Y90001') 
- OR u.reg_practice_at_event IS NULL THEN UPPER(pds.practice_name)
+ OR NULLIF(TRIM(u.reg_practice_at_event), '') IS NULL THEN UPPER(pds.practice_name)
 ELSE reg_practice_name_latest END AS practice_name,
 u.reg_practice_pcn_name_latest as pcn_name,
 u.reg_practice_health_borough_name_latest as health_borough,
@@ -213,14 +250,6 @@ discharge_destination_group as admission_status,
 CASE
 WHEN discharge_destination_group = 'Admitted' THEN TRUE ELSE FALSE END AS is_admitted,
 --DEMOGRAPHICS
-CASE WHEN g.lad25_nm IS NOT NULL AND g.residential_location = 'WNL' THEN TRUE ELSE FALSE END AS is_wnl_resident,
-g.lad25_nm as borough_resident,
-NVL(g.residential_location,'Unknown') as residence_group, 
-CASE 
-WHEN g.residential_location = 'WNL' THEN 1
-WHEN g.residential_location = 'Other London' THEN 2
-WHEN g.residential_location = 'Outside London' THEN 3
-ELSE 4 END as residence_sort,
 CASE
     WHEN u.age_at_event < 0 OR u.age_at_event IS NULL THEN 'Unknown'
     WHEN u.age_at_event < 5 THEN '0-4'
@@ -252,6 +281,14 @@ COALESCE(u.ethnicity_at_event,pds.ethnicity_code) as ethnicity_code,
 COALESCE(u.ethnicity_desc_at_event,pds.ethnicity_desc) as ethnicity,
 COALESCE(u.deprivation_decile_at_event,pds.residence_imd_decile) as imd_decile_25,
 COALESCE(u.lsoa_21_at_event,pds.lsoa_21) as lsoa_21,
+g.residential_location = 'WNL' AS is_wnl_resident,
+g.lad25_nm as borough_resident,
+NVL(g.residential_location,'Unknown') as residence_group, 
+CASE 
+WHEN g.residential_location = 'WNL' THEN 1
+WHEN g.residential_location = 'Other London' THEN 2
+WHEN g.residential_location = 'Outside London' THEN 3
+ELSE 4 END as residence_sort, 
 g.wd25_cd as ward_code,
 g.wd25_nm as ward_name,
 u.attendance_count
@@ -269,6 +306,23 @@ WHERE u.start_date >= DATEADD(
         4,        1
     ) )
 )
+--Move the Medicus consolidation before base_clean
+,practice_standardised AS (
+    SELECT
+        b.* REPLACE (
+            CASE
+                WHEN b.practice_code IN (
+                    'F85003','F85652','F85027','F85024',
+                    'F85703','F85707','F85048','F85055',
+                    'F85076','F85656','F85681','F85036',
+                    'F85684'
+                )
+                THEN 'F85002'
+                ELSE b.practice_code
+            END AS practice_code
+        )
+    FROM base_table b
+)
 ,base_clean as (
 select
 b.sk_patient_id,
@@ -276,13 +330,13 @@ b.visit_occurrence_id,
 b.commissioner_code,
 b.comm_group,
 --tidy practice_names
+b.practice_code,
 CASE 
-WHEN practice_code in ('F85003','F85652','F85027','F85024','F85703','F85707','F85048','F85055','F85076','F85656','F85681','F85036','F85684') THEN 'F85002'
-ELSE b.practice_code END AS practice_code,
-CASE 
-WHEN practice_code in ('F85003','F85652','F85027','F85024','F85703','F85707','F85048','F85055','F85076','F85656','F85681','F85036','F85684') THEN 'MEDICUS HEALTH PARTNERS'
 WHEN practice_code = 'Y00352' THEN 'HESA MEDICAL CENTRE'
-ELSE b.practice_name END AS practice_name, 
+ELSE COALESCE(
+    UPPER(p.practice_name),
+    b.practice_name
+) END AS practice_name,
 p.practice_status,
 COALESCE(p.pcn_name,b.pcn_name) as pcn_name,
 COALESCE(p.neighbourhood_name,b.practice_neighbourhood) as practice_neighbourhood,
@@ -290,6 +344,10 @@ COALESCE(p.registered_borough_name,b.health_borough) as health_borough,
 CASE 
 WHEN icb.icb_name = 'North West London' THEN 'West and North London' 
 WHEN icb.icb_name IS NULL AND p.registered_borough_name IS NOT NULL THEN 'West and North London' ELSE icb.icb_name END AS icb_name,
+p.practice_code IS NOT NULL AS is_wnl_registered,
+--weighted populations core and acute for 2025/26
+wp.acute_weighted_2526,
+wp.core_weighted_2526,
 b.provider_code,
 wnl.provider_shorthand,
 COALESCE (wnl.provider_name, b.provider_name) as provider_name,
@@ -303,13 +361,6 @@ b.start_time,
 b.hour_of_arrival,
 b.hour_of_arrival_sort,
 b.is_last_12m,
--- b.financial_year,
--- b.financial_year_label,
--- b.month_start_date,
--- b.month_label,
--- b.month_sort,
--- b.week_start_date,
--- b.week_label,
 b.duration,
 b.is_4_hour_breach,
 b.is_12_hour_breach,
@@ -333,9 +384,75 @@ b.residence_group,
 b.residence_sort,
 b.age_band_nhs,
 b.age_sort,
-b.gender,
+CASE 
+WHEN b.gender in ('Not Known', 'Not Specified') OR b.gender IS NULL THEN 'Unknown'
+ELSE b.gender END AS gender,
+CASE 
+WHEN b.gender = 'Male' THEN 1
+WHEN b.gender = 'Female' THEN 2
+ELSE 3 END AS gender_sort,
 b.ethnicity_code,
-b.ethnicity,
+--create subcateory
+CASE
+    WHEN b.ethnicity = 'ASIAN: Bangladeshi or British Bangladeshi' THEN 'Asian: Bangladeshi'
+    WHEN b.ethnicity = 'ASIAN: Indian or British Indian' THEN 'Asian: Indian'
+    WHEN b.ethnicity = 'ASIAN: Other Asian, British Asian, Asian Unspecif' THEN 'Asian: Other Asian'
+    WHEN b.ethnicity = 'ASIAN: Pakistani or British Pakistani' THEN 'Asian: Pakistani'
+    WHEN b.ethnicity = 'BLACK: African' THEN 'Black: African'
+    WHEN b.ethnicity = 'BLACK: Any other Black background' THEN 'Black: Other Black'
+    WHEN b.ethnicity = 'BLACK: Caribbean' THEN 'Black: Caribbean'
+    WHEN b.ethnicity = 'MIXED: Other Mixed, Mixed Unspecified' THEN 'Mixed: Other Mixed'
+    WHEN b.ethnicity = 'MIXED: White and Asian' THEN 'Mixed: White and Asian'
+    WHEN b.ethnicity = 'MIXED: White and Black African' THEN 'Mixed: White and Black African'
+    WHEN b.ethnicity = 'MIXED: White and Black Caribbean' THEN 'Mixed: White and Black Caribbean'
+    WHEN b.ethnicity = 'OTHER: Any other ethnic group' THEN 'Other: Other'
+    WHEN b.ethnicity = 'OTHER: Chinese' THEN 'Asian: Chinese'
+    WHEN b.ethnicity = 'WHITE: Any other White background' THEN 'White: Other White'
+    WHEN b.ethnicity = 'WHITE: British (English, Scottish, Welsh)' THEN 'White: British'
+    WHEN b.ethnicity LIKE 'WHITE: Eastern European%' THEN 'White: Other White'
+    WHEN b.ethnicity = 'WHITE: Irish' THEN 'White: Irish'
+    WHEN b.ethnicity = 'NOT STATED' THEN 'Unknown'
+    ELSE 'Unknown'
+END AS ethnicity_subcategory,
+--use subcateogry to define sort (lateral column alias can be used in the same select)
+CASE ethnicity_subcategory
+    WHEN 'Asian: Bangladeshi' THEN 1
+    WHEN 'Asian: Chinese' THEN 2
+    WHEN 'Asian: Indian' THEN 3
+    WHEN 'Asian: Pakistani' THEN 4
+    WHEN 'Asian: Other Asian' THEN 5
+    WHEN 'Black: African' THEN 6
+    WHEN 'Black: Caribbean' THEN 7
+    WHEN 'Black: Other Black' THEN 8
+    WHEN 'Mixed: White and Asian' THEN 9
+    WHEN 'Mixed: White and Black African' THEN 10
+    WHEN 'Mixed: White and Black Caribbean' THEN 11
+    WHEN 'Mixed: Other Mixed' THEN 12
+    WHEN 'Other: Arab' THEN 13
+    WHEN 'Other: Other' THEN 14
+    WHEN 'White: British' THEN 15
+    WHEN 'White: Irish' THEN 16
+    WHEN 'White: Traveller' THEN 17
+    WHEN 'White: Other White' THEN 18
+    ELSE 19
+END AS ethsubcat_sort,
+--broader group
+CASE
+    WHEN ethsubcat_sort BETWEEN 1 AND 5 THEN 'Asian'
+    WHEN ethsubcat_sort BETWEEN 6 AND 8 THEN 'Black'
+    WHEN ethsubcat_sort BETWEEN 9 AND 12 THEN 'Mixed'
+    WHEN ethsubcat_sort BETWEEN 13 AND 14 THEN 'Other'
+    WHEN ethsubcat_sort BETWEEN 15 AND 18 THEN 'White'
+    ELSE 'Unknown'
+END AS ethnicity_category,
+CASE ethnicity_category
+    WHEN 'Asian' THEN 1
+    WHEN 'Black' THEN 2
+    WHEN 'Mixed' THEN 3
+    WHEN 'Other' THEN 4
+    WHEN 'White' THEN 5
+    ELSE 6
+END AS ethcat_sort,
 b.imd_decile_25,
 CASE 
 WHEN b.imd_decile_25 in (1,2)  THEN 'Most Deprived' 
@@ -354,14 +471,20 @@ ELSE 6 END AS imdquintile_order,
 b.lsoa_21,
 b.ward_code,
 b.ward_name,
+gla.pop_proj_2024,
+gla.pop_proj_2025,
+gla.pop_proj_2026,
 b.attendance_count
-FROM base_table b
+FROM practice_standardised b
 LEFT JOIN  {{ ref('practice_wnl_all') }} p using (practice_code)
 --LEFT JOIN REFERENCE.PRIMARY_CARE.PRACTICE_WNL_ALL p using (practice_code)
 LEFT JOIN WNL_NAMES wnl on b.provider_code = wnl.provider_code and b.site_code = wnl.site_code
 LEFT JOIN {{ ref('stg_dictionary_dbo_organisation')}} org on b.practice_code = org.organisation_code
 --LEFT JOIN STAGING.DICTIONARY.STG_DICTIONARY_DBO_ORGANISATION org on u.reg_practice_at_event = org.organisation_code
 LEFT JOIN lookup_icb icb on icb.sk_organisation_id = org.sk_organisation_id_health_authority
+--add in weighted population for 2025/26 and GLA projections for 2024-26
+LEFT JOIN weighted_pop wp using (practice_code)
+LEFT JOIN gla_ward_proj gla on b.ward_code = gla.ward_code
 )
 --add in is_registered flag and highlight on GP codes (PCN, WIC and other UEC sources that are not registered GP practices).
 select 
@@ -387,9 +510,33 @@ WHEN health_borough IS NULL AND practice_code IS NULL THEN 'GP Unknown'
 WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL registered'
 ELSE health_borough END AS health_borough,
 NVL(icb_name,'Unknown') as icb_name,
+is_wnl_registered,
+acute_weighted_2526,
+core_weighted_2526,
 provider_code,
-provider_shorthand,
-provider_name,
+CASE 
+    WHEN provider_code = 'RAP' THEN 'RFL'
+    WHEN provider_code = 'R1H' THEN 'Barts'
+    WHEN provider_code = 'RJ1' THEN 'GSTT'
+    WHEN provider_code = 'RJ7' THEN 'St Georges'
+    WHEN provider_code = 'RJZ' THEN 'Kings'
+    WHEN provider_code = 'RQX' THEN 'Homerton'
+    WHEN provider_code = 'RPY' THEN 'Royal Marsden'
+    WHEN provider_code = 'RTK' THEN 'Ashford St Peters'
+    WHEN provider_code = 'RWG' THEN 'West Herts'
+    WHEN provider_code = 'RWH' THEN 'East North Herts'
+    WHEN provider_code = 'RDU' THEN 'Frimley'
+    WHEN provider_code = 'AXA' THEN 'Tower Hamlets GP Care CIC'
+    WHEN provider_code = 'RAX' THEN 'Kingston Richmond'
+    WHEN provider_code = 'NTV' THEN 'CSH Surrey'
+    WHEN provider_code = 'RF4' THEN 'Barking, Havering and Redbridge'
+    WHEN provider_code = 'RJ2' THEN 'Lewisham Greenwich'
+    WHEN provider_code = 'RJ6' THEN 'Croydon Health Services'
+    WHEN provider_code = 'RC9' THEN 'Bedfordshire Hospitals'
+    WHEN provider_name IS NULL THEN 'Independent Sector/Other'
+    WHEN provider_shorthand IS NULL THEN provider_name
+    ELSE provider_shorthand END AS provider_shorthand,
+NVL(provider_name,'Independent Sector/Other') as provider_name,
 site_code,
 site_name,
 dept_type_desc,
@@ -424,15 +571,21 @@ residence_sort,
 age_band_nhs,
 age_sort,
 gender,
-ethnicity,
+gender_sort,
+ethnicity_category,
+ethcat_sort,
+ethnicity_subcategory,
+ethsubcat_sort,
 imd_decile_25,
 imd_quintile_25,
 imdquintile_order,
 lsoa_21,
 ward_code,
 ward_name,
+pop_proj_2024,
+pop_proj_2025,
+pop_proj_2026,
 attendance_count,
-health_borough IS NOT NULL AS is_wnl_registered,
 health_borough IS NULL AND icb_name = 'West and North London' AS is_wnl_non_practice_organisation,
 IFF(provider_shorthand IS NOT NULL, 'WNL', 'Other Provider') AS provider_group
 from base_clean

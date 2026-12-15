@@ -1,5 +1,5 @@
 -- Historical unit labels require the named observation context and cannot replace exact matches.
-select f.source_record_id, 'unsupported_alias_context' as failure_reason
+select f.clinical_record_id, 'unsupported_alias_context' as failure_reason
 from {{ ref('fct_csds_clinical_record') }} as f
 left join {{ ref('clinical_unit_of_measurement') }} as exact_unit
     on trim(f.unit_of_measurement_code) = exact_unit.code
@@ -22,10 +22,10 @@ where f.unit_of_measurement_match_type = 'csds_etos_alias'
 union all
 
 -- Both analyst interfaces must preserve the submitted unit and value and give the same unit label.
-select f.source_record_id, 'activity_unit_disagreement'
+select f.clinical_record_id, 'activity_unit_disagreement'
 from {{ ref('fct_csds_clinical_record') }} as f
 inner join {{ ref('fct_csds_care_activity') }} as a
-    on f.care_activity_source_record_id = a.source_record_id
+    on f.activity_occurrence_id = a.activity_occurrence_id
     and f.submission_id = a.submission_id
 where f.source_table = 'CYP202' and f.clinical_record_type = 'observation'
     and (f.unit_of_measurement_code is distinct from a.observation_unit_code

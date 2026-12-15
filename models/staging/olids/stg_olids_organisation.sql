@@ -17,6 +17,7 @@ select
 
     -- Metadata
     lds_is_deleted,
-    lds_source_record_id
+    lds_source_record_id,
+    lds_source_dataset
 from {{ ref('raw_olids_organisation') }}
 where coalesce(lds_is_deleted, false) = false

@@ -6,8 +6,9 @@ models:
       ETOS v1.6.10 definition, including tool grouping and
       published response domains. This is a label and interpretation reference,
       not retrospective submission validation or a whole-questionnaire score.
-    config: &owner
+    config:
       meta:
+        primary_key: [concept_code]
         owner:
           name: Eddie Davison
     columns:
@@ -36,7 +37,11 @@ models:
       response code in ETOS v1.6.10. Includes published concepts and
       responses, with explicit missing, unknown and not-applicable meanings.
       Numeric ranges remain in csds_assessment_scale rather than being expanded.
-    config: *owner
+    config:
+      meta:
+        primary_key: [concept_code, response_code]
+        owner:
+          name: Eddie Davison
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -44,8 +49,10 @@ models:
     columns:
       - name: concept_code
         description: SNOMED observable to which the response meaning applies.
+        data_tests: [not_null]
       - name: response_code
         description: Case-sensitive published response code.
+        data_tests: [not_null]
       - name: response_description
         description: Published label for this concept and response pair.
       - name: numeric_response_value

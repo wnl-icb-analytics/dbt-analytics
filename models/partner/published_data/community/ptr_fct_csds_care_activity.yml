@@ -18,14 +18,15 @@ models:
 
     config:
       meta:
-        primary_key: [source_record_id]
+        primary_key: [activity_occurrence_id]
         owner:
           name: Partner Manager
 
     columns:
-      - name: source_record_id
+      - name: activity_occurrence_id
         description: >
-          Surrogate key of submission and activity identifier.
+          Key of the submission and activity identifier. Joins
+          activity_occurrence_id in fct_csds_clinical_record.
         data_tests:
           - unique
           - not_null
@@ -59,14 +60,16 @@ models:
 
       - name: referral_id
         description: >
-          Supplied provider-qualified service request identifier. Joins to
-          source_record_id in fct_csds_referral; the latest parent can have a different
-          person or submission.
+          Provider-qualified referral identifier; joins referral_id in
+          fct_csds_referral. The latest referral can have a different person or
+          submission.
 
-      - name: contact_source_record_id
+      - name: referral_contact_id
         description: >
-          Key used by the latest contact fact for the parent referral/contact pair. Use
-          contact_source_row_id and submission for the historical occurrence.
+          Parent referral/contact pair; joins referral_contact_id in
+          fct_csds_care_contact, the latest version of that pair. Null without a
+          same-submission parent contact. Use contact_source_row_id and
+          submission for the historical occurrence.
 
       - name: contact_source_row_id
         description: >
@@ -121,7 +124,7 @@ models:
           null for missing or unmatched codes. Not a point-in-time clinical
           interpretation.
 
-      - name: clinical_contact_duration_minutes
+      - name: care_activity_duration_minutes
         description: >
           Supplied clinical contact duration of the activity in minutes, excluding
           administrative time.
