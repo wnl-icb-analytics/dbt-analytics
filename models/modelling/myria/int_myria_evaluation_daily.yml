@@ -1,0 +1,12 @@
+models:
+  - name: int_myria_evaluation_daily
+    description: One row per matched patient per observed calendar day, with daily GP, A&E, outpatient and inpatient activity, costs, bed days, death flag and NEL admission-length bands. Activity status is pre-intervention on or before the patient's eligibility date and post-intervention afterwards.
+
+    config:
+      meta:
+        owner:
+          name: KateHomer55
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1
