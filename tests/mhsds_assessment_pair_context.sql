@@ -1,3 +1,5 @@
+{{ config(tags=['reconciliation']) }}
+-- A partial build can pair refreshed observations with score changes from an earlier submission.
 select count(*) as inconsistent_pairs
 from {{ ref('fct_mhsds_assessment_score_change') }} as p
 left join {{ ref('fct_mhsds_assessment_observation') }} as previous
