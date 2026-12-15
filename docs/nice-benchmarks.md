@@ -21,6 +21,41 @@ Each measure's result is also recorded with the indicator:
 Where the comparison found an error in our indicators, we fixed it before publishing these figures.
 Indicator definitions are in [nice-indicators.md](nice-indicators.md).
 
+## Blood pressure selection update
+
+BP control indicators now take independent daily systolic and diastolic minima within
+each clinic, home and ambulatory context. This is a local rule informed by the
+[National Diabetes Audit methodology](https://digital.nhs.uk/data-and-information/publications/statistical/national-diabetes-audit/report-1-care-processes-and-treatment-targets-2021-22-full-report/methodology-copy),
+not a QOF same-day rule. On the latest eligible date, any context can achieve against
+its own indicator target. NICE targets remain strict, while QOF and the CVDPREVENT
+comparison use inclusive targets.
+
+Clinic readings qualify. Complete home averages take priority over self-reported or
+unspecified home readings on the same date. Single home readings count when no complete
+average exists. Exclude explicit 24-hour and night-time ABPM averages and minimum or
+maximum readings before pairing. Prefer valid complete readings, then daytime averages
+over averages with an unspecified period.
+
+[NICE NG136 recommendation 1.4.22](https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#monitoring-treatment-and-blood-pressure-targets)
+specifies waking-hour averages for monitoring treatment. Retaining unspecified averages
+is a local fallback because the codes do not establish the recording period.
+The daily minima and context selection rules are local decisions for
+[issue #1440](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1440).
+
+The original figures below predate this selection update. Revalidation uses the same
+March NCL geography and period, with published practice membership. Applying inclusive
+targets separates the threshold difference from evidence selection. All five comparable
+CVDPREVENT BP measures remain within the project's three-percentage-point tolerance.
+Similar headline results do not prove identical extraction or same-day selection.
+Register populations and retrospective records still differ between extracts.
+General BP control uses the same eligible context evidence, retaining its existing
+population and targets. Its displayed BP values, recording dates and staging use the
+latest valid general reading. The NDA diabetes triple target retains the complete-pair
+selection, audit window and inclusive target agreed in
+[PR #1562](https://github.com/wnl-icb-analytics/dbt-analytics/pull/1562), for both current
+and monthly results. Recording-only indicators, general BP events and LTC LCS keep
+their existing rules.
+
 ## How to read this
 
 - **Why figures rarely match exactly.** Published figures such as QOF follow their own rules. They
