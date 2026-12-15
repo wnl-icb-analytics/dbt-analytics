@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_analysis_provider_config
+
+    description: >
+      Analytical provider eligibility configuration for
+      version-aware SLAM monitoring.
+
+      Includes the configured WNL core providers and an
+      initial five-provider out-of-sector pilot.
+
+      This configuration is independent of operational
+      provider monitoring, submission timeliness, RAG
+      assessments and alerting.
+      
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+          
+    columns:
+
+      - name: provider_code
+        description: Cleaned provider organisation code.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: provider_name
+        description: >
+          Provider display name. Pilot providers initially
+          use their organisation codes pending validation
+          against the governed organisation dictionary.
+        data_tests:
+          - not_null
+
+      - name: provider_scope
+        description: >
+          CORE for existing WNL providers or OUT_OF_SECTOR
+          for analytical-only pilot providers.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - CORE
+                  - OUT_OF_SECTOR
+
+      - name: analysis_enabled
+        description: >
+          Whether the provider is included in version-aware
+          SLAM analytical models.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+      - name: pilot_enabled
+        description: >
+          Identifies providers participating in the initial
+          out-of-sector analytical pilot.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false

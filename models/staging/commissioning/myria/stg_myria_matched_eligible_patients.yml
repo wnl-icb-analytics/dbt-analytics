@@ -1,0 +1,21 @@
+models:
+  - name: stg_myria_matched_eligible_patients
+    description: Myria propensity-matched evaluation population (All BEVC eligible patients, matched with NCL controls), passthrough of DATA_LAKE__NCL.MYRIA.MATCHED_ELIGIBLE_PATIENTS. One row per patient per matching run; source_file identifies the run.
+    config:
+      meta:
+        primary_key: [patient_id, source_file]
+        owner:
+          name: JessRoberts
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [patient_id, source_file]
+    columns:
+      - name: patient_id
+        description: Patient identifier; may appear in multiple match pairs within a run.
+        data_tests:
+          - not_null
+      - name: source_file
+        description: File name of the matching run this row came from.
+        data_tests:
+          - not_null

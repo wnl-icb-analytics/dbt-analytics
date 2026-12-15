@@ -2580,47 +2580,47 @@ sources:
       - name: primary_cancer_site_for_cancer_faster_diagnosis_pathway
         identifier: '"dim_Primary_Cancer_Site_For_Cancer_Faster_Diagnosis_Pathway_SCD"'
         description: Suspected cancer type for the FDS Pathway
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: cancer_faster_diagnosis_pathway_end_reason
         identifier: '"dim_Cancer_Faster_Diagnosis_Pathway_End_Reason_SCD"'
         description: End reason for the FDS Pathway
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: cancer_faster_diagnosis_pathway_exclusion_reason
         identifier: '"dim_Cancer_Faster_Diagnosis_Pathway_Exclusion_Reason_SCD"'
         description: The reason for the FDS Pathway being excluded from performance calculations
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: method_of_communication_for_end_of_cancer_faster_diagnosis_pathway
         identifier: '"dim_Method_Of_Communication_For_End_Of_Cancer_Faster_Diagnosis_Pathway_SCD"'
         description: Method of communication to inform patients of their cacner diagnosis result
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: care_professional_type
         identifier: '"dim_Care_Professional_Type_SCD"'
         description: Profession role of the clinical care professional responsible for an encounter
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: cancer_treatment_event_type
         identifier: '"dim_Cancer_Treatment_Event_Type_SCD"'
         description: Category for cancer treatment block
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: cancer_treatment_modality
         identifier: '"dim_Cancer_Treatment_Modality_SCD"'
         description: Modality of the cancer treatment block
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: cancer_care_setting_treatment
         identifier: '"dim_Cancer_Care_Setting_Treatment_SCD"'
         description: Care setting that cancer treatment was delivered
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
       - name: waiting_time_adjustment_reason
         identifier: '"dim_Waiting_Time_Adjustment_Reason_SCD"'
         description: Reason for adjustment to pathway length for CWT performance metrics  
-        columns: *ukhfd_data_dictionary_columns
+        columns: *ukhfd_cwt_data_dictionary_columns
 
 
   - name: ukhfd_other
@@ -4113,4 +4113,50 @@ sources:
           - name: Effective_From
             quote: true
           - name: Effective_To
+            quote: true
+
+  - name: ukhfd_gla_2024_housing_led_pop_proj
+    database: '"UKHFD"'
+    schema: '"GLA_Housing_Led_Pop_Proj"'
+    description: GLA Housing Led Population Projections 2024 totals by Sex and Ward.
+    config:
+      meta:
+        domain: shared
+        raw_prefix: raw_ukhfd_gla_2024_housing_led_pop_proj
+    tables:
+      - name: total_ward
+        identifier: '"fact_Core_Var_Population_Totals_Ward"'
+        description: GLA 2024 Housing Led Population Projection Totals by Ward, Sex, Variant years 2011 to 2051.
+        columns:
+          - name: Release_Date
+            quote: true
+          - name: Projection_Base_Year
+            quote: true
+          - name: Population_Year
+            quote: true
+          - name: GSS_Code
+            quote: true
+          - name: Area_Code
+            quote: true
+          - name: Component
+            quote: true
+          - name: Variant
+            quote: true
+          - name: Sex
+            quote: true
+          - name: Age
+            quote: true
+          - name: Population_Estimate_Or_Projection_Value
+            quote: true
+          - name: Population_Estimate_Or_Projection_Value_Str
+            quote: true
+          - name: Effective_Snapshot_Date
+            quote: true
+          - name: DataSourceFileForThisSnapshot_Version
+            quote: true
+          - name: Report_Period_Length
+            quote: true
+          - name: Unique_ID
+            quote: true
+          - name: AuditKey
             quote: true

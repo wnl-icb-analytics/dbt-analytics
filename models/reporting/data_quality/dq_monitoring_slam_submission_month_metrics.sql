@@ -31,17 +31,27 @@
 
 with slam_providers as (
 
+    -- =================================================
+    -- Analytical provider eligibility.
+    --
+    -- Includes configured CORE providers and enabled
+    -- OUT_OF_SECTOR pilot providers.
+    --
+    -- Operational DQ monitoring remains unchanged.
+    -- =================================================
+
     select
         provider_code,
         provider_name
 
-    from {{ ref('dq_monitoring_provider_config') }}
+    from {{
+        ref('dq_monitoring_slam_analysis_provider_config')
+    }}
 
-    where dataset_group = 'SLAM'
-      and provider_scope = 'CORE'
-      and monitor_individually = true
+    where analysis_enabled = true
 
 ),
+
 
 
 submission_files as (
@@ -72,6 +82,26 @@ submission_files as (
     where feed = 'LSACM'
       and financial_year is not null
       and financial_month between 1 and 12
+
+),
+
+organisation_names as (
+
+    -- =================================================
+    -- Governed ODS organisation names.
+    --
+    -- Resolve the original submitting organisation
+    -- rather than the shortened DV_PROVIDER_CODE.
+    --
+    -- Names are the latest available names, not
+    -- necessarily historical names at submission.
+    -- =================================================
+
+    select
+        organisation_code,
+        organisation_name
+
+    from {{ ref('organisation') }}
 
 ),
 
@@ -162,6 +192,13 @@ combined as (
         r.original_file_name,
 
         m.meta_provider_code,
+
+        coalesce(
+            o_original.organisation_name,
+            o_cleaned.organisation_name,
+            m.meta_provider_code
+        ) as submitting_organisation_name,
+
         m.meta_recipient_code,
 
         r.file_site_code,
@@ -192,6 +229,13 @@ combined as (
        and m.meta_batch_id = r.batch_id
        and m.provider_code = r.dv_provider_code
 
+    left join organisation_names o_original
+        on upper(trim(m.meta_provider_code))
+            = o_original.organisation_code
+
+    left join organisation_names o_cleaned
+        on upper(trim(m.provider_code))
+            = o_cleaned.organisation_code
 )
 
 
