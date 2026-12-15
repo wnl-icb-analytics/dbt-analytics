@@ -75,6 +75,42 @@ where organisation_name like '%Integrated Care Board'
 FROM {{ ref('stg_reference_lsoa21_ward25_lad25') }}
 --FROM STAGING.REFERENCE.STG_REFERENCE_LSOA21_WARD25_LAD25
 )
+--get GLA housing led population projections
+,gla_ward_proj as (
+SELECT
+    gss_code AS lad_code,
+    area_code AS ward_code,
+    ROUND(MAX(CASE WHEN population_year = '2024'
+        THEN population_estimate_or_projection_value END)) AS pop_proj_2024,
+    ROUND(MAX(CASE WHEN population_year = '2025'
+        THEN population_estimate_or_projection_value END)) AS pop_proj_2025,
+    ROUND(MAX(CASE WHEN population_year = '2026'
+        THEN population_estimate_or_projection_value END)) AS pop_proj_2026
+FROM {{ ref('stg_ukhfd_gla_2024_housing_led_pop_proj_total_ward') }}
+--FROM STAGING.UKHFD.STG_UKHFD_GLA_2024_HOUSING_LED_POP_PROJ_TOTAL_WARD
+WHERE gss_code IN (
+    'E09000003', 'E09000007', 'E09000010', 'E09000014',
+    'E09000019', 'E09000005', 'E09000009', 'E09000013',
+    'E09000015', 'E09000017', 'E09000018', 'E09000020',
+    'E09000033'
+)
+AND sex = 'total'
+AND variant = 'central_ward'
+AND area_code <> 'total'
+AND population_year IN ('2024', '2025','2026')
+GROUP BY
+    gss_code,
+    area_code
+)
+--weighted populations available for Acute services for 2025/26 only
+,weighted_pop as (
+select p.financial_year, p.practice_code, p.WEIGHTED_PATIENTS_GENERAL_ACUTE as acute_weighted_2526, p.WEIGHTED_PATIENTS_CORE as core_weighted_2526
+FROM {{ ref('practice_weighted_population') }} p
+--FROM REFERENCE.PRIMARY_CARE.PRACTICE_WEIGHTED_POPULATION p
+INNER JOIN {{ ref('practice_wnl_all') }} w using (practice_code)
+--INNER JOIN REFERENCE.PRIMARY_CARE.PRACTICE_WNL_ALL w using (practice_code)
+WHERE financial_year = '2025/26'
+)
 --build table for last 3 financial years and rolling 12m flag
 ,base_table as (
 SELECT
@@ -213,14 +249,6 @@ discharge_destination_group as admission_status,
 CASE
 WHEN discharge_destination_group = 'Admitted' THEN TRUE ELSE FALSE END AS is_admitted,
 --DEMOGRAPHICS
-CASE WHEN g.lad25_nm IS NOT NULL AND g.residential_location = 'WNL' THEN TRUE ELSE FALSE END AS is_wnl_resident,
-g.lad25_nm as borough_resident,
-NVL(g.residential_location,'Unknown') as residence_group, 
-CASE 
-WHEN g.residential_location = 'WNL' THEN 1
-WHEN g.residential_location = 'Other London' THEN 2
-WHEN g.residential_location = 'Outside London' THEN 3
-ELSE 4 END as residence_sort,
 CASE
     WHEN u.age_at_event < 0 OR u.age_at_event IS NULL THEN 'Unknown'
     WHEN u.age_at_event < 5 THEN '0-4'
@@ -252,6 +280,14 @@ COALESCE(u.ethnicity_at_event,pds.ethnicity_code) as ethnicity_code,
 COALESCE(u.ethnicity_desc_at_event,pds.ethnicity_desc) as ethnicity,
 COALESCE(u.deprivation_decile_at_event,pds.residence_imd_decile) as imd_decile_25,
 COALESCE(u.lsoa_21_at_event,pds.lsoa_21) as lsoa_21,
+g.residential_location = 'WNL' AS is_wnl_resident,
+g.lad25_nm as borough_resident,
+NVL(g.residential_location,'Unknown') as residence_group, 
+CASE 
+WHEN g.residential_location = 'WNL' THEN 1
+WHEN g.residential_location = 'Other London' THEN 2
+WHEN g.residential_location = 'Outside London' THEN 3
+ELSE 4 END as residence_sort, 
 g.wd25_cd as ward_code,
 g.wd25_nm as ward_name,
 u.attendance_count
@@ -290,6 +326,9 @@ COALESCE(p.registered_borough_name,b.health_borough) as health_borough,
 CASE 
 WHEN icb.icb_name = 'North West London' THEN 'West and North London' 
 WHEN icb.icb_name IS NULL AND p.registered_borough_name IS NOT NULL THEN 'West and North London' ELSE icb.icb_name END AS icb_name,
+--weighted populations core and acute for 2025/26
+wp.acute_weighted_2526,
+wp.core_weighted_2526,
 b.provider_code,
 wnl.provider_shorthand,
 COALESCE (wnl.provider_name, b.provider_name) as provider_name,
@@ -303,13 +342,6 @@ b.start_time,
 b.hour_of_arrival,
 b.hour_of_arrival_sort,
 b.is_last_12m,
--- b.financial_year,
--- b.financial_year_label,
--- b.month_start_date,
--- b.month_label,
--- b.month_sort,
--- b.week_start_date,
--- b.week_label,
 b.duration,
 b.is_4_hour_breach,
 b.is_12_hour_breach,
@@ -420,6 +452,9 @@ ELSE 6 END AS imdquintile_order,
 b.lsoa_21,
 b.ward_code,
 b.ward_name,
+gla.pop_proj_2024,
+gla.pop_proj_2025,
+gla.pop_proj_2026,
 b.attendance_count
 FROM base_table b
 LEFT JOIN  {{ ref('practice_wnl_all') }} p using (practice_code)
@@ -428,6 +463,9 @@ LEFT JOIN WNL_NAMES wnl on b.provider_code = wnl.provider_code and b.site_code =
 LEFT JOIN {{ ref('stg_dictionary_dbo_organisation')}} org on b.practice_code = org.organisation_code
 --LEFT JOIN STAGING.DICTIONARY.STG_DICTIONARY_DBO_ORGANISATION org on u.reg_practice_at_event = org.organisation_code
 LEFT JOIN lookup_icb icb on icb.sk_organisation_id = org.sk_organisation_id_health_authority
+--add in weighted population for 2025/26 and GLA projections for 2024-26
+LEFT JOIN weighted_pop wp using (practice_code)
+LEFT JOIN gla_ward_proj gla on b.ward_code = gla.ward_code
 )
 --add in is_registered flag and highlight on GP codes (PCN, WIC and other UEC sources that are not registered GP practices).
 select 
@@ -453,6 +491,8 @@ WHEN health_borough IS NULL AND practice_code IS NULL THEN 'GP Unknown'
 WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL registered'
 ELSE health_borough END AS health_borough,
 NVL(icb_name,'Unknown') as icb_name,
+acute_weighted_2526,
+core_weighted_2526,
 provider_code,
 CASE 
     WHEN provider_code = 'RAP' THEN 'RFL'
@@ -522,6 +562,9 @@ imdquintile_order,
 lsoa_21,
 ward_code,
 ward_name,
+pop_proj_2024,
+pop_proj_2025,
+pop_proj_2026,
 attendance_count,
 health_borough IS NOT NULL AS is_wnl_registered,
 health_borough IS NULL AND icb_name = 'West and North London' AS is_wnl_non_practice_organisation,
