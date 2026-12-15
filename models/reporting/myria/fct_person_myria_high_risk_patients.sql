@@ -7,9 +7,9 @@
 select 
     patient_id,
     hospital_number_most_recent_nel_bh as hospital_number,
-    local_authority,
-    gp_code,
-    gp_name,
+    local_authority_sus as local_authority,
+    gp_code_sus as gp_code,
+    gp_name_sus as gp_name,
     local_authority_pds,
     gp_code_pds,
     gp_name_pds,
@@ -77,26 +77,4 @@ from
     {{ ref("int_myria_conditions") }} 
 where
     barnet_hospital_count >= 1
-    AND local_authority IN ('Barnet','Enfield')
-    AND age_at_most_recent_nel_admission >= 18
-    AND is_dead_pds = 0
-    AND is_dead_death_registry = 0
-    AND
-    (heart_failure = 1 
-    or copd = 1 
-    or dementia = 1 
-    or end_stage_renal_failure = 1 
-    or severe_interstitial_lung_disease = 1 
-    or parkinsons_disease = 1 
-    or chronic_kidney_disease = 1 
-    or liver_failure = 1 
-    or alcohol_dependence = 1 
-    or bronchiectasis = 1 
-    or atrial_fibrillation = 1 
-    or cerebrovascular_disease = 1 
-    or peripheral_vascular_disease = 1 
-    or pulmonary_heart_disease = 1 
-    or coronary_heart_disease = 1 
-    or osteoporosis = 1 
-    or rheumatoid_arthritis = 1
-    or chronic_liver_disease = 1)
+    AND local_authority_sus IN ('Barnet','Enfield')
