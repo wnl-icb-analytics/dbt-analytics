@@ -120,13 +120,14 @@ u.visit_occurrence_id,
 u.commissioner_code_at_event as commissioner_code,
 IFF(u.commissioner_code_at_event IN ('07X','07M','08H','08D','07R','07P','07W','07Y','08C','08E','08G','08Y','09A','W2U3Z','93C','93C00','Z9B2Z','QRV','QRV00','QMJ','QMJ00'),'WNL','Other') comm_group,
 --PRIMARY CARE substitute PDS registered code where missing or coded as missing in the ECDS.
+--substitute PDS registered code where missing,
 CASE 
 WHEN u.reg_practice_at_event in ('Z11111','V88888','Unknow','X99999','999999','Z10000','Z12345','V99998','V81999','V81997','V81998','Y90001') 
-OR u.reg_practice_at_event IS NULL THEN UPPER(pds.practice_code)
+OR NULLIF(TRIM(u.reg_practice_at_event), '') IS NULL THEN UPPER(pds.practice_code)
 ELSE UPPER(u.reg_practice_at_event) END as practice_code,
 CASE 
 WHEN u.reg_practice_at_event in ('Z11111','V88888','Unknow','X99999','999999','Z10000','Z12345','V99998','V81999','V81997','V81998','Y90001') 
- OR u.reg_practice_at_event IS NULL THEN UPPER(pds.practice_name)
+ OR NULLIF(TRIM(u.reg_practice_at_event), '') IS NULL THEN UPPER(pds.practice_name)
 ELSE reg_practice_name_latest END AS practice_name,
 u.reg_practice_pcn_name_latest as pcn_name,
 u.reg_practice_health_borough_name_latest as health_borough,
@@ -305,6 +306,23 @@ WHERE u.start_date >= DATEADD(
         4,        1
     ) )
 )
+--Move the Medicus consolidation before base_clean
+,practice_standardised AS (
+    SELECT
+        b.* REPLACE (
+            CASE
+                WHEN b.practice_code IN (
+                    'F85003','F85652','F85027','F85024',
+                    'F85703','F85707','F85048','F85055',
+                    'F85076','F85656','F85681','F85036',
+                    'F85684'
+                )
+                THEN 'F85002'
+                ELSE b.practice_code
+            END AS practice_code
+        )
+    FROM base_table b
+)
 ,base_clean as (
 select
 b.sk_patient_id,
@@ -312,13 +330,13 @@ b.visit_occurrence_id,
 b.commissioner_code,
 b.comm_group,
 --tidy practice_names
+b.practice_code,
 CASE 
-WHEN practice_code in ('F85003','F85652','F85027','F85024','F85703','F85707','F85048','F85055','F85076','F85656','F85681','F85036','F85684') THEN 'F85002'
-ELSE b.practice_code END AS practice_code,
-CASE 
-WHEN practice_code in ('F85003','F85652','F85027','F85024','F85703','F85707','F85048','F85055','F85076','F85656','F85681','F85036','F85684') THEN 'MEDICUS HEALTH PARTNERS'
 WHEN practice_code = 'Y00352' THEN 'HESA MEDICAL CENTRE'
-ELSE b.practice_name END AS practice_name, 
+ELSE COALESCE(
+    UPPER(p.practice_name),
+    b.practice_name
+) END AS practice_name,
 p.practice_status,
 COALESCE(p.pcn_name,b.pcn_name) as pcn_name,
 COALESCE(p.neighbourhood_name,b.practice_neighbourhood) as practice_neighbourhood,
@@ -326,6 +344,7 @@ COALESCE(p.registered_borough_name,b.health_borough) as health_borough,
 CASE 
 WHEN icb.icb_name = 'North West London' THEN 'West and North London' 
 WHEN icb.icb_name IS NULL AND p.registered_borough_name IS NOT NULL THEN 'West and North London' ELSE icb.icb_name END AS icb_name,
+p.practice_code IS NOT NULL AS is_wnl_registered,
 --weighted populations core and acute for 2025/26
 wp.acute_weighted_2526,
 wp.core_weighted_2526,
@@ -456,7 +475,7 @@ gla.pop_proj_2024,
 gla.pop_proj_2025,
 gla.pop_proj_2026,
 b.attendance_count
-FROM base_table b
+FROM practice_standardised b
 LEFT JOIN  {{ ref('practice_wnl_all') }} p using (practice_code)
 --LEFT JOIN REFERENCE.PRIMARY_CARE.PRACTICE_WNL_ALL p using (practice_code)
 LEFT JOIN WNL_NAMES wnl on b.provider_code = wnl.provider_code and b.site_code = wnl.site_code
@@ -491,6 +510,7 @@ WHEN health_borough IS NULL AND practice_code IS NULL THEN 'GP Unknown'
 WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL registered'
 ELSE health_borough END AS health_borough,
 NVL(icb_name,'Unknown') as icb_name,
+is_wnl_registered,
 acute_weighted_2526,
 core_weighted_2526,
 provider_code,
@@ -513,10 +533,10 @@ CASE
     WHEN provider_code = 'RJ2' THEN 'Lewisham Greenwich'
     WHEN provider_code = 'RJ6' THEN 'Croydon Health Services'
     WHEN provider_code = 'RC9' THEN 'Bedfordshire Hospitals'
-    WHEN provider_name IS NULL THEN 'Unknown'
+    WHEN provider_name IS NULL THEN 'Independent Sector/Other'
     WHEN provider_shorthand IS NULL THEN provider_name
     ELSE provider_shorthand END AS provider_shorthand,
-provider_name,
+NVL(provider_name,'Independent Sector/Other') as provider_name,
 site_code,
 site_name,
 dept_type_desc,
@@ -566,7 +586,6 @@ pop_proj_2024,
 pop_proj_2025,
 pop_proj_2026,
 attendance_count,
-health_borough IS NOT NULL AS is_wnl_registered,
 health_borough IS NULL AND icb_name = 'West and North London' AS is_wnl_non_practice_organisation,
 IFF(provider_shorthand IS NOT NULL, 'WNL', 'Other Provider') AS provider_group
 from base_clean
