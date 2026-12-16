@@ -17,6 +17,7 @@ models:
     on each run. Monthly full refreshes reconcile earlier corrections and reference changes.
   config:
     meta:
+      primary_key: [clinical_record_id]
       owner:
         name: Eddie Davison
   data_tests:
@@ -26,6 +27,7 @@ models:
     description: '{{ doc(''navigation_clinical_record_id'') }}'
     data_tests:
     - unique
+    - not_null
   - name: sk_patient_id
     description: '{{ doc(''navigation_sk_patient_id'') }}'
   - name: source_dataset
@@ -108,5 +110,8 @@ models:
   - name: assessment_tool_name
     description: ECDS assessment tool label from ETOS or SNOMED CT. Null for observations and other clinical items.
   - name: assessment_response_status
-    description: ECDS scored assessments are not_validated when a value is present or value_missing when absent.
+    description: ECDS scored assessments are not validated when a value is present or no value when absent.
       Numeric parse success does not establish a valid tool-specific score. Null for other clinical items.
+  - name: snomed_mapping_method
+    description: >-
+      {{ doc('navigation_snomed_mapping_method') }}

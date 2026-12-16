@@ -21,24 +21,28 @@ class BuildSelectionTests(unittest.TestCase):
                     {"name": name, "resource_type": "model"},
                     {"name": "relationship_with_deferred_parent", "resource_type": "test"},
                 ]
-                self.assertEqual(set(build_selection(nodes)), {
+                selection, mode = build_selection(nodes, ["state:modified+"])
+                self.assertEqual(mode, "cautious")
+                self.assertEqual(set(selection), {
                     name, UEC_PARENT, "relationship_with_deferred_parent",
                 })
 
-    def test_other_models_do_not_add_uec_parent(self):
-        self.assertEqual(build_selection([
-            {"name": "int_sus_apc_diagnosis", "resource_type": "model"},
-        ]), ["int_sus_apc_diagnosis"])
+    def test_uec_parent_already_selected_keeps_pr_selectors(self):
+        nodes = [
+            {"name": "int_sus_uec_procedure", "resource_type": "model"},
+            {"name": UEC_PARENT, "resource_type": "model"},
+        ]
+        selectors = ["state:modified", "state:modified+,+state:modified"]
+        self.assertEqual(build_selection(nodes, selectors), (selectors, "eager"))
 
-    def test_empty_selection_stays_empty(self):
-        self.assertEqual(build_selection([]), [])
 
 class BuildCommandTests(unittest.TestCase):
-    def run_build(self, target, *flags):
-        nodes = [
-            {"name": "int_sus_uec_diagnosis", "resource_type": "model"},
-            {"name": "original_relationship_test", "resource_type": "test"},
-        ]
+    def run_build(self, target, *flags, nodes=None):
+        if nodes is None:
+            nodes = [
+                {"name": "int_sus_uec_diagnosis", "resource_type": "model"},
+                {"name": "original_relationship_test", "resource_type": "test"},
+            ]
         listed = subprocess.CompletedProcess(
             [], 0, stdout="\n".join(json.dumps(node) for node in nodes), stderr=""
         )
@@ -47,21 +51,42 @@ class BuildCommandTests(unittest.TestCase):
             "--select", "state:modified+", "tag:indicator_definitions+", *flags,
         ]), patch("validate_dbt_models.subprocess.run", return_value=listed) as run:
             main()
+        if not nodes:
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][:2], ["dbt", "ls"])
+            return None
         self.assertEqual(run.call_count, 2)
         listing, building = [call.args[0] for call in run.call_args_list]
         self.assertEqual(listing[listing.index("--target") + 1], target)
         self.assertIn("state:modified+", listing)
         self.assertIn("tag:indicator_definitions+", listing)
         self.assertEqual(building[building.index("--target") + 1], target)
-        for name in ("int_sus_uec_diagnosis", UEC_PARENT, "original_relationship_test"):
-            self.assertIn(name, building)
+        self.assertEqual(listing[listing.index("--indirect-selection") + 1], "eager")
         for command in (listing, building):
             self.assertEqual(command[command.index("--exclude") + 1], "tag:reconciliation")
         self.assertTrue(run.call_args.kwargs["check"])
         return building
 
+    def test_empty_selection_skips_build(self):
+        self.assertIsNone(self.run_build("prod", nodes=[]))
+
+    def test_build_reuses_original_selectors_and_eager_tests(self):
+        nodes = [
+            {"name": "int_sus_apc_diagnosis", "resource_type": "model"},
+            {"name": "original_relationship_test", "resource_type": "test"},
+        ]
+        for target in ("dev", "prod"):
+            with self.subTest(target=target):
+                command = self.run_build(target, nodes=nodes)
+                self.assertEqual(command[command.index("--select") + 1:command.index("--exclude")],
+                                 ["state:modified+", "tag:indicator_definitions+"])
+                self.assertEqual(command[command.index("--indirect-selection") + 1], "eager")
+
     def test_production_refreshes_parent_without_deferral(self):
         command = self.run_build("prod")
+        for name in ("int_sus_uec_diagnosis", UEC_PARENT, "original_relationship_test"):
+            self.assertIn(name, command)
+        self.assertEqual(command[command.index("--indirect-selection") + 1], "cautious")
         self.assertNotIn("--defer", command)
         self.assertNotIn("--favor-state", command)
 

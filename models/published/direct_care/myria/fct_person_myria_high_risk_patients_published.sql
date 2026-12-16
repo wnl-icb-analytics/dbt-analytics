@@ -1,10 +1,55 @@
-{{ 
-    config(
-        materialized='view',
-        tags='daily')
-    }}
+{{ config(materialized='view', tags='daily') }}
 
-select 
-    *
-from 
-    {{ ref("fct_person_myria_high_risk_patients") }} 
+-- Keep the existing direct care view stable when the upstream model gains fields.
+select
+    patient_id,
+    hospital_number,
+    local_authority,
+    gp_code,
+    gp_name,
+    local_authority_pds,
+    gp_code_pds,
+    gp_name_pds,
+    age_at_most_recent_nel_admission,
+    most_recent_nel_admission_date,
+    most_recent_nel_discharge_date,
+    most_recent_nel_admission_date_bh,
+    most_recent_nel_discharge_date_bh,
+    barnet_hospital_count,
+    barnet_hospital_flag,
+    rfl_ex_bh_count,
+    rfl_ex_bh_flag,
+    rfl_count,
+    rfl_flag,
+    nclprovider_count,
+    nclprovider_flag,
+    non_nclprovider_count,
+    non_nclprovider_flag,
+    nel_ip_admissions_last_24_months,
+    nel_ip_admissions_last_12_months,
+    nel_ip_admissions_last_6_months,
+    heart_failure,
+    copd,
+    dementia,
+    end_stage_renal_failure,
+    severe_interstitial_lung_disease,
+    parkinsons_disease,
+    chronic_kidney_disease,
+    liver_failure,
+    alcohol_dependence,
+    bronchiectasis,
+    atrial_fibrillation,
+    cerebrovascular_disease,
+    peripheral_vascular_disease,
+    pulmonary_heart_disease,
+    coronary_heart_disease,
+    osteoporosis,
+    rheumatoid_arthritis,
+    chronic_liver_disease,
+    hypertension,
+    frailty_falls,
+    total_high_risk_conditions,
+    is_on_pds,
+    data_source_refresh_date,
+    table_refresh_date
+from {{ ref('fct_person_myria_high_risk_patients') }}

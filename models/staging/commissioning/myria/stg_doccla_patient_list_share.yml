@@ -1,0 +1,17 @@
+models:
+  - name: stg_doccla_patient_list_share
+    description: One row per entry in Doccla's current BEVC list. Keeps duplicate entries and withdrawals so a conflicting row cannot silently restore access.
+    config:
+      meta:
+        owner:
+          name: EddieDavison92
+    columns:
+      - name: hx_id
+        data_tests: [not_null]
+        description: Normalised HxFlake pseudonym supplied by Doccla.
+      - name: enrolled_at
+        description: Timestamp of enrolment.
+      - name: discharged_at
+        description: Discharge timestamp. Null while enrolled.
+      - name: opt_out_flag
+        description: Doccla's BEVC data sharing consent flag. True means consent was withdrawn. Only explicit false permits sharing. This is separate from the National Data Opt-Out.
