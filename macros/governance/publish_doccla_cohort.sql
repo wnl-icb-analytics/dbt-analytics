@@ -5,7 +5,8 @@
         {% set required = [
             'test.wnl_analytics.doccla_enrolment_entries_preserved',
             'test.wnl_analytics.myria_doccla_cohort_integrity',
-            'test.wnl_analytics.myria_doccla_share_schema'
+            'test.wnl_analytics.myria_doccla_share_schema',
+            'test.wnl_analytics.myria_doccla_sensitive_codes'
         ] %}
         {% set failed = [] %}
         {% for result in results %}
