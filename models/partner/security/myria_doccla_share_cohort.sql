@@ -1,41 +1,62 @@
-/*
-Patients whose data may flow to Doccla through the BEVC (DAR067) outbound
-share. The share's secure views join each source to this table and return
-hx_id in place of person_id or sk_patient_id.
+{{
+    config(
+        database='PARTNER__MYRIA_RFL' if target.name in ['prod', 'snowflake-prod', 'ci-prod'] else 'PUBLISHED_REPORTING__PARTNER',
+        schema='DOCCLA' if target.name in ['prod', 'snowflake-prod', 'ci-prod'] else 'SECURITY',
+        materialized='table',
+        tags=['daily']
+    )
+}}
 
-Interim source: Doccla's enrolled-patient file uploads. When Doccla's
-enrolment share lands, read its staging model instead and also exclude
-patients who have opted out. The share must not go live before then.
-*/
-
-with latest_file as (
-    select
-        hx_id,
-        enrolled_date,
-        discharged_date,
-        file_date
-    from {{ ref('stg_myria_enrolled_patients') }}
-    qualify file_date = max(file_date) over ()
+with enrolled as (
+    select hx_id
+    from {{ ref('stg_doccla_patient_list_share') }}
+    where hx_id rlike '[0-9A-F]{2}-[0-9A-F]{3}-[0-9A-F]{3}'
+    group by hx_id
+    having count(*) = 1
+        and max(enrolled_at)::date <= current_date()
+        and max(discharged_at) is null
+        and max(coalesce(opt_out_flag, true)::int) = 0
 ),
 
-enrolled as (
-    select
-        hx_id,
-        {{ hxflake_to_sk_patient_id('hx_id') }} as sk_patient_id,
-        enrolled_date,
-        file_date as enrolment_file_date
-    from latest_file
-    where enrolled_date <= current_date()
-        and discharged_date is null
+-- Check both directions across all registrations, before restricting to Doccla.
+patients as (
+    select sk_patient_id, person_id, is_confidential, is_spine_sensitive,
+           is_test_patient, death_year
+    from {{ ref('stg_olids_patient') }}
+),
+
+single_person as (
+    select sk_patient_id, min(person_id) as person_id
+    from patients
+    group by sk_patient_id
+    having count(distinct person_id) = 1 and count(person_id) = count(*)
+        and max(iff(is_confidential or is_spine_sensitive or is_test_patient
+                    or death_year is not null, 1, 0)) = 0
+),
+
+single_key as (
+    select person_id
+    from patients
+    group by person_id
+    having count(distinct sk_patient_id) = 1 and count(sk_patient_id) = count(*)
+),
+
+linked as (
+    select e.hx_id, p.sk_patient_id, p.person_id
+    from enrolled e
+    inner join single_person p
+        on p.sk_patient_id = try_to_number(reverse(replace(e.hx_id, '-', '')), 'XXXXXXXX')::varchar
+    inner join single_key k on k.person_id = p.person_id
+    where not exists (
+        select 1 from {{ ref('int_patient_deceased_status') }} d
+        where d.sk_patient_id = p.sk_patient_id and d.is_deceased
+    )
 )
 
 select
-    enrolled.hx_id,
-    enrolled.sk_patient_id,
-    pseudo.person_id,
-    enrolled.enrolled_date,
-    enrolled.enrolment_file_date
-from enrolled
--- One row per OLIDS person sharing the patient's sk_patient_id; none if absent
-left join {{ ref('dim_person_pseudo') }} as pseudo
-    on enrolled.sk_patient_id = pseudo.sk_patient_id
+    hx_id,
+    sk_patient_id,
+    person_id,
+    current_timestamp() as refreshed_at,
+    '{{ invocation_id }}' as build_id
+from linked

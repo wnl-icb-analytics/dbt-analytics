@@ -15,6 +15,7 @@ on-run-start:
 
 on-run-end:
   - "{{ trigger_cltcs_secure_view_rebuild() }}"
+  - "{{ publish_doccla_cohort() }}"
   
 clean-targets:
   - "target"
@@ -68,6 +69,11 @@ models:
       # EXECUTE DBT PROJECT (Fusion ignores threads).
       +tags: ["raw"]
       +post-hook: ["{{ add_model_comment() }}"]
+
+      # Keep the inbound list out of shared staging schemas.
+      shared:
+        raw_doccla_patient_list_share:
+          +materialized: ephemeral
 
     # Staging layer - cleaned and standardised source data
     # Schema derived per source-system folder via generate_schema_name macro
