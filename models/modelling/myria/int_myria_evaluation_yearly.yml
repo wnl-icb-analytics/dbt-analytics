@@ -1,0 +1,12 @@
+models:
+  - name: int_myria_evaluation_yearly
+    description: One row per patient type, Myria status and activity status, summarising annualised cohort cost and activity measures. Reports patient counts, mean annualised activity and costs, standard errors, deaths and NEL admission-length bands. Activity status is pre-intervention on or before each patient's eligibility date and post-intervention afterwards.
+
+    config:
+      meta:
+        owner:
+          name: KateHomer55
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1

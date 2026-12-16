@@ -8,7 +8,7 @@ with latest as (
 )
 
 select
-    {{ dbt_utils.generate_surrogate_key(['t.unique_service_request_identifier', 't.care_professional_team_local_identifier']) }} as source_record_id
+    {{ dbt_utils.generate_surrogate_key(['t.unique_service_request_identifier', 't.care_professional_team_local_identifier']) }} as referral_service_team_id
     , 'CSDS' as source_dataset
     , t.cyp102_unique_id as source_row_id
     , t.unique_service_request_identifier as referral_id
@@ -17,8 +17,8 @@ select
     , t.unique_care_professional_team_local_identifier as team_id
     , t.person_id
     , b.sk_patient_id
-    , t.service_or_team_type_referred_to_community_care as service_type_code
-    , team.description as service_type_name
+    , t.service_or_team_type_referred_to_community_care as service_or_team_type_code
+    , team.description as service_or_team_type_name
     , t.referral_closure_date::date as referral_closure_date
     , t.referral_rejection_date::date as referral_rejection_date
     , t.referral_closure_reason as referral_closure_reason_code
@@ -37,11 +37,11 @@ select
     , t.effective_from as source_file_received_at
     , t.csds_version
     , t.file_type
-    , latest_parent.source_record_id is not null as is_referral_linked
-    , case when latest_parent.source_record_id is null or t.person_id is null or latest_parent.person_id is null then null
+    , latest_parent.referral_id is not null as is_referral_linked
+    , case when latest_parent.referral_id is null or t.person_id is null or latest_parent.person_id is null then null
         else t.person_id = latest_parent.person_id end as is_referral_person_consistent
     , t.unique_submission_id = latest_parent.submission_id as is_in_latest_referral_submission
-    , case when latest_parent.source_record_id is null or r.cyp101_unique_id is null then null
+    , case when latest_parent.referral_id is null or r.cyp101_unique_id is null then null
         else r.cyp101_unique_id = latest_parent.source_row_id end as is_referral_occurrence_consistent
 from latest as t
 left join {{ ref('stg_csds_referral_history') }} as r
@@ -55,6 +55,6 @@ left join {{ ref('csds_referral_closure_reason') }} as closure
 left join {{ ref('nhs_dd_referral_rejection_reason') }} as rejection
     on upper(trim(t.referral_rejection_reason)) = rejection.code
 left join {{ ref('fct_csds_referral') }} as latest_parent
-    on latest_parent.source_record_id = t.unique_service_request_identifier
+    on latest_parent.referral_id = t.unique_service_request_identifier
 left join {{ ref('organisation') }} as provider
     on upper(trim(t.organisation_code_provider)) = provider.organisation_code

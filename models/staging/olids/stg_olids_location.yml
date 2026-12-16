@@ -1,8 +1,9 @@
 models:
   - name: stg_olids_location
-    description: Physical locations where healthcare services are provided. Deduplicated by id and filtered to exclude deleted records.
+    description: One row per OLIDS healthcare location ID, excluding records marked as deleted.
     config:
       meta:
+        primary_key: [id]
         owner:
           name: EddieDavison92
     columns:
@@ -57,6 +58,8 @@ models:
         description: Deletion flag - records with TRUE are filtered out in this staging layer
       - name: lds_source_record_id
         description: LDS assigned unique identifier for the source record version
+      - name: lds_source_dataset
+        description: Source dataset recorded by OLIDS for this location.
     tests:
       - dbt_expectations.expect_table_row_count_to_be_between:
           arguments:

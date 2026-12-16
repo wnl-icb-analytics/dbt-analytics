@@ -289,13 +289,13 @@ DIMENSIONS(
     bp.is_hypertensive_range AS is_hypertensive_range COMMENT = 'TRUE when any paired reading on the latest BP date was hypertensive: >=140/90 clinic or >=135/85 home/ABPM. It need not describe the representative lowest-of-day reading.',
 
     -- Blood Pressure Control
-    bp_control.is_overall_bp_controlled AS is_overall_bp_controlled WITH SYNONYMS = ('BP at target', 'BP controlled', 'controlled') COMMENT = 'Latest BP below the NICE NG136 target (both systolic and diastolic strictly below). Clinic targets: 140/90 under 80 (also T2DM and CKD under 80); 150/90 at 80+; 130/80 for CKD with ACR >= 70 mg/mmol under 80. Home/ABPM targets are 5 mmHg lower (e.g. 135/85). FALSE when not controlled; NULL for people with no BP reading.',
-    bp_control.is_systolic_controlled AS is_systolic_controlled COMMENT = 'Systolic BP below NG136 target (HBPM/ABPM target is clinic -5 mmHg)',
-    bp_control.is_diastolic_controlled AS is_diastolic_controlled COMMENT = 'Diastolic BP below NG136 target (HBPM/ABPM target is clinic -5 mmHg)',
+    bp_control.is_overall_bp_controlled AS is_overall_bp_controlled WITH SYNONYMS = ('BP at target', 'BP controlled', 'controlled') COMMENT = 'Latest control-eligible evidence below the NICE NG136 target; see control_evidence_date and control_evidence_context in fct_person_bp_control. It may differ from the latest displayed valid general reading. Clinic targets: 140/90 under 80 (also T2DM and CKD under 80); 150/90 at 80+; 130/80 for CKD with ACR >= 70 mg/mmol under 80. Home/ABPM targets are 5 mmHg lower (e.g. 135/85). FALSE when valid evidence is at or above target; NULL when control evidence is absent or invalid.',
+    bp_control.is_systolic_controlled AS is_systolic_controlled COMMENT = 'Systolic BP in the latest control-eligible evidence below its NICE NG136 target; see control_evidence_date and control_evidence_context in fct_person_bp_control. It may differ from the latest displayed valid general reading. Home/ABPM targets are 5 mmHg below clinic targets. FALSE when valid evidence is at or above target; NULL when control evidence is absent or invalid (unassessable).',
+    bp_control.is_diastolic_controlled AS is_diastolic_controlled COMMENT = 'Diastolic BP in the latest control-eligible evidence below its NICE NG136 target; see control_evidence_date and control_evidence_context in fct_person_bp_control. It may differ from the latest displayed valid general reading. Home/ABPM targets are 5 mmHg below clinic targets. FALSE when valid evidence is at or above target; NULL when control evidence is absent or invalid (unassessable).',
     bp_control.hypertension_stage AS hypertension_stage COMMENT = 'NICE NG136 stage from the higher systolic/diastolic stage: Normal, Stage 1, Stage 2, or Stage 3 (Severe). Home/ABPM uses lower Stage 1/2 thresholds.',
     bp_control.hypertension_stage_number AS hypertension_stage_number COMMENT = 'Hypertension stage number (0-3)',
     bp_control.applied_patient_group AS applied_patient_group WITH SYNONYMS = ('BP threshold group') COMMENT = 'Which threshold applied (AGE_LT_80, AGE_GE_80, T2DM, CKD, CKD_ACR_GE_70)',
-    bp_control.applied_measurement_context AS applied_measurement_context WITH SYNONYMS = ('BP threshold context', 'clinic vs home') COMMENT = 'CLINIC or HBPM_ABPM — which NG136 variant was used to score control, matching the latest reading source',
+    bp_control.applied_measurement_context AS applied_measurement_context WITH SYNONYMS = ('BP threshold context', 'clinic vs home') COMMENT = 'CLINIC or HBPM_ABPM for the latest valid general reading. Applied target fields describe that displayed reading; control uses control_evidence_context in fct_person_bp_control.',
     bp_control.is_case_finding_candidate AS is_case_finding_candidate WITH SYNONYMS = ('BP case finding') COMMENT = 'Elevated BP but not on HTN register',
     bp_control.is_latest_bp_within_recommended_interval AS is_latest_bp_within_recommended_interval WITH SYNONYMS = ('BP timely', 'timely BP') COMMENT = 'BP within recommended interval',
     bp_control.has_t2dm AS has_t2dm COMMENT = 'On diabetes register with Type 2 diabetes, used to pick the BP target. Populated only for people with a BP reading (the BP control cohort); NULL for everyone else. For T2DM cohorts use sem_olids_population diabetes_type = ''Type 2'' joined on person_id.',
@@ -349,10 +349,10 @@ DIMENSIONS(
     qrisk.warrants_statin_consideration AS warrants_statin_consideration WITH SYNONYMS = ('statin warranted') COMMENT = 'QRISK warrants statin consideration',
 
     -- Urine ACR Categories
-    acr.acr_category AS acr_category COMMENT = 'ACR category (Normal, Moderate, Severe)',
+    acr.acr_category AS acr_category COMMENT = 'NICE NG203 albuminuria category: A1 <3, A2 3-30, A3 >30 mg/mmol',
     acr.is_acr_elevated AS is_acr_elevated COMMENT = 'ACR >=3 mg/mmol',
-    acr.is_microalbuminuria AS is_microalbuminuria COMMENT = 'Microalbuminuria present',
-    acr.is_macroalbuminuria AS is_macroalbuminuria COMMENT = 'Macroalbuminuria present',
+    acr.is_microalbuminuria AS is_microalbuminuria COMMENT = 'ACR 3-30 mg/mmol inclusive (A2)',
+    acr.is_macroalbuminuria AS is_macroalbuminuria COMMENT = 'ACR above 30 mg/mmol (A3)',
 
     -- Liver Function
     lft.is_high_alt AS is_high_alt COMMENT = 'TRUE when ALT exceeds the ALT QAdmissions abnormal-LFT threshold, approximately three times the clinical upper limit of normal. NULL when ALT is absent.',
@@ -371,9 +371,9 @@ DIMENSIONS(
     efi2.efi2_category AS category WITH SYNONYMS = ('calculated frailty category', 'eFI2 category', 'electronic frailty index 2 category') COMMENT = 'Calculated eFI2 category for living people aged 65+: Robust (<0.0857), Mild Frailty (>=0.0857 to <0.1624), Moderate Frailty (>=0.1624 to <=0.2391), Severe Frailty (>0.2391). Use this rather than efi2_score for population health counts. Separate from GP-recorded eFI/eFI2 and Rockwood categories.',
 
     -- Rockwood Clinical Frailty Scale
-    rockwood.frailty_category AS frailty_category WITH SYNONYMS = ('Rockwood category', 'CFS category') COMMENT = 'Rockwood frailty category (Fit, Vulnerable, Mild Frailty, Moderate Frailty, Severe Frailty)',
-    rockwood.is_frail AS is_frail COMMENT = 'Rockwood score >=5 (frail)',
-    rockwood.is_severely_frail AS is_severely_frail COMMENT = 'Rockwood score >=7 (severely frail)'
+    rockwood.frailty_category AS frailty_category WITH SYNONYMS = ('Rockwood category', 'CFS category') COMMENT = 'Rockwood frailty category (Fit, Vulnerable, Mild Frailty, Moderate Frailty, Severe Frailty, Terminally Ill)',
+    rockwood.is_frail AS is_frail COMMENT = 'Rockwood scores 5-8 (frail); CFS 9 is terminal illness',
+    rockwood.is_severely_frail AS is_severely_frail COMMENT = 'Rockwood scores 7-8 (severely frail); excludes CFS 9'
 )
 
 METRICS(
@@ -456,8 +456,8 @@ METRICS(
     -- Urine ACR
     acr.patients_with_acr AS COUNT(DISTINCT acr.person_id) COMMENT = 'Patients with ACR',
     acr.acr_elevated_count AS COUNT(DISTINCT CASE WHEN acr.is_acr_elevated THEN acr.person_id END) COMMENT = 'Patients with elevated ACR',
-    acr.microalbuminuria_count AS COUNT(DISTINCT CASE WHEN acr.is_microalbuminuria THEN acr.person_id END) COMMENT = 'Patients with microalbuminuria',
-    acr.macroalbuminuria_count AS COUNT(DISTINCT CASE WHEN acr.is_macroalbuminuria THEN acr.person_id END) COMMENT = 'Patients with macroalbuminuria',
+    acr.microalbuminuria_count AS COUNT(DISTINCT CASE WHEN acr.is_microalbuminuria THEN acr.person_id END) COMMENT = 'Patients with A2 albuminuria, ACR 3-30 mg/mmol inclusive',
+    acr.macroalbuminuria_count AS COUNT(DISTINCT CASE WHEN acr.is_macroalbuminuria THEN acr.person_id END) COMMENT = 'Patients with A3 albuminuria, ACR above 30 mg/mmol',
 
     -- Frailty (eFI)
     efi.patients_with_efi AS COUNT(DISTINCT efi.person_id) COMMENT = 'Patients with eFI assessment',
@@ -474,8 +474,8 @@ METRICS(
 
     -- Frailty (Rockwood)
     rockwood.patients_with_rockwood AS COUNT(DISTINCT rockwood.person_id) COMMENT = 'Patients with Rockwood assessment',
-    rockwood.rockwood_frail_count AS COUNT(DISTINCT CASE WHEN rockwood.is_frail THEN rockwood.person_id END) COMMENT = 'Patients frail (Rockwood >=5)',
-    rockwood.rockwood_severely_frail_count AS COUNT(DISTINCT CASE WHEN rockwood.is_severely_frail THEN rockwood.person_id END) COMMENT = 'Patients severely frail (Rockwood >=7)',
+    rockwood.rockwood_frail_count AS COUNT(DISTINCT CASE WHEN rockwood.is_frail THEN rockwood.person_id END) COMMENT = 'Patients frail (Rockwood 5-8)',
+    rockwood.rockwood_severely_frail_count AS COUNT(DISTINCT CASE WHEN rockwood.is_severely_frail THEN rockwood.person_id END) COMMENT = 'Patients severely frail (Rockwood 7-8)',
 
     -- Liver Function
     lft.patients_with_lft AS COUNT(DISTINCT lft.person_id) COMMENT = 'Patients with any liver function test',

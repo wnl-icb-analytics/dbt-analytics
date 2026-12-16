@@ -1,0 +1,12 @@
+models:
+  - name: int_myria_evaluation_monthly
+    description: One row per calendar month, patient type, Myria status and activity status. Sums patient-days, healthcare activity, costs, bed days, deaths and NEL admission-length bands across the matched cohort. Activity status is pre-intervention on or before each patient's eligibility date and post-intervention afterwards.
+
+    config:
+      meta:
+        owner:
+          name: JessRoberts
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1

@@ -16,13 +16,15 @@ UEC_PARENT = "int_sus_uec_encounter"
 EXCLUDE = ["--exclude", "tag:reconciliation"]
 
 
-def build_selection(nodes):
-    # Keep every originally selected test, including tests with deferred parents.
-    names = {node["name"] for node in nodes}
+def build_selection(nodes, selectors):
     models = {node["name"] for node in nodes if node["resource_type"] == "model"}
-    if models & UEC_CODES:
-        names.add(UEC_PARENT)
-    return sorted(names)
+    if models & UEC_CODES and UEC_PARENT not in models:
+        # Keep the original tests and add the parent's own tests without testing siblings.
+        names = {node["name"] for node in nodes}
+        return sorted(names | {UEC_PARENT}), "cautious"
+
+    # Fusion can spend minutes resolving thousands of individual names.
+    return selectors, "eager"
 
 
 def main():
@@ -48,17 +50,17 @@ def main():
         raise SystemExit(result.returncode)
     # Fail on unexpected output rather than silently skipping validation.
     nodes = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-    selection = build_selection(nodes)
-    if not selection:
+    if not nodes:
         print(f"No nodes selected for {args.target} build.")
         return
-    if UEC_PARENT in selection and any(n["name"] in UEC_CODES for n in nodes):
-        print("Building UEC codes and their encounter parent together.")
-    print(f"{args.target} build selects {len(selection)} explicit nodes.")
-    # Cautious adds the parent's own tests without testing unselected siblings.
-    # Original eager tests remain selected explicitly, so none are dropped.
+    selection, mode = build_selection(nodes, args.select)
+    print(
+        f"dbt ls selected {len(nodes)} nodes for {args.target}. "
+        f"Build selectors={len(selection)}, indirect selection={mode}.",
+        flush=True,
+    )
     command = ["dbt", "build", *common, "--select", *selection, *EXCLUDE,
-               "--indirect-selection", "cautious"]
+               "--indirect-selection", mode]
     if args.state and args.target == "dev":
         command += ["--defer", "--favor-state"]
     if args.full_refresh:

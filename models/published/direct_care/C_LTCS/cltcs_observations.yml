@@ -8,13 +8,10 @@ models:
       on patient_id.
     config:
       meta:
+        primary_key: [observation_id]
         owner:
           name: Emily Baldwin
     tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - observation_id
       - dbt_expectations.expect_table_row_count_to_be_between:
           arguments:
             min_value: 1

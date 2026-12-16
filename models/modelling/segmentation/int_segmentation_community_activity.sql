@@ -25,7 +25,7 @@ WHERE
     CAST(c.care_contact_date AS DATE)
     BETWEEN DATEADD('month', -12, {{ segmentation_reporting_date() }})
     AND {{ segmentation_reporting_date() }}
-    AND c.source_attendance_status_code IN ('5', '6')
+    AND c.attendance_status_code IN ('5', '6')
     AND c.sk_patient_id IS NOT NULL
     AND c.sk_patient_id != '1'
 GROUP BY c.sk_patient_id

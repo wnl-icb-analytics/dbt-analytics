@@ -35,8 +35,8 @@ with team_delivery_keys as (
         'activity_latest_contact_person_conflicts', count_if(is_contact_person_consistent = false),
         'activity_latest_contact_person_unknown', count_if(is_contact_person_consistent is null),
         'activity_latest_contact_occurrence_differs', count_if(is_contact_occurrence_consistent = false),
-        'activity_negative_duration', count_if(clinical_contact_duration_minutes < 0),
-        'activity_duration_over_one_day', count_if(clinical_contact_duration_minutes > 1440),
+        'activity_negative_duration', count_if(care_activity_duration_minutes < 0),
+        'activity_duration_over_one_day', count_if(care_activity_duration_minutes > 1440),
         'activity_negative_age', count_if(age_at_contact < 0),
         'activity_age_over_120', count_if(age_at_contact > 120),
         'activity_missing_provider_name', count_if(provider_organisation_name is null),
@@ -67,7 +67,7 @@ with team_delivery_keys as (
         'team_missing_provider_name', count_if(provider_organisation_name is null),
         'team_closure_after_reporting_period', count_if(referral_closure_date > reporting_period_end_date),
         'team_rejection_after_reporting_period', count_if(referral_rejection_date > reporting_period_end_date),
-        'team_unmatched_type', count_if(nullif(trim(service_type_code), '') is not null and service_type_name is null),
+        'team_unmatched_type', count_if(nullif(trim(service_or_team_type_code), '') is not null and service_or_team_type_name is null),
         'team_unmatched_closure_reason', count_if(nullif(trim(referral_closure_reason_code), '') is not null and referral_closure_reason_name is null),
         'team_unmatched_rejection_reason', count_if(nullif(trim(referral_rejection_reason_code), '') is not null and referral_rejection_reason_name is null)
     ) as metrics

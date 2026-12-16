@@ -4,64 +4,43 @@
         tags='daily')
     }}
 
-with most_recent_bh_admission as -- gets most recent non-elective BH admission for local patient identifier
-(
+WITH pds_patient_check AS (
     SELECT
-    a.patient_id,
-    a.local_patient_identifier,
-    a.activity_date, -- discharge date
-    a.activity_start_date, -- admission date
-    a.primary_id as most_recent_bh_primary_id,
-    ROW_NUMBER() OVER(PARTITION BY a.patient_id ORDER BY a.activity_date desc, a.diag_n asc) as appt_order
-    FROM {{ ref("int_myria_attendances_diagnoses") }} a
-    WHERE
-    a.provider_site_code = 'RAL26' -- Barnet Hospital
-    AND a.POD IN ('NEL-ZLOS','NEL-LOS+1')
-    ),
-most_recent_nel_admission as
-(
-    SELECT
-    a.patient_id,
-    a.local_patient_identifier,
-    a.activity_date, -- discharge date
-    a.activity_start_date, -- admission date
-    a.age_at_event,
-    a.primary_id as most_recent_nel_primary_id,
-    ROW_NUMBER() OVER(PARTITION BY a.patient_id ORDER BY a.activity_date desc, a.diag_n asc) as appt_order
-    FROM {{ ref("int_myria_attendances_diagnoses") }} a
-    WHERE
-    a.POD IN ('NEL-ZLOS','NEL-LOS+1')
-    ),
-pds_patient_check as
-(
-    SELECT
-    pp.*,
-    gp.practice_code,
-    gp.practice_name,
-    gp.local_authority
+    pp.sk_patient_id,
+    pp.date_of_death,
+    gp.practice_code as gp_code_pds,
+    gp.practice_name as gp_name_pds,
+    gp.local_authority as local_authority_pds
     FROM {{ ref("stg_pds_person") }} pp
     LEFT JOIN {{ ref("stg_pds_patient_care_practice") }} pc
         ON pp.sk_patient_id = pc.sk_patient_id
-        AND pc.event_to_date IS NULL
-    LEFT JOIN {{ ref("dim_practice_neighbourhood") }} gp ON pc.practice_code = gp.practice_code -- find most recent practice information
-    WHERE
-    pp.event_to_date IS NULL -- current patient state
-    )
+        AND CURRENT_DATE BETWEEN pc.event_from_date AND COALESCE(pc.event_to_date, '9999-12-31')
+    LEFT JOIN {{ ref("dim_practice_neighbourhood") }} gp 
+        ON pc.practice_code = gp.practice_code -- find most recent practice information
+    WHERE CURRENT_DATE BETWEEN pp.event_from_date AND COALESCE(pp.event_to_date, '9999-12-31')
+)
+
  SELECT 
     att_dx.patient_id,
-    bh.local_patient_identifier as hospital_number_most_recent_nel_bh,
-    nel.local_patient_identifier as hospital_number_most_recent_nel_any_provider,
-    TO_VARCHAR(ARRAY_AGG(NCL.LOCAL_AUTHORITY) WITHIN GROUP (ORDER BY att_dx.activity_date desc)[0]) AS local_authority, -- gets most recent registered local authority
-    TO_VARCHAR(ARRAY_AGG(NCL.PRACTICE_CODE) WITHIN GROUP (ORDER BY att_dx.activity_date desc)[0]) AS gp_code,
-    TO_VARCHAR(ARRAY_AGG(NCL.PRACTICE_NAME) WITHIN GROUP (ORDER BY att_dx.activity_date desc)[0]) AS gp_name,
-    ppc.local_authority as local_authority_pds,
-    ppc.practice_code as gp_code_pds,
-    ppc.practice_name as gp_name_pds,
-    nel.age_at_event AS age_at_most_recent_nel_admission,
-    nel.activity_start_date AS most_recent_nel_admission_date,
-    nel.activity_date AS most_recent_nel_discharge_date,
-    bh.activity_start_date AS most_recent_nel_admission_date_bh,
-    bh.activity_date AS most_recent_nel_discharge_date_bh,
+    TO_VARCHAR(ARRAY_AGG(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') AND provider_site_code = 'RAL26' THEN att_dx.local_patient_identifier END) 
+        WITHIN GROUP (ORDER BY pod IN ('NEL-ZLOS','NEL-LOS+1') AND provider_site_code = 'RAL26' DESC, att_dx.activity_date desc
+        )[0]) AS hospital_number_most_recent_nel_bh,
+    TO_VARCHAR(ARRAY_AGG(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') THEN att_dx.local_patient_identifier END) 
+        WITHIN GROUP (ORDER BY pod IN ('NEL-ZLOS','NEL-LOS+1') DESC, att_dx.activity_date desc
+        )[0]) AS hospital_number_most_recent_nel_any_provider,
+    TO_VARCHAR(ARRAY_AGG(NCL.LOCAL_AUTHORITY) WITHIN GROUP (ORDER BY att_dx.activity_date desc)[0]) AS local_authority_sus, -- gets most recent registered local authority
+    TO_VARCHAR(ARRAY_AGG(NCL.PRACTICE_CODE) WITHIN GROUP (ORDER BY att_dx.activity_date desc)[0]) AS gp_code_sus,
+    TO_VARCHAR(ARRAY_AGG(NCL.PRACTICE_NAME) WITHIN GROUP (ORDER BY att_dx.activity_date desc)[0]) AS gp_name_sus,
+    ppc.local_authority_pds,
+    ppc.gp_code_pds,
+    ppc.gp_name_pds,
+    TO_VARCHAR(ARRAY_AGG(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') THEN att_dx.age_at_event END) 
+        WITHIN GROUP (ORDER BY pod IN ('NEL-ZLOS','NEL-LOS+1') DESC, att_dx.activity_date desc
+        )[0]) AS age_at_most_recent_nel_admission,
+    MAX(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') THEN att_dx.activity_start_date END) AS most_recent_nel_admission_date,
+    MAX(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') THEN att_dx.activity_date END) AS most_recent_nel_discharge_date,
+    MAX(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') AND provider_site_code = 'RAL26' THEN att_dx.activity_start_date END) AS most_recent_nel_admission_date_bh,
+    MAX(CASE WHEN pod IN ('NEL-ZLOS','NEL-LOS+1') AND provider_site_code = 'RAL26' THEN att_dx.activity_date END) AS most_recent_nel_discharge_date_bh,
     CASE -- counts distinct attendance IDs and then flags as 1 if there is at least 1 non-elective attendance at Barnet Hospital in the period
         WHEN COUNT(DISTINCT 
                     CASE 
@@ -161,15 +140,14 @@ pds_patient_check as
     -- activity counts for tiering
     COUNT(DISTINCT 
                     CASE
-                        WHEN activity_months_ago between 0 and 24
-                        --fin_year IN ('2023/24','2024/25')
+                        WHEN DATEDIFF('month', att_dx.activity_date, DATE_TRUNC('month',CURRENT_DATE)) between 0 and 24
                             AND pod IN ('NEL-ZLOS','NEL-LOS+1') 
                         THEN primary_id 
                         END) AS nel_ip_admissions_last_24_months,
     
     COUNT(DISTINCT 
                     CASE
-                        WHEN activity_months_ago between 0 and 12
+                        WHEN DATEDIFF('month', att_dx.activity_date, DATE_TRUNC('month',CURRENT_DATE)) between 0 and 12
                         -- fin_year IN ('2024/25')
                             AND pod IN ('NEL-ZLOS','NEL-LOS+1') 
                         THEN primary_id 
@@ -177,7 +155,7 @@ pds_patient_check as
         
     COUNT(DISTINCT 
                     CASE
-                        WHEN activity_months_ago between 0 and 6
+                        WHEN DATEDIFF('month', att_dx.activity_date, DATE_TRUNC('month',CURRENT_DATE)) between 0 and 6
                         --fin_year IN ('2024/25') AND fin_month BETWEEN 7 AND 12
                             AND pod IN ('NEL-ZLOS','NEL-LOS+1') 
                         THEN primary_id 
@@ -253,7 +231,7 @@ pds_patient_check as
     -- R54 - Age-related physical debility, Z91.81 - History of falling
     MAX(CASE WHEN LEFT(UPPER(diag_code), 3) IN ('R54') OR UPPER(diag_code) IN ('Z91.81', 'Z9181') THEN 1 ELSE 0 END) AS frailty_falls,
 
-    CASE WHEN ppc.practice_code IS NULL THEN 0 ELSE 1 END AS is_on_pds, -- flag NCL gps
+    CASE WHEN ppc.gp_code_pds IS NULL THEN 0 ELSE 1 END AS is_on_pds, -- flag NCL gps
 
     CASE WHEN ppc.date_of_death IS NOT NULL THEN 1 ELSE 0 END AS is_dead_pds,
 
@@ -268,12 +246,36 @@ INNER JOIN
 LEFT JOIN
     {{ ref("stg_registries_deaths") }} death
     ON att_dx.patient_id = death.sk_patient_id -- check whether patient dead as of running model
-LEFT JOIN most_recent_bh_admission bh ON att_dx.patient_id = bh.patient_id
-    AND bh.appt_order = 1
-LEFT JOIN most_recent_nel_admission nel ON att_dx.patient_id = nel.patient_id
-    AND nel.appt_order = 1
+    AND death.reg_date < CURRENT_DATE -- only include deaths that have been registered before the current date
 LEFT JOIN pds_patient_check ppc ON att_dx.patient_id = ppc.sk_patient_id
 WHERE
     att_dx.patient_id IS NOT null
+    AND att_dx.activity_date < DATE_TRUNC('month', CURRENT_DATE) -- only activity before the start of this month
+    AND ppc.date_of_death IS NULL
+    AND death.reg_date_of_death IS NULL
 GROUP BY 
     ALL
+HAVING 
+    (NCLProvider_count >= 1 OR Non_NCLProvider_count >= 1)
+    AND local_authority_sus IN ('Barnet', 'Camden', 'Enfield', 'Islington', 'Haringey')
+    AND age_at_most_recent_nel_admission >= 18
+    AND
+    (heart_failure = 1 
+    or copd = 1 
+    or dementia = 1 
+    or end_stage_renal_failure = 1 
+    or severe_interstitial_lung_disease = 1 
+    or parkinsons_disease = 1 
+    or chronic_kidney_disease = 1 
+    or liver_failure = 1 
+    or alcohol_dependence = 1 
+    or bronchiectasis = 1 
+    or atrial_fibrillation = 1 
+    or cerebrovascular_disease = 1 
+    or peripheral_vascular_disease = 1 
+    or pulmonary_heart_disease = 1 
+    or coronary_heart_disease = 1 
+    or osteoporosis = 1 
+    or rheumatoid_arthritis = 1
+    or chronic_liver_disease = 1)
+

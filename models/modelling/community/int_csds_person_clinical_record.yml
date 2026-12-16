@@ -8,6 +8,7 @@ models:
     on each run. Monthly full refreshes reconcile earlier corrections and reference changes.
   config:
     meta:
+      primary_key: [clinical_record_id]
       owner:
         name: Eddie Davison
   data_tests:
@@ -17,6 +18,7 @@ models:
     description: '{{ doc(''navigation_clinical_record_id'') }}'
     data_tests:
     - unique
+    - not_null
   - name: sk_patient_id
     description: '{{ doc(''navigation_sk_patient_id'') }}'
   - name: source_person_id
@@ -89,11 +91,17 @@ models:
     description: Usable numeric assessment score under the source specification. Known non-score responses are excluded.
       Use this instead of result_value_numeric for scoring.
   - name: assessment_response_status
-    description: 'Source assessment interpretation: enumerated_response, within_published_range, known_non_score,
-      value_missing, reference_not_available or response_unmatched. Null for other clinical items.'
+    description: 'Source assessment interpretation: listed response, within published range, non-score response,
+      no value, reference unavailable or unmatched response. Null for other clinical items.'
   - name: is_assessment_response_non_score
     description: True for a published non-score response such as unable to assess. Null means the source has no
       matching response definition.
   - name: is_source_date_inconsistent
     description: True when the source fact reports disagreement between its supplied and derived clinical dates.
       Null when this comparison is unavailable.
+  - name: snomed_mapping_method
+    description: >-
+      {{ doc('navigation_snomed_mapping_method') }}
+  - name: is_snomed_mapping_assured
+    description: >-
+      {{ doc('navigation_is_snomed_mapping_assured') }}

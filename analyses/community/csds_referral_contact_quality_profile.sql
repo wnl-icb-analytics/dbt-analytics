@@ -27,7 +27,7 @@ with checks as (
         'unlabelled_site', count_if(site_code is not null and site_name is null),
         'unlabelled_commissioner', count_if(submitted_commissioner_code is not null and submitted_commissioner_name is null),
         'unlabelled_attendance', count_if(attendance_code is not null and attendance_name is null),
-        'unlabelled_source_attendance', count_if(source_attendance_status_code is not null and source_attendance_status_name is null),
+        'unlabelled_source_attendance', count_if(attendance_status_code is not null and attendance_status_name is null),
         'unlabelled_contact_subject', count_if(care_contact_subject_code is not null and care_contact_subject_name is null),
         'unlabelled_group_therapy', count_if(group_therapy_code is not null and group_therapy_name is null)
     )
