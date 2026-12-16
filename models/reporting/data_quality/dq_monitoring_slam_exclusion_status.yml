@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_exclusion_status
+
+    description: >
+      Currently active SLAM submission exclusions affecting
+      the selected registered provider submission.
+
+      Used to display warnings independently of operational
+      activity and financial metrics.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+
+    columns:
+
+      - name: table_id
+        data_tests:
+          - not_null
+
+      - name: provider_code
+        data_tests:
+          - not_null
+
+      - name: file_id
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        data_tests:
+          - not_null
+
+      - name: exclusion_reason
+        data_tests:
+          - not_null
+
+      - name: currently_excluded
+        data_tests:
+          - not_null
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - file_id
+              - batch_id
