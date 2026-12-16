@@ -7,6 +7,8 @@
     )
 }}
 
+-- DAR067 direct care uses Doccla's BEVC withdrawal flag. National data opt-out
+-- and dim_person_secondary_use_allowed filters do not apply.
 with enrolled as (
     select hx_id
     from {{ ref('stg_doccla_patient_list_share') }}
@@ -25,13 +27,17 @@ patients as (
     from {{ ref('stg_olids_patient') }}
 ),
 
+-- HxFlake retains eight hex digits. Reject different text keys with the same
+-- low 32 bits, including leading-zero variants, before excluding registrations.
 single_person as (
-    select sk_patient_id, min(person_id) as person_id
+    select min(sk_patient_id) as sk_patient_id, min(person_id) as person_id
     from patients
-    group by sk_patient_id
-    having count(distinct person_id) = 1 and count(person_id) = count(*)
-        and max(iff(is_confidential or is_spine_sensitive or is_test_patient
-                    or death_year is not null, 1, 0)) = 0
+    where try_to_number(sk_patient_id) is not null
+    group by mod(try_to_number(sk_patient_id), 4294967296)
+    having count(distinct sk_patient_id) = 1
+        and count(distinct person_id) = 1 and count(person_id) = count(*)
+        and min(iff(is_confidential = false and is_spine_sensitive = false
+                    and is_test_patient = false and death_year is null, 1, 0)) = 1
 ),
 
 single_key as (

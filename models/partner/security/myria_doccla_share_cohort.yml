@@ -1,10 +1,13 @@
 models:
   - name: myria_doccla_share_cohort
     description: >-
-      One row per BEVC patient eligible on the daily build date. Requires one current
-      Doccla enrolment, explicit non-withdrawal and a one-to-one OLIDS link. Excludes
-      confidential, sensitive, test and deceased patients. Only the RFL direct share
-      uses this table. Release requires the integrity and schema tests to pass in the same build.
+      One row per eligible BEVC patient on the daily build date. The full Doccla list must
+      contain exactly one entry for the pseudonym, enrolled by today with no discharge
+      timestamp and OPT_OUT_FLAG explicitly false. DAR067 specifies direct care and
+      excludes national and secondary-use opt-out filters. Check all current OLIDS
+      registrations for pseudonym collisions and a one-to-one patient and person link.
+      Exclude deceased patients and anyone whose confidentiality, spine sensitivity or
+      test patient flag is true or unknown. Only the RFL Doccla release uses this table.
     config:
       meta:
         primary_key: [hx_id]
@@ -47,17 +50,27 @@ unit_tests:
               ('C0-000-000', -1, false, false),
               ('D0-000-000', -1, false, false),
               ('E0-000-000', -1, false, false),
+              ('01-000-000', -1, false, false),
+              ('11-000-000', -1, false, false),
+              ('21-000-000', -1, false, false),
+              ('31-000-000', -1, false, false),
+              ('41-000-000', -1, false, false),
               ('F0000000', -1, false, false)
       - input: ref('stg_olids_patient')
         format: sql
         rows: |
           select column1::varchar as sk_patient_id, column2 as person_id,
-                 column1 = 10 as is_confidential, column1 = 11 as is_spine_sensitive,
-                 column1 = 12 as is_test_patient, iff(column1 = 13, 2000, null) as death_year
+                 iff(column1 = 16, null, column1 = 10) as is_confidential,
+                 iff(column1 = 17, null, column1 = 11) as is_spine_sensitive,
+                 iff(column1 = 18, null, column1 = 12) as is_test_patient,
+                 iff(column1 = 13, 2000, null) as death_year
           from values
               (2,-2), (2,-2), (3,-3), (4,-4), (5,-5), (6,-6), (7,-7),
               (8,-8), (8,-81), (9,-9), (99,-9), (10,-10), (11,-11),
-              (12,-12), (13,-13), (14,-14), (15,-15)
+              (12,-12), (13,-13), (14,-14), (15,-15), (16,-16), (17,-17),
+              (18,-18), (19,-19), (20,-20)
+          union all select '4294967315', -119, true, false, false, null
+          union all select '020', -120, false, false, false, null
       - input: ref('int_patient_deceased_status')
         format: sql
         rows: |
