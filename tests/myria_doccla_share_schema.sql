@@ -3,17 +3,19 @@
 -- The Snowflake views use fixed relation names. Check those names as well as
 -- output, join and filter fields. Extra clinical columns are outside the share.
 {% set prod = target.name in ['prod', 'snowflake-prod', 'ci-prod'] %}
-{% set prefix = '' if prod else 'DEV__' %}
+{# A deferred DEV build can read unchanged inputs from the production manifest. #}
 {% set inputs = [
-    ('enrolment', source('doccla', 'PATIENT_LIST_SHARE'), 'DATA_LAKE', 'DOCCLA', 'PATIENT_LIST_SHARE'),
+    ('enrolment', source('doccla', 'PATIENT_LIST_SHARE'),
+        'DATA_LAKE.DOCCLA', 'DATA_LAKE.DOCCLA', 'PATIENT_LIST_SHARE'),
     ('myria', ref('fct_person_myria_high_risk_patients_published'),
-        prefix ~ 'PUBLISHED_REPORTING__DIRECT_CARE', 'DBT_PROD' if prod else 'DBT_DEV', 'FCT_PERSON_MYRIA_HIGH_RISK_PATIENTS_PUBLISHED'),
-    ('observation', ref('stg_olids_observation'), prefix ~ 'STAGING', 'OLIDS', 'STG_OLIDS_OBSERVATION'),
-    ('apc', ref('obt_encounter_apc'), prefix ~ 'REPORTING', 'ACUTE', 'OBT_ENCOUNTER_APC'),
-    ('uec', ref('obt_encounter_uec'), prefix ~ 'REPORTING', 'ACUTE', 'OBT_ENCOUNTER_UEC'),
+        'PUBLISHED_REPORTING__DIRECT_CARE.DBT_PROD', 'DEV__PUBLISHED_REPORTING__DIRECT_CARE.DBT_DEV',
+        'FCT_PERSON_MYRIA_HIGH_RISK_PATIENTS_PUBLISHED'),
+    ('observation', ref('stg_olids_observation'),
+        'STAGING.OLIDS', 'DEV__STAGING.OLIDS', 'STG_OLIDS_OBSERVATION'),
+    ('apc', ref('obt_encounter_apc'), 'REPORTING.ACUTE', 'DEV__REPORTING.ACUTE', 'OBT_ENCOUNTER_APC'),
+    ('uec', ref('obt_encounter_uec'), 'REPORTING.ACUTE', 'DEV__REPORTING.ACUTE', 'OBT_ENCOUNTER_UEC'),
     ('cohort', ref('myria_doccla_share_cohort'),
-        'PARTNER__MYRIA_RFL' if prod else 'DEV__PUBLISHED_REPORTING__PARTNER',
-        'DOCCLA' if prod else 'SECURITY', 'MYRIA_DOCCLA_SHARE_COHORT')
+        'PARTNER__MYRIA_RFL.DOCCLA', 'DEV__PUBLISHED_REPORTING__PARTNER.SECURITY', 'MYRIA_DOCCLA_SHARE_COHORT')
 ] %}
 
 with expected as (
@@ -84,13 +86,11 @@ with expected as (
 ),
 
 actual as (
-    {% for dataset, relation, db, schema, identifier in inputs %}
-    {% if execute and (
-        relation.database | trim('"') | upper != db or
-        relation.schema | trim('"') | upper != schema or
-        relation.identifier | trim('"') | upper != identifier
-    ) %}
-        {{ exceptions.raise_compiler_error('Doccla expects ' ~ db ~ '.' ~ schema ~ '.' ~ identifier ~ ', found ' ~ relation) }}
+    {% for dataset, relation, prod_path, dev_path, identifier in inputs %}
+    {% set path = relation.database | trim('"') | upper ~ '.' ~ relation.schema | trim('"') | upper %}
+    {% set expected_path = prod_path if prod or (flags.DEFER and path == prod_path) else dev_path %}
+    {% if execute and (path != expected_path or relation.identifier | trim('"') | upper != identifier) %}
+        {{ exceptions.raise_compiler_error('Doccla expects ' ~ expected_path ~ '.' ~ identifier ~ ', found ' ~ relation) }}
     {% endif %}
     select
         '{{ dataset }}' as dataset,
@@ -99,7 +99,7 @@ actual as (
              then data_type || '(' || numeric_precision || ',' || numeric_scale || ')'
              else data_type end as actual_type
     from {{ relation.database }}.information_schema.columns
-    where table_schema = '{{ schema }}' and table_name = '{{ identifier }}'
+    where table_schema = '{{ relation.schema | trim('"') | upper }}' and table_name = '{{ identifier }}'
     {% if not loop.last %}union all{% endif %}
     {% endfor %}
 )
