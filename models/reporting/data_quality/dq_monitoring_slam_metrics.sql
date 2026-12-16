@@ -40,6 +40,23 @@ with slam_providers as (
 
 ),
 
+active_exclusions as (
+
+    select
+        table_id,
+        provider_code,
+        file_id,
+        batch_id,
+        exclusion_reason,
+        review_status
+
+    from {{
+        ref('dq_monitoring_slam_submission_exclusions')
+    }}
+
+    where exclusion_active = true
+
+),
 
 acm_latest_period as (
 
@@ -53,20 +70,39 @@ acm_latest_period as (
     -- =================================================
 
     select
-        financial_year,
-        fy_month_submitted
+        c.provider_code,
+        c.financial_year,
+        c.fy_month_submitted,
+        c.meta_file_id,
 
-    from {{ ref('int_ls_contract_dataset_submissions') }}
+        r.batch_id,
 
-    where dataset = 'LSACM'
-      and financial_year is not null
-      and fy_month_submitted is not null
+        case
+            when e.file_id is not null
+                then true
+            else false
+        end as submission_excluded
 
-    qualify row_number() over (
-        order by
-            financial_year desc,
-            fy_month_submitted desc
-    ) = 1
+    from {{
+        ref('int_ls_contract_dataset_submissions')
+    }} c
+
+    left join {{
+        ref('stg_sdl_meta_file_registry')
+    }} r
+        on c.meta_file_id = r.file_id
+       and c.provider_code = r.dv_provider_code
+       and c.dataset = r.feed
+
+    left join active_exclusions e
+        on c.provider_code = e.provider_code
+       and e.table_id = 'SLAM_LSACM'
+       and c.meta_file_id = e.file_id
+       and r.batch_id = e.batch_id
+
+    where c.dataset = 'LSACM'
+      and c.financial_year is not null
+      and c.fy_month_submitted is not null
 
 ),
 
@@ -78,6 +114,7 @@ plcm_latest_period as (
     -- =================================================
 
     select
+        provider_code,
         financial_year,
         fy_month_submitted
 
@@ -86,13 +123,6 @@ plcm_latest_period as (
     where dataset = 'LSPLCM'
       and financial_year is not null
       and fy_month_submitted is not null
-
-    qualify row_number() over (
-        order by
-            financial_year desc,
-            fy_month_submitted desc
-    ) = 1
-
 ),
 
 
@@ -140,12 +170,16 @@ acm_metrics as (
         on a.dv_provider_code = sp.provider_code
 
     inner join acm_latest_period lp
-        on try_to_number(
+        on a.dv_provider_code = lp.provider_code
+
+       and try_to_number(
             left(a.dv_financial_year, 4)
         ) = lp.financial_year
 
        and a.dv_financial_month
             = lp.fy_month_submitted
+            
+       and lp.submission_excluded = false
 
     where a.dv_provider_code is not null
 
@@ -204,7 +238,9 @@ plcm_metrics as (
         on p.dv_provider_code = sp.provider_code
 
     inner join plcm_latest_period lp
-        on try_to_number(
+        on p.dv_provider_code = lp.provider_code
+
+       and try_to_number(
             left(p.dv_financial_year, 4)
         ) = lp.financial_year
 

@@ -121,51 +121,83 @@ variance as (
         *,
 
         -- =================================================
-        -- Row count movement
+        -- Comparison eligibility
+        --
+        -- Daily variance is meaningful only when both
+        -- observations represent the same financial period.
         -- =================================================
 
-        row_count
-            - previous_row_count
-            as row_count_change,
+        case
+            when previous_measurement_date is null
+                then false
 
-        round(
-            100.0
-            * (row_count - previous_row_count)
-            / nullif(previous_row_count, 0),
-            2
-        ) as row_count_change_pct,
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+                then true
 
+            else false
+        end as same_reporting_period,
+
+
+        -- =================================================
+        -- Row-count movement
+        -- =================================================
+
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then row_count - previous_row_count
+        end as row_count_change,
+
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then round(
+                100.0 * (row_count - previous_row_count)
+                / nullif(previous_row_count, 0),
+                2
+            )
+        end as row_count_change_pct,
 
         -- =================================================
         -- Activity movement
         -- =================================================
 
-        activity_value
-            - previous_activity_value
-            as activity_change,
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then activity_value - previous_activity_value
+        end as activity_change,
 
-        round(
-            100.0
-            * (activity_value - previous_activity_value)
-            / nullif(previous_activity_value, 0),
-            2
-        ) as activity_change_pct,
-
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then round(
+                100.0 * (activity_value - previous_activity_value)
+                / nullif(previous_activity_value, 0),
+                2
+            )
+        end as activity_change_pct,
 
         -- =================================================
         -- Financial movement
         -- =================================================
 
-        financial_value
-            - previous_financial_value
-            as financial_change,
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then financial_value - previous_financial_value
+        end as financial_change,
 
-        round(
-            100.0
-            * (financial_value - previous_financial_value)
-            / nullif(previous_financial_value, 0),
-            2
-        ) as financial_change_pct,
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then round(
+                100.0 * (financial_value - previous_financial_value)
+                / nullif(previous_financial_value, 0),
+                2
+            )
+        end as financial_change_pct,
 
 
         -- =================================================
@@ -179,18 +211,23 @@ variance as (
         -- Change             = +3 percentage points
         -- =================================================
 
-        round(
-            null_activity_pct
-            - previous_null_activity_pct,
-            2
-        ) as null_activity_pct_change,
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then round(
+                null_activity_pct - previous_null_activity_pct,
+                2
+            )
+        end as null_activity_pct_change,
 
-        round(
-            null_financial_pct
-            - previous_null_financial_pct,
-            2
-        ) as null_financial_pct_change,
-
+        case
+            when financial_year = previous_financial_year
+             and financial_month = previous_financial_month
+            then round(
+                null_financial_pct - previous_null_financial_pct,
+                2
+            )
+        end as null_financial_pct_change,
 
         -- =================================================
         -- Reporting period movement
@@ -216,13 +253,20 @@ variance as (
         -- Has Changed (a toggle for showing only changed rows in the variance view )
         -- ==========================================================================
         case
-            when previous_measurement_date is null then true
-            when coalesce(row_count - previous_row_count, 0) <> 0 then true
-            when coalesce(activity_value - previous_activity_value, 0) <> 0 then true
-            when coalesce(financial_value - previous_financial_value, 0) <> 0 then true
-            when coalesce(null_activity_pct - previous_null_activity_pct, 0) <> 0 then true
-            when coalesce(null_financial_pct - previous_null_financial_pct, 0) <> 0 then true
-            when financial_year <> previous_financial_year or financial_month <> previous_financial_month then true
+            when previous_measurement_date is null
+                then true
+
+            when financial_year is distinct from previous_financial_year
+              or financial_month is distinct from previous_financial_month
+                then true
+
+            when row_count is distinct from previous_row_count
+              or activity_value is distinct from previous_activity_value
+              or financial_value is distinct from previous_financial_value
+              or null_activity_pct is distinct from previous_null_activity_pct
+              or null_financial_pct is distinct from previous_null_financial_pct
+                then true
+
             else false
         end as has_changed
 
@@ -248,6 +292,7 @@ select
     previous_financial_month,
 
     reporting_period_changed,
+    same_reporting_period,
     has_changed,
 
     row_count,

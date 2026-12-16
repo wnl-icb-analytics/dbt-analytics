@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: dq_monitoring_slam_submission_exclusions
+
+    description: >
+      Controlled register of confirmed problematic SLAM
+      physical submissions excluded from operational DQ
+      metrics.
+
+      Exclusions are identified by feed, provider,
+      file ID and batch ID.
+
+      Source staging and version-aware analytical history
+      remain unchanged.
+
+    config:
+      meta:
+        owner:
+          name: Jonathan Linney
+
+    columns:
+
+      - name: table_id
+        description: SLAM feed identifier.
+        data_tests:
+          - not_null
+
+      - name: provider_code
+        description: Cleaned provider organisation code.
+        data_tests:
+          - not_null
+
+      - name: file_id
+        description: SDL physical file identifier.
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        description: SDL load batch identifier.
+        data_tests:
+          - not_null
+
+      - name: exclusion_reason
+        description: Confirmed reason for excluding the submission.
+        data_tests:
+          - not_null
+
+      - name: exclusion_active
+        description: Whether the exclusion is currently enforced.
+        data_tests:
+          - not_null
+
+      - name: recorded_date
+        description: Date the exception was recorded.
+        data_tests:
+          - not_null
+
+      - name: review_status
+        description: Current exception review status.
+        data_tests:
+          - not_null
+
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - table_id
+              - provider_code
+              - file_id
+              - batch_id
