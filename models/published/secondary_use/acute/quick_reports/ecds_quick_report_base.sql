@@ -492,21 +492,24 @@ sk_patient_id,
 visit_occurrence_id,
 commissioner_code,
 comm_group,
-practice_code,
+NVL(practice_code,'Unknown') as practice_code,
 CASE 
-WHEN practice_code IS NULL THEN 'GP Unknown' ELSE practice_name END AS practice_name,
+WHEN practice_code IS NULL THEN 'Unknown' ELSE practice_name END AS practice_name,
 practice_status,
 CASE 
+WHEN practice_code IS NULL THEN 'Unknown'
 WHEN practice_code in ('E86620','E86034') THEN 'Not in WNL PCN' 
+WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL registered'
 WHEN health_borough IS NOT NULL and practice_status = 'Closed' THEN 'Practice Closed'
 ELSE pcn_name END AS pcn_name,
 CASE 
-WHEN practice_neighbourhood IS NULL AND practice_code in ('F85002','F85003','F85652','F85027','F85024','F85703','F85707','F85048','F85055','F85076','F85656','F85681','F85036','F85684') THEN 'Enfield Southeast'
+WHEN practice_code IS NULL THEN 'Unknown'
+WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL registered'
 WHEN practice_code in ('E86620','E86034') THEN 'Not in WNL Neighbourhood'
 WHEN health_borough IS NOT NULL and practice_status = 'Closed' THEN 'Practice Closed'
 ELSE practice_neighbourhood END AS practice_neighbourhood,
 CASE 
-WHEN health_borough IS NULL AND practice_code IS NULL THEN 'GP Unknown'
+WHEN practice_code IS NULL THEN 'Unknown'
 WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL registered'
 ELSE health_borough END AS health_borough,
 NVL(icb_name,'Unknown') as icb_name,
