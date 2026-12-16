@@ -1,6 +1,7 @@
 -- Only aggregate counts can appear in test output.
 with cohort as (
-    select * from {{ ref('myria_doccla_share_cohort') }}
+    select hx_id, sk_patient_id, person_id, refreshed_at, build_id
+    from {{ ref('myria_doccla_share_cohort') }}
 )
 select count(*) as cohort_size
 from cohort
