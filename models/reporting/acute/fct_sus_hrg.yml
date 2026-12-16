@@ -1,0 +1,44 @@
+models:
+  - name: fct_sus_hrg
+    description: >-
+      One row per non-null core or unbundled HRG position on an APC episode or OP
+      appointment. The APC core HRG belongs to the episode and can differ from the spell
+      HRG.
+      Covers all available dates. Repeated codes at different positions remain separate.
+      Codes without a matching parent keep their visit key but have no patient key or
+      start date.
+    config:
+      meta:
+        primary_key: [hrg_id]
+        owner:
+          name: Emily Baldwin
+    columns:
+      - name: hrg_id
+        description: Key for the source visit, episode where applicable and position.
+        data_tests:
+          - not_null
+          - unique
+      - name: source
+        description: SUS_APC or SUS_OP.
+      - name: visit_occurrence_id
+        description: Join to obt_encounter_apc for spells or obt_appointment_op for appointments.
+      - name: sk_patient_id
+        description: Pseudonymised patient key where available.
+      - name: start_date
+        description: Spell admission or appointment date.
+      - name: episode_number
+        description: Episode sequence within an APC spell. Null for other settings.
+      - name: hrg_code
+        description: Healthcare Resource Group code.
+      - name: hrg_desc
+        description: HRG description where available.
+      - name: hrg_chapter
+        description: HRG chapter.
+      - name: hrg_subchapter
+        description: HRG subchapter.
+      - name: hrg_type
+        description: Core or unbundled.
+      - name: code_position
+        description: Zero for core HRGs, otherwise the submitted unbundled position.
+      - name: is_primary
+        description: True for the core HRG of each episode or appointment.

@@ -15,7 +15,7 @@ models:
       SNOMED concept term, or null where neither has the code. Join to
       int_sus_uec_encounter on visit_occurrence_id; attendances with no codes
       are absent here. For descriptions and one-row-per-code analysis use
-      int_sus_uec_diagnosis and int_sus_uec_procedure.
+      fct_sus_diagnosis and fct_sus_uec_clinical_code.
     config:
       tags: ["daily"]
       meta:
@@ -38,7 +38,7 @@ models:
         description: >
           All secondary diagnosis SNOMED codes (source positions 2 onward) in
           sequence order. The primary diagnosis is on int_sus_uec_encounter.
-          Descriptions and ICD-10 mapping: int_sus_uec_diagnosis.
+          Descriptions and ICD-10 mapping: fct_sus_diagnosis.
       - name: secondary_diagnoses
         description: Array of objects {seq, code, desc, qualifier_code, qualifier} per secondary diagnosis in source sequence order; qualifier is confirmed present or suspected.
       - name: n_secondary_diagnoses
@@ -46,7 +46,7 @@ models:
       - name: investigation_codes
         description: >
           All investigation SNOMED codes in sequence order. Descriptions:
-          int_sus_uec_procedure where observation_type = 'investigation'.
+          fct_sus_uec_clinical_code where code_type = 'investigation'.
       - name: investigations
         description: Array of objects {seq, code, desc, at} per investigation in source sequence order; at is the recorded timestamp where present (about 80% of records).
       - name: n_investigations
@@ -54,7 +54,7 @@ models:
       - name: treatment_codes
         description: >
           All treatment SNOMED codes in sequence order. Descriptions:
-          int_sus_uec_procedure where observation_type = 'treatment'.
+          fct_sus_uec_clinical_code where code_type = 'treatment'.
       - name: treatments
         description: Array of objects {seq, code, desc, at} per treatment in source sequence order; at is the recorded timestamp where present (about 94% of records).
       - name: n_treatments
@@ -62,7 +62,7 @@ models:
       - name: comorbidity_codes
         description: >
           All comorbidity SNOMED codes in sequence order. Descriptions:
-          int_sus_uec_procedure where observation_type = 'comorbs'.
+          fct_sus_uec_clinical_code where code_type = 'comorbidity'.
       - name: comorbidities
         description: Array of objects {seq, code, desc} for each comorbidity code in source sequence order.
       - name: n_comorbidities

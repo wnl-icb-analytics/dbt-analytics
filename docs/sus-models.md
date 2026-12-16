@@ -37,27 +37,36 @@ Clean, deduplicated pass-throughs of the raw SUS tables. One row per record of t
 
 ## Modelling — `models/modelling/acute/` and `models/modelling/population/demographics/`
 
-Normalises the three dataset types into shared shapes: encounters, diagnoses, procedures, HRGs, demographics.
+The encounter models describe activity. The demographic model describes patients.
 
 **Encounters** (`encounters/`)
 - `int_sus_apc_encounter` — event history per admission spell (demographics, specialty, HRG, cost)
-- `int_sus_op_encounter` / `int_sus_op_appointment` — event history per attended outpatient appointment
+- `int_sus_op_appointment` includes all appointments. `int_sus_op_encounter` keeps those with attendance code 5 or 6.
 - `int_sus_uec_encounter` — event history per A&E attendance (chief complaint, acuity, SNOMED→ICD-10 mappings)
-
-**Diagnoses** (`diagnosis/`)
-- `int_sus_apc_diagnosis` — ICD-10 diagnoses (secondary-care diagnosis table / phenolab)
-- `int_sus_op_diagnosis` — ICD-10 diagnoses for outpatient records
-- `int_sus_uec_diagnosis` — A&E SNOMED diagnoses mapped to ICD-10
-
-**Procedures** (`procedure/`)
-- `int_sus_apc_procedure` / `int_sus_op_procedure` — OPCS-4 procedures
-- `int_sus_uec_procedure` — A&E observations (investigations, treatments, comorbidities, findings) as SNOMED
-- `int_sus_apc_procedure_hrg` / `int_sus_op_procedure_hrg` — core + unbundled HRGs for commissioning
 
 **Demographics** (`demographics/`)
 - `int_person_pmi_dataset_sus` — one row per patient (gender, DOB, ethnicity, LSOA, GP practice)
 
 ## Reporting — `models/reporting/acute/`
+
+For individual codes, filter by source and join on `visit_occurrence_id`.
+Each recorded position has its own row. Count distinct visits to count activity.
+
+- `fct_sus_diagnosis` holds ICD-10 diagnoses for APC and OP and SNOMED CT diagnoses with ICD-10 mappings for ECDS.
+- `fct_sus_procedure` holds OPCS-4 procedures for APC and OP.
+- `fct_sus_uec_clinical_code` holds ECDS investigations, treatments, comorbidities and coded findings.
+- `fct_sus_hrg` holds core and unbundled HRGs for each APC episode and OP appointment.
+
+For APC diagnoses and procedures, `is_primary` flags position 1 within each
+episode. A spell can have several primary codes. For OP it flags position 1
+within the appointment. For ECDS diagnoses it follows the submitted flag.
+
+Use `obt_encounter_apc` for the spell grouper's primary diagnosis and dominant
+procedure. The dominant procedure may be secondary on every episode or include
+a combination of codes. Keep the full grouper value.
+
+See the [SUS unified extract specification](https://digital.nhs.uk/services/secondary-uses-service-sus/secondary-uses-services-sus-sus-replacement)
+and [NHS England's grouping logic](https://digital.nhs.uk/services/national-casemix-office/the-why-what-and-how-of-casemix/the-casemix-companion/grouping-logic).
 
 Person-level rolling-window summaries (one row per patient).
 
@@ -71,6 +80,5 @@ Person-level rolling-window summaries (one row per patient).
 raw_sus_{apc,ae,op}_*  →  stg_sus_*  →  int_sus_*  →  fct_person_sus_*_recent
 ```
 
-Clinical codes (ICD-10, OPCS-4, SNOMED) are extracted at staging and enriched
-with vocabulary mappings in the modelling layer. HRG (tariff/commissioning)
-codes are carried separately for commissioning analysis.
+The four code tables read staged SUS records and attach dictionary descriptions
+in reporting. They retain codes without a dictionary match.

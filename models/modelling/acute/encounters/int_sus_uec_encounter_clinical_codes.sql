@@ -9,9 +9,9 @@ array for filtering and an array of objects for reading. Both retain source
 sequence order and nothing is truncated. Objects carry seq, code and desc,
 plus the recorded timestamp (at) for investigations and treatments and the
 SNOMED qualifier (confirmed/suspected) for diagnoses. ECDS holds no
-investigation results. For one-row-per-code analysis use int_sus_uec_diagnosis
-(diagnoses) and int_sus_uec_procedure (investigations, treatments,
-comorbidities and Coded Clinical Findings via observation_type).
+investigation results. For one-row-per-code analysis use fct_sus_diagnosis
+(diagnoses) and fct_sus_uec_clinical_code (investigations, treatments,
+comorbidities and Coded Clinical Findings via code_type).
 */
 
 with snomed as (

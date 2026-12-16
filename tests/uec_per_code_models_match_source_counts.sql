@@ -1,7 +1,4 @@
 {{ config(tags=['reconciliation']) }}
--- The long-form UEC code models must retain every non-null source code. Summing
--- observation_count restores source-record grain after distinct codes are
--- collapsed within each attendance.
 with expected as (
     select 'diagnosis' as observation_type, count(*) as source_records
     from {{ ref('stg_sus_ecds_clinical_diagnoses_snomed') }}
@@ -21,26 +18,27 @@ with expected as (
 
     union all
 
-    select 'comorbs', count(*)
+    select 'comorbidity', count(*)
     from {{ ref('stg_sus_ecds_clinical_comorbidities') }}
     where code is not null
 
     union all
 
-    select 'findings', count(*)
+    select 'finding', count(*)
     from {{ ref('stg_sus_ecds_clinical_coded_findings') }}
     where code is not null
 ),
 
 actual as (
-    select 'diagnosis' as observation_type, sum(observation_count) as model_records
-    from {{ ref('int_sus_uec_diagnosis') }}
+    select 'diagnosis' as observation_type, count(*) as model_records
+    from {{ ref('fct_sus_diagnosis') }}
+    where source = 'SUS_ECDS'
 
     union all
 
-    select observation_type, sum(observation_count)
-    from {{ ref('int_sus_uec_procedure') }}
-    group by observation_type
+    select code_type, count(*)
+    from {{ ref('fct_sus_uec_clinical_code') }}
+    group by code_type
 )
 
 select

@@ -1,16 +1,18 @@
 with specialty_filters as (
-    -- Combine filter conditions to avoid repetition
     select visit_occurrence_id
-    from {{ ref('int_observations')}}
-    where 
-        (observation_vocabulary = 'HRG' and 
-            (observation_concept_code in ('LA08E', 'LE01A', 'LE01B', 'LE02A',  'LE02B'))) -- latter are acute injury diaysys? 
-        OR
-        (observation_vocabulary = 'OPCS4' and 
-            (observation_concept_code LIKE 'X40%'))
-   --     OR
-    --    (observation_vocabulary = 'ICD10' 
-    --        and (observation_concept_code IN ('N18.0', 'N18.5', 'Z49.1', 'Z49.2', 'Z99.2'))) -- remove due to concerns regarding exclusion of other renal patient appointments
+    from {{ ref('fct_sus_hrg') }}
+    where source = 'SUS_OP' and hrg_code in ('LA08E', 'LE01A', 'LE01B', 'LE02A', 'LE02B')
+
+    union all
+
+    select visit_occurrence_id
+    from {{ ref('fct_sus_procedure') }}
+    where source = 'SUS_OP' and procedure_code like 'X40%'
+        and procedure_code in (
+            select replace(concept_code, '.', '')
+            from {{ ref('stg_common_aicentre_vocab') }}
+            where vocabulary_id = 'OPCS4'
+        )
 ),
 
 dialysis_encounters as (

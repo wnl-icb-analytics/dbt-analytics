@@ -1,0 +1,48 @@
+models:
+  - name: fct_sus_diagnosis
+    description: >-
+      One row per non-null diagnosis position on an APC episode, OP appointment or ECDS
+      attendance. Includes every episode and unattended appointments.
+      Covers all available dates. Repeated codes at different positions remain separate.
+      Codes without a matching parent keep their visit key but have no patient key or
+      start date.
+    config:
+      meta:
+        primary_key: [diagnosis_id]
+        owner:
+          name: Emily Baldwin
+    columns:
+      - name: diagnosis_id
+        description: Key for the source visit, episode where applicable and position.
+        data_tests:
+          - not_null
+          - unique
+      - name: source
+        description: SUS_APC, SUS_OP or SUS_ECDS.
+      - name: visit_occurrence_id
+        description: >-
+          Join to obt_encounter_apc for spells or obt_appointment_op for appointments. For
+          ECDS use obt_encounter_uec.
+      - name: sk_patient_id
+        description: Pseudonymised patient key where available.
+      - name: start_date
+        description: Spell admission or appointment date, or ECDS arrival date.
+      - name: episode_number
+        description: Episode sequence within an APC spell. Null for other settings.
+      - name: diagnosis_code
+        description: >-
+          ICD-10 code, mapped from SNOMED CT for ECDS. Null for unmapped ECDS diagnoses.
+      - name: diagnosis_desc
+        description: ICD-10 description where available.
+      - name: snomed_code
+        description: Submitted ECDS SNOMED CT code. Null for APC and OP.
+      - name: snomed_desc
+        description: ECDS preferred term with SNOMED CT fallback.
+      - name: code_position
+        description: Source sequence within the corresponding list.
+      - name: is_primary
+        description: >-
+          Position 1 within the submitted APC episode or OP appointment. A spell
+          can have several episodes with their own primary codes. Use
+          obt_encounter_apc for the spell grouper result. ECDS uses the submitted
+          primary diagnosis flag.
