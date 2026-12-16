@@ -19,3 +19,21 @@ coalesce(
     , {{ alias }}_fallback.organisation_name
 )
 {% endmacro %}
+
+{% macro sus_commissioner(cam, agreement) %}
+coalesce(
+        {{ cam }}
+        , {{ agreement }}
+    ) as commissioner_code_at_event
+    , case
+        when {{ cam }} is not null
+            then {{ sus_commissioner_organisation_name('cam_commissioner') }}
+        else {{ sus_commissioner_organisation_name('service_commissioner') }}
+      end as commissioner_name_at_event
+    , case
+        when {{ cam }} is not null
+            then 'CAM'
+        when {{ agreement }} is not null
+            then 'DSCRO'
+      end as commissioner_source_at_event
+{% endmacro %}
