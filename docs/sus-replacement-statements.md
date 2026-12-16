@@ -100,11 +100,14 @@ inpatient spells or `source = 'SUS_OP'` for outpatient appointments.
 ### What dbt fixes
 
 IP_DIAGS selected only episodes flagged as dominant. A diagnosis recorded
-elsewhere in the spell can now trigger an avoidable admission flag. Position
-1 on each episode and the spell grouper's primary diagnosis are different
-concepts. Use the spell table for the grouper value.
+elsewhere in the spell can now trigger an avoidable admission flag when
+the definition allows a diagnosis in any position.
 
 ### What changes for reports
+
+Use `is_primary` for the diagnosis in position 1 of each episode. A spell
+with several episodes can have several primary diagnoses. For one primary
+diagnosis per spell, use the grouper value on `OBT_ENCOUNTER_APC`.
 
 Check exact-match lists. MAIN_DATA kept submitted ICD-10 strings. dbt
 standardises them, for example `E119` becomes `E11.9`, and strips trailing
@@ -131,6 +134,10 @@ positions without increasing the distinct code count. A missing procedure
 date remains unknown. The spell's admission date is not a substitute.
 
 ### What changes for reports
+
+Use `is_primary` for the procedure in position 1 of each episode. For OP,
+the flag selects position 1 of the appointment for both procedures and
+diagnoses.
 
 `IP_PROCS.PROC_CODE_1` was the first procedure on a dominant episode.
 `IP.PROCEDURE_CODE` was the first four characters of the spell grouper's
