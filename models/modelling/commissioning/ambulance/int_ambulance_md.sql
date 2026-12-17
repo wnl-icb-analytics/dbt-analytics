@@ -33,14 +33,17 @@ Known Limitations:
 */
 
 SELECT  latest.*
-        , lcc.chief_complaint_code_desc as chief_complaint_description
-        , lct.call_type_meaning as call_type_description
-        , ldc.ampds_code_desc as determinant_code_description
+        , complaint.chief_complaint_code_desc as chief_complaint_description
+        , calls.call_type_meaning as call_type_description
+        , dt.ampds_code_desc as determinant_code_description
+        , doh.doh_category_desc as doh_category_description
 
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
-    LEFT JOIN {{ref('las_chief_complaint')}} as lcc
-        ON upper(trim(latest.chief_complaint_code)) = upper(trim(lcc.chief_complaint_code))
-    LEFT JOIN {{ref('las_call_types')}} as lct
-        ON upper(trim(latest.call_type)) = upper(trim(lct.call_type))
-    LEFT JOIN {{ref('las_determinant_codes')}} as ldc
-        ON upper(trim(latest.determinant_code)) = upper(trim(ldc.ampds_code))
+LEFT JOIN {{ref('las_chief_complaint')}} as complaint
+    ON upper(trim(latest.chief_complaint_code)) = upper(trim(complaint.chief_complaint_code))
+LEFT JOIN {{ref('las_call_types')}} as calls
+    ON upper(trim(latest.call_type)) = upper(trim(calls.call_type))
+LEFT JOIN {{ref('las_determinant_codes')}} as dt
+    ON upper(trim(latest.determinant_code)) = upper(trim(dt.ampds_code))
+LEFT JOIN {{ref('las_doh_category')}} as doh
+    ON upper(trim(latest.do_h_category)) = upper(trim(doh.doh_category))
