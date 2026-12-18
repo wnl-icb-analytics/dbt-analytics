@@ -1,4 +1,4 @@
-# How the SUS tables in REPORTING differ from MAIN_DATA
+# SUS reporting changes: what's different from MAIN_DATA?
 
 ## Replacement tables
 
