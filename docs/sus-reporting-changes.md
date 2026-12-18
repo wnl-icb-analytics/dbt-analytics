@@ -98,12 +98,21 @@ and a blank means neither supplied a code.
 | `AE_INVESTIGATION_CODE`, `AE_TREATMENT_CODE` | `primary_investigation_code`, `primary_treatment_code` | The first item in each list. |
 | `AE_CHIEF_COMPLAINT_CODE`, `AE_DISCHARGE_DESTINATION_CODE` | `chief_complaint_code`, `discharge_destination_code` | The reason for attending and where the patient went afterwards. |
 
-`TFC_CODE` always showed 180. `decided_to_admit_treatment_function_code`
-gives the treatment function recorded at the decision to admit.
+**Admitting service.** MAIN_DATA set `TFC_CODE` to 180 (Emergency Medicine)
+for every attendance, even when the plan was to admit the patient to
+another service, such as General Surgery. The new field
+`decided_to_admit_treatment_function_code` identifies the planned admitting
+service when recorded. `department_type` describes the A&E department
+the patient attended.
 
-`IS_PBR` has no direct replacement. It checked the tariff description.
-`is_national_tariff_excluded` records whether the attendance is excluded
-from the national tariff.
+**National tariff.** MAIN_DATA set `IS_PBR` to 1 when the tariff
+description was `MAND` and 0 for everything else, including a missing
+description. A 0 therefore did not tell you whether the attendance was
+excluded from national pricing.
+
+`is_national_tariff_excluded` comes directly from SUS. True means the
+attendance was excluded, false means it was not and a blank means SUS
+did not supply the flag.
 
 ### Tests and treatments
 
