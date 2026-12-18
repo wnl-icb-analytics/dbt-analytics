@@ -103,13 +103,22 @@ GROUP BY
     area_code
 )
 --weighted populations available for Acute services for 2025/26 only
-,weighted_pop as (
-select p.financial_year, p.practice_code, p.WEIGHTED_PATIENTS_GENERAL_ACUTE as acute_weighted_2526, p.WEIGHTED_PATIENTS_CORE as core_weighted_2526
-FROM {{ ref('practice_weighted_population') }} p
---FROM REFERENCE.PRIMARY_CARE.PRACTICE_WEIGHTED_POPULATION p
-INNER JOIN {{ ref('practice_wnl_all') }} w using (practice_code)
---INNER JOIN REFERENCE.PRIMARY_CARE.PRACTICE_WNL_ALL w using (practice_code)
-WHERE financial_year = '2025/26'
+--weighted populations for Core Services
+,weighted_pop AS (
+    SELECT
+        p.practice_code,
+        MAX(CASE WHEN p.financial_year = '2024/25' THEN p.WEIGHTED_PATIENTS_CORE END) AS core_weighted_2425,
+        MAX(CASE WHEN p.financial_year = '2025/26' THEN p.WEIGHTED_PATIENTS_CORE END) AS core_weighted_2526,
+        MAX(CASE WHEN p.financial_year = '2026/27' THEN p.WEIGHTED_PATIENTS_CORE END) AS core_weighted_2627
+    FROM {{ ref('practice_weighted_population') }} p
+    --FROM REFERENCE.PRIMARY_CARE.PRACTICE_WEIGHTED_POPULATION p
+    WHERE p.financial_year IN ('2024/25', '2025/26', '2026/27')
+      AND EXISTS (SELECT 1 
+        FROM {{ ref('practice_wnl_all') }} w
+        --FROM REFERENCE.PRIMARY_CARE.PRACTICE_WNL_ALL w
+        WHERE w.practice_code = p.practice_code
+      )
+    GROUP BY p.practice_code
 )
 --build table for last 3 financial years and rolling 12m flag
 ,base_table as (
@@ -180,13 +189,13 @@ u.start_time,
 DATE_PART('HOUR', u.start_time) AS hour_of_arrival_sort,
 TO_CHAR(u.start_time, 'HH12 AM') AS hour_of_arrival,
 --DURATION AND BREACHES
-u.duration,
+u.duration_minutes as duration,
 --duration > 240 mins (4hrs)
-u.duration > 240 is_4_hour_breach,
+u.duration_minutes > 240 is_4_hour_breach,
 --duration > 720 mins (12 hrs)
-u.duration >720 is_12_hour_breach,
+u.duration_minutes >720 is_12_hour_breach,
 --duration > 4320 mins (72 hrs)
-u.duration > 4320 is_72_hour_breach,
+u.duration_minutes > 4320 is_72_hour_breach,
 --ARRIVAL MODE
 CASE 
 WHEN u.arrival_mode_code in ('1048031000000100','1048041000000109') THEN 'Emergency Ambulance'
@@ -345,9 +354,10 @@ CASE
 WHEN icb.icb_name = 'North West London' THEN 'West and North London' 
 WHEN icb.icb_name IS NULL AND p.registered_borough_name IS NOT NULL THEN 'West and North London' ELSE icb.icb_name END AS icb_name,
 p.practice_code IS NOT NULL AS is_wnl_registered,
---weighted populations core and acute for 2025/26
-wp.acute_weighted_2526,
+--weighted populations core 
+wp.core_weighted_2425,
 wp.core_weighted_2526,
+wp.core_weighted_2627,
 b.provider_code,
 wnl.provider_shorthand,
 COALESCE (wnl.provider_name, b.provider_name) as provider_name,
@@ -514,8 +524,9 @@ WHEN health_borough IS NULL AND practice_code IS NOT NULL THEN 'Not WNL register
 ELSE health_borough END AS health_borough,
 NVL(icb_name,'Unknown') as icb_name,
 is_wnl_registered,
-acute_weighted_2526,
+core_weighted_2425,
 core_weighted_2526,
+core_weighted_2627,
 provider_code,
 CASE 
     WHEN provider_code = 'RAP' THEN 'RFL'
@@ -544,6 +555,14 @@ site_code,
 site_name,
 dept_type_desc,
 attendance_date,
+--add is_stable_date for QA checks
+CASE
+    WHEN attendance_date <= DATEADD(
+        DAY, -15,
+        DATEADD(DAY,1 - DAYOFWEEKISO(CURRENT_DATE()),CURRENT_DATE()
+        )
+    ) THEN TRUE ELSE FALSE
+END AS IS_STABLE_DATE,
 day_of_week,
 day_of_week_sort,
 start_time,

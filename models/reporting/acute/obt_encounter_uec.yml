@@ -6,6 +6,9 @@ models:
       one ECDS attendance. Current PCN, neighbourhood and health borough fields
       describe the latest maintained mapping for the practice submitted on the
       attendance, not its membership at the attendance date.
+      ECDS supplies a treatment function only for the decision to admit.
+      It does not supply main specialty category, specialised commissioning
+      or a prescribed specialised services (PSS) service line.
     config:
       meta:
         primary_key: [visit_occurrence_id]
@@ -88,7 +91,7 @@ models:
         data_type: timestamp_tz
         description: "Departure from urgent care department as UK local time (Europe/London offset), from end_date and end_time. Null when either is missing. Clock changes handled as for arrival_at."
       
-      - name: duration
+      - name: duration_minutes
         data_type: number
         description: "Time to urgent care department discharge from arrival, in minutes"
 
@@ -108,7 +111,7 @@ models:
         data_type: boolean
         description: "Flag for an injury related encounter"
 
-      - name: acuity
+      - name: acuity_code
         data_type: varchar
         description: "Clinical acuity code of the encounter"
 
@@ -136,7 +139,7 @@ models:
         data_type: varchar
         description: "The first listed diagnosis ECDS group 1 description, considered to be the most important / significant."
 
-      - name: primary_treatment
+      - name: primary_treatment_code
         data_type: varchar
         description: "First treatment SNOMED code recorded in encounter"
 
@@ -148,7 +151,7 @@ models:
         data_type: varchar
         description: "First treatment ECDS group 1 description recorded in encounter"
 
-      - name: primary_investigation
+      - name: primary_investigation_code
         data_type: varchar
         description: "First investigation SNOMED code recorded in encounter"
 
@@ -204,8 +207,9 @@ models:
         data_type: number
         description: >-
           National-pricing final price reported by SUS for the emergency care
-          attendance. This is a submitted tariff/pricing value, not an accounting
-          measure of the provider's actual cost of delivering care.
+          attendance. It already includes the Market Forces Factor (MFF).
+          Do not apply it again. Use this field for tariff analysis. Actual
+          provider costs can differ.
 
       - name: age_at_event
         data_type: number
@@ -597,15 +601,6 @@ models:
       - name: national_tariff
         data_type: number
         description: "National tariff amount before market-forces adjustment."
-      - name: national_tariff_final_price
-        data_type: number
-        description: "Final national-pricing amount; also exposed as cost for compatibility."
-      - name: mff_factor
-        data_type: number
-        description: "Market Forces Factor reported for the attendance."
-      - name: mff_adjustment
-        data_type: number
-        description: "Market Forces Factor monetary adjustment reported for the attendance."
       - name: uec_activity_type_code
         data_type: varchar
         description: "Source ECDS activity type code for the urgent-care setting; distinct from pod and department_type."

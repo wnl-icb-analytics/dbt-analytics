@@ -26,3 +26,10 @@
         then trim({{ y }}) || lpad(to_varchar(mod(cast(trim({{ y }}) as int) + 1, 100)), 2, '0')
     end
 {% endmacro %}
+
+{% macro financial_period(d) %}
+    {{ fin_year_from_date(d) }} as financial_year
+    , {{ fin_month_from_date(d) }} as financial_month
+    , initcap(trim(to_char({{ d }}, 'MMMM'))) as financial_month_name
+    , dateadd(day, 7 - dayofweekiso({{ d }}), {{ d }}) as week_end_date
+{% endmacro %}

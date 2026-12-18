@@ -1,0 +1,39 @@
+models:
+  - name: fct_sus_uec_clinical_code
+    description: >-
+      One row per non-null SNOMED CT code position within each ECDS attendance and code
+      type. Investigation results are not supplied.
+      Covers all available dates. Repeated codes at different positions remain separate.
+      Codes without a matching parent keep their visit key but have no patient key or
+      start date.
+    config:
+      meta:
+        primary_key: [clinical_code_id]
+        owner:
+          name: Emily Baldwin
+    columns:
+      - name: clinical_code_id
+        description: Key for the source visit, code type and position.
+        data_tests:
+          - not_null
+          - unique
+      - name: source
+        description: SUS_ECDS.
+      - name: visit_occurrence_id
+        description: Join to obt_encounter_uec.
+      - name: sk_patient_id
+        description: Pseudonymised patient key where available.
+      - name: start_date
+        description: Attendance arrival date.
+      - name: code_type
+        description: One of investigation, treatment, comorbidity or finding.
+      - name: snomed_code
+        description: Submitted SNOMED CT code.
+      - name: snomed_desc
+        description: ECDS preferred term with SNOMED CT fallback.
+      - name: ecds_group1
+        description: First-level group in the ECDS dictionary.
+      - name: code_position
+        description: Source sequence within the corresponding list.
+      - name: is_primary
+        description: First position within the list, regardless of clinical importance.
