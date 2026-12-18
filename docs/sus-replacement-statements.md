@@ -109,18 +109,6 @@ The attendance table shows only the first investigation and treatment.
 comorbidity and coded finding. For example, if a blood test was followed
 by an X-ray, both appear in this table. Test results are not included.
 
-### Changes to existing OBT_ENCOUNTER_UEC columns
-
-| Previous column | Current column |
-| --- | --- |
-| `duration` | `duration_minutes` |
-| `acuity` | `acuity_code` |
-| `primary_treatment` | `primary_treatment_code` |
-| `primary_investigation` | `primary_investigation_code` |
-
-`national_tariff_final_price` duplicated `cost`. The new table keeps
-`cost` and drops the duplicate, along with `mff_factor` and `mff_adjustment`.
-
 ## Diagnoses (IP_DIAGS and OP_DIAGS)
 
 `FCT_SUS_DIAGNOSIS` brings diagnoses together in one table. The `source`
