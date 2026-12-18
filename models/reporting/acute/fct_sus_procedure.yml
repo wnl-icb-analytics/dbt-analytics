@@ -1,0 +1,42 @@
+models:
+  - name: fct_sus_procedure
+    description: >-
+      One row per non-null OPCS-4 procedure position on an APC episode or OP appointment.
+      Includes every episode and unattended appointments.
+      Covers all available dates. Repeated codes at different positions remain separate.
+      Codes without a matching parent keep their visit key but have no patient key or
+      start date.
+    config:
+      meta:
+        primary_key: [procedure_id]
+        owner:
+          name: Emily Baldwin
+    columns:
+      - name: procedure_id
+        description: Key for the source visit, episode where applicable and position.
+        data_tests:
+          - not_null
+          - unique
+      - name: source
+        description: SUS_APC or SUS_OP.
+      - name: visit_occurrence_id
+        description: Join to obt_encounter_apc for spells or obt_appointment_op for appointments.
+      - name: sk_patient_id
+        description: Pseudonymised patient key where available.
+      - name: start_date
+        description: Spell admission or appointment date.
+      - name: episode_number
+        description: Episode sequence within an APC spell. Null for other settings.
+      - name: procedure_code
+        description: Submitted OPCS-4 code.
+      - name: procedure_desc
+        description: Procedure dictionary description where available.
+      - name: procedure_date
+        description: Recorded date, null when missing or invalid.
+      - name: code_position
+        description: Source sequence within the corresponding list.
+      - name: is_primary
+        description: >-
+          Position 1 within the submitted APC episode or OP appointment. A spell
+          can have several episodes with their own primary codes. Use
+          obt_encounter_apc for the spell grouper result.

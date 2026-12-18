@@ -1,0 +1,39 @@
+version: 2
+
+macros:
+  - name: sus_residence_lookups
+    description: >-
+      Defines the lsoa_imd_2025 and lsoa_2011_health_borough CTEs in the WITH
+      clause before join_sus_residence. Each has one row per mapped 2011 LSOA.
+      The decile or borough is null unless all successor areas have a value
+      and agree on it. The two checks are independent.
+
+  - name: join_sus_residence
+    description: >-
+      Adds left joins after the activity table in FROM. Requires the CTEs
+      from sus_residence_lookups. The 2021 lookups use aliases lsoa_21_imd
+      and lsoa_21_health_borough. The 2011 lookups use lsoa_imd and
+      lsoa_11_health_borough. Missing matches leave the activity row intact.
+    arguments:
+      - name: lsoa_21
+        type: string
+        description: SQL expression for the recorded 2021 residence LSOA code.
+      - name: lsoa_11
+        type: string
+        description: SQL expression for the recorded 2011 residence LSOA code.
+
+  - name: sus_residence_fields
+    description: >-
+      Adds three SELECT fields using the aliases from join_sus_residence.
+      residence_health_borough_name_at_event uses the 2011 lookup only when
+      the 2021 code is null. imd_at_event retains the submitted decile.
+      deprivation_decile_at_event takes the first available value from the
+      2021 IMD lookup, the 2011 bridge and a submitted decile of 1 to 10.
+      The derived fields remain null if no eligible value is available.
+    arguments:
+      - name: lsoa_21
+        type: string
+        description: Same 2021 LSOA expression as in join_sus_residence.
+      - name: decile
+        type: string
+        description: SQL expression for the deprivation decile supplied by SUS.

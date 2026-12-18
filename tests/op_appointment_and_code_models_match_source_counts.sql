@@ -1,8 +1,4 @@
 {{ config(tags=['reconciliation']) }}
--- The outpatient models retain every staged appointment and every usable
--- clinical code. Summing observation_count restores source-record grain after
--- repeated codes are collapsed within each appointment. Aggregate categories
--- keep any failing-test output free of record-level data.
 with expected as (
     select 'appointment' as record_type, count(*) as source_records
     from {{ ref('stg_sus_op_appointment') }}
@@ -27,7 +23,7 @@ with expected as (
         from {{ ref('stg_sus_op_appointment_commissioning_grouping_unbundled_hrg') }}
         where code is not null
 
-        union
+        union all
 
         select
             primarykey_id,
@@ -44,18 +40,21 @@ actual as (
 
     union all
 
-    select 'diagnosis', sum(observation_count)
-    from {{ ref('int_sus_op_diagnosis') }}
+    select 'diagnosis', count(*)
+    from {{ ref('fct_sus_diagnosis') }}
+    where source = 'SUS_OP'
 
     union all
 
-    select 'procedure', sum(observation_count)
-    from {{ ref('int_sus_op_procedure') }}
+    select 'procedure', count(*)
+    from {{ ref('fct_sus_procedure') }}
+    where source = 'SUS_OP'
 
     union all
 
-    select 'hrg', sum(observation_count)
-    from {{ ref('int_sus_op_procedure_hrg') }}
+    select 'hrg', count(*)
+    from {{ ref('fct_sus_hrg') }}
+    where source = 'SUS_OP'
 )
 
 select

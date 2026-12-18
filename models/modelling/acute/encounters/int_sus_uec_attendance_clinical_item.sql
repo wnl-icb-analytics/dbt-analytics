@@ -18,7 +18,7 @@ attendance_item as (
         , t.source_record_type
         , case t.source_record_type
             when 'chief_complaint' then a.chief_complaint_code
-            when 'acuity' then a.acuity
+            when 'acuity' then a.acuity_code
             when 'notifiable_disease' then a.disease_notification_code
             when 'injury_mechanism' then a.injury_mechanism_code
             when 'injury_intent' then a.injury_intent_code

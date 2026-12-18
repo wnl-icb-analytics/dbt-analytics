@@ -60,32 +60,7 @@ first_expected_treatment as (
         order by expected_treatment_times_id, rownumber_id
     ) = 1
     ),
-lsoa_imd_2025 as (
-    select
-        bridge.old_lsoa_code
-        , case
-            when count(*) = count(imd.index_of_multiple_deprivation_decile)
-              and count(distinct imd.index_of_multiple_deprivation_decile) = 1
-                then min(imd.index_of_multiple_deprivation_decile)
-          end as unambiguous_imd_2025_decile
-    from {{ ref('stg_ukhfd_old_lsoa_to_new_lsoa_map') }} as bridge
-    left join {{ ref('stg_reference_imd2025') }} as imd
-        on bridge.new_lsoa_code = imd.lsoa_code_2021
-    group by bridge.old_lsoa_code
-    ),
-lsoa_2011_health_borough as (
-    select
-        bridge.old_lsoa_code
-        , case
-            when count(*) = count(health_borough.health_borough_name)
-              and count(distinct health_borough.health_borough_name) = 1
-                then min(health_borough.health_borough_name)
-          end as unambiguous_health_borough_name
-    from {{ ref('stg_ukhfd_old_lsoa_to_new_lsoa_map') }} as bridge
-    left join {{ ref('wnl_health_borough_lsoa_2021') }} as health_borough
-        on bridge.new_lsoa_code = health_borough.lsoa_2021_code
-    group by bridge.old_lsoa_code
-    )
+{{ sus_residence_lookups() }}
 
 select
     /* Information needed to derive standard encounter information */
@@ -117,10 +92,7 @@ select
     /* Time & date */
     , core.attendance_arrival_date as start_date
     , core.attendance_arrival_time as start_time
-    , {{ fin_year_from_date('core.attendance_arrival_date') }} as financial_year
-    , {{ fin_month_from_date('core.attendance_arrival_date') }} as financial_month
-    , date_details.fiscal_calendar_month_name as financial_month_name
-    , date_details.end_of_iso_week_date as week_end_date
+    , {{ financial_period('core.attendance_arrival_date') }}
     , core.attendance_departure_date as end_date
     , core.attendance_departure_time as end_time
     , core.attendance_departure_time_since_arrival as duration
@@ -236,21 +208,10 @@ select
     , core.patient_residence_ccg_from_patient_postcode as residence_area_code_at_event
     , {{ sus_commissioner_organisation_name('residence_commissioner') }}
         as residence_area_name_at_event
-    , coalesce(
-        core.commissioning_commissioner_assignment_commissioner
-        , core.commissioning_service_agreement_commissioner
-    ) as commissioner_code_at_event
-    , case
-        when core.commissioning_commissioner_assignment_commissioner is not null
-            then {{ sus_commissioner_organisation_name('cam_commissioner') }}
-        else {{ sus_commissioner_organisation_name('service_commissioner') }}
-      end as commissioner_name_at_event
-    , case
-        when core.commissioning_commissioner_assignment_commissioner is not null
-            then 'CAM'
-        when core.commissioning_service_agreement_commissioner is not null
-            then 'DSCRO'
-      end as commissioner_source_at_event
+    , {{ sus_commissioner(
+        'core.commissioning_commissioner_assignment_commissioner',
+        'core.commissioning_service_agreement_commissioner'
+    ) }}
 
     /* patient information at time of event */
     , core.patient_age_at_arrival as age_at_event
@@ -269,21 +230,10 @@ select
     , core.patient_usual_address_lsoa_11 as lsoa_11_at_event
     , core.patient_usual_address_lsoa_21 as lsoa_21_at_event
     , core.patient_usual_address_local_authority_district as lad_at_event
-    , case
-        when core.patient_usual_address_lsoa_21 is not null
-            then lsoa_21_health_borough.health_borough_name
-        else lsoa_11_health_borough.unambiguous_health_borough_name
-      end as residence_health_borough_name_at_event
-    , core.patient_usual_address_index_of_multiple_deprivation_decile as imd_at_event
-    , case
-        when lsoa_21_imd.index_of_multiple_deprivation_decile is not null
-            then lsoa_21_imd.index_of_multiple_deprivation_decile
-        when lsoa_imd.unambiguous_imd_2025_decile is not null
-            then lsoa_imd.unambiguous_imd_2025_decile
-        when try_to_number(core.patient_usual_address_index_of_multiple_deprivation_decile)
-             between 1 and 10
-            then try_to_number(core.patient_usual_address_index_of_multiple_deprivation_decile)
-      end as deprivation_decile_at_event
+    , {{ sus_residence_fields(
+        'core.patient_usual_address_lsoa_21',
+        'core.patient_usual_address_index_of_multiple_deprivation_decile'
+    ) }}
     , core.patient_gp_registration_general_practice as reg_practice_at_event
     , registered_practice.organisation_name as reg_practice_name_latest
     , core.patient_gp_registration_general_practitioner as general_practitioner_code
@@ -296,7 +246,7 @@ from {{ ref('stg_sus_ecds_emergency_care')}} as core
 left join {{ref('stg_sus_ecds_clinical_diagnoses_snomed')}} as diagnosis
     on core.primarykey_id = diagnosis.primarykey_id and diagnosis.is_primary = TRUE
 
-left join {{ref('stg_dictionary_ecds_diagnosis')}} as diag_dict
+left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_diagnosis')) }} as diag_dict
     on diagnosis.code = diag_dict.snomed_code
 
 /* First investigation code */
@@ -305,7 +255,7 @@ left join {{ref('stg_sus_ecds_clinical_investigations_snomed')}} as investigatio
     and investigations.snomed_id = 1
 
 left join
-    {{ ref('stg_dictionary_ecds_investigation') }} as inv_dict
+    {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_investigation')) }} as inv_dict
     on investigations.code = inv_dict.snomed_code
 
 /* First treatment */
@@ -314,7 +264,7 @@ left join {{ref('stg_sus_ecds_clinical_treatments_snomed')}} as treatments
     and treatments.snomed_id = 1
 
 left join
-    {{ ref('stg_dictionary_ecds_treatment') }} as treat_dict
+    {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_treatment')) }} as treat_dict
     on treatments.code = treat_dict.snomed_code
 
 left join first_expected_treatment as expected_treatment
@@ -340,9 +290,6 @@ left join uec_activity_type_codes as uec_activity_type
 
 left join department_type_codes as department_type
     on core.attendance_location_department_type = department_type.department_type
-
-left join {{ ref('stg_dictionary_dbo_dates') }} as date_details
-    on core.attendance_arrival_date = date_details.full_date
 
 left join
     {{ref('stg_dictionary_ecds_dischargedestination')}} as dict_dist
@@ -451,15 +398,4 @@ left join {{ ref('stg_ukhfd_all_gp_and_gdp_practices') }} as registered_practice
     on nullif(upper(trim(core.patient_gp_registration_general_practice)), '')
     = registered_practice.organisation_code
 
--- IMD 2025 is published on LSOA 2021; use the recorded 2021 area before the 2011 bridge.
-left join {{ ref('stg_reference_imd2025') }} as lsoa_21_imd
-    on core.patient_usual_address_lsoa_21 = lsoa_21_imd.lsoa_code_2021
-
-left join lsoa_imd_2025 as lsoa_imd
-    on core.patient_usual_address_lsoa_11 = lsoa_imd.old_lsoa_code
-
-left join {{ ref('wnl_health_borough_lsoa_2021') }} as lsoa_21_health_borough
-    on core.patient_usual_address_lsoa_21 = lsoa_21_health_borough.lsoa_2021_code
-
-left join lsoa_2011_health_borough as lsoa_11_health_borough
-    on core.patient_usual_address_lsoa_11 = lsoa_11_health_borough.old_lsoa_code
+{{ join_sus_residence('core.patient_usual_address_lsoa_21', 'core.patient_usual_address_lsoa_11') }}
