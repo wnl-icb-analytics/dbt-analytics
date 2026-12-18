@@ -46,7 +46,7 @@ limit to eligible group 66K rows by inner join with member spine. Added date ran
         , pod as activity_subtype
         , count(*) as encounters
         , sum(cost) as cost
-        , sum(duration) as duration -- in minutes
+        , sum(uec.duration_minutes) as duration
         , sum(0) as encounters_short
         , sum(0) as encounters_medium
         , sum(0) as encounters_long

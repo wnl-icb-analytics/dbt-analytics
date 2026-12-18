@@ -189,13 +189,13 @@ u.start_time,
 DATE_PART('HOUR', u.start_time) AS hour_of_arrival_sort,
 TO_CHAR(u.start_time, 'HH12 AM') AS hour_of_arrival,
 --DURATION AND BREACHES
-u.duration,
+u.duration_minutes as duration,
 --duration > 240 mins (4hrs)
-u.duration > 240 is_4_hour_breach,
+u.duration_minutes > 240 is_4_hour_breach,
 --duration > 720 mins (12 hrs)
-u.duration >720 is_12_hour_breach,
+u.duration_minutes >720 is_12_hour_breach,
 --duration > 4320 mins (72 hrs)
-u.duration > 4320 is_72_hour_breach,
+u.duration_minutes > 4320 is_72_hour_breach,
 --ARRIVAL MODE
 CASE 
 WHEN u.arrival_mode_code in ('1048031000000100','1048041000000109') THEN 'Emergency Ambulance'

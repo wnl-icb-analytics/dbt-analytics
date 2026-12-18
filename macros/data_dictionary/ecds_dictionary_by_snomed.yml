@@ -1,0 +1,17 @@
+version: 2
+
+macros:
+  - name: ecds_dictionary_by_snomed
+    description: >-
+      Returns a relation with one dictionary entry per non-null SNOMED code.
+      Prefer an active entry valid today, then a retired or inactive entry,
+      then a future entry if it is the only option. Missing start and end
+      dates are open boundaries. Within each group prefer the latest start,
+      then an open or latest end, then the lowest ECDS identifier.
+      All attendances use the same definition, regardless of attendance date.
+    arguments:
+      - name: dictionary
+        type: relation
+        description: >-
+          ECDS dictionary relation with snomed_code, dv_is_active, valid_from,
+          valid_to and ecds_unique_id. Pass the result of ref() to the macro.

@@ -33,7 +33,7 @@ TABLES(
 FACTS(
     apc.apc_length_of_stay_days AS duration COMMENT = 'Admission spell length of stay in days',
     apc.apc_length_of_stay_to_date_days AS duration_to_date COMMENT = 'Length of stay in days including ongoing stays to current date',
-    uec.uec_duration_minutes AS duration COMMENT = 'Urgent and emergency care attendance duration in minutes'
+    uec.uec_duration_minutes AS duration_minutes COMMENT = 'Urgent and emergency care attendance duration in minutes'
 )
 
 DIMENSIONS(

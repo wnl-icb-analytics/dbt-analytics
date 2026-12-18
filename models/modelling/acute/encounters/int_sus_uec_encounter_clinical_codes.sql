@@ -9,9 +9,9 @@ array for filtering and an array of objects for reading. Both retain source
 sequence order and nothing is truncated. Objects carry seq, code and desc,
 plus the recorded timestamp (at) for investigations and treatments and the
 SNOMED qualifier (confirmed/suspected) for diagnoses. ECDS holds no
-investigation results. For one-row-per-code analysis use int_sus_uec_diagnosis
-(diagnoses) and int_sus_uec_procedure (investigations, treatments,
-comorbidities and Coded Clinical Findings via observation_type).
+investigation results. For one-row-per-code analysis use fct_sus_diagnosis
+(diagnoses) and fct_sus_uec_clinical_code (investigations, treatments,
+comorbidities and Coded Clinical Findings via code_type).
 */
 
 with snomed as (
@@ -32,7 +32,7 @@ diagnoses as (
             )) within group (order by c.snomed_id) as secondary_diagnoses
         , count(*) as n_secondary_diagnoses
     from {{ ref('stg_sus_ecds_clinical_diagnoses_snomed') }} as c
-    left join {{ ref('stg_dictionary_ecds_diagnosis') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_diagnosis')) }} as d on c.code = d.snomed_code
     left join snomed as s on c.code = s.snomed_code
     left join snomed as q on c.qualifier = q.snomed_code
     where c.code is not null
@@ -52,7 +52,7 @@ investigations as (
             )) within group (order by c.snomed_id) as investigations
         , count(*) as n_investigations
     from {{ ref('stg_sus_ecds_clinical_investigations_snomed') }} as c
-    left join {{ ref('stg_dictionary_ecds_investigation') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_investigation')) }} as d on c.code = d.snomed_code
     left join snomed as s on c.code = s.snomed_code
     where c.code is not null
     group by c.primarykey_id
@@ -70,7 +70,7 @@ treatments as (
             )) within group (order by c.snomed_id) as treatments
         , count(*) as n_treatments
     from {{ ref('stg_sus_ecds_clinical_treatments_snomed') }} as c
-    left join {{ ref('stg_dictionary_ecds_treatment') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_treatment')) }} as d on c.code = d.snomed_code
     left join snomed as s on c.code = s.snomed_code
     where c.code is not null
     group by c.primarykey_id
@@ -87,7 +87,7 @@ comorbidities as (
             )) within group (order by c.comorbidities_id) as comorbidities
         , count(*) as n_comorbidities
     from {{ ref('stg_sus_ecds_clinical_comorbidities') }} as c
-    left join {{ ref('stg_dictionary_ecds_comorbidity') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_comorbidity')) }} as d on c.code = d.snomed_code
     left join snomed as s on c.code = s.snomed_code
     where c.code is not null
     group by c.primarykey_id
@@ -104,7 +104,7 @@ findings as (
             )) within group (order by c.coded_findings_id) as findings
         , count(*) as n_findings
     from {{ ref('stg_sus_ecds_clinical_coded_findings') }} as c
-    left join {{ ref('stg_dictionary_ecds_codedfinding') }} as d
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_codedfinding')) }} as d
         on c.code = d.snomed_code
     left join snomed as s on c.code = s.snomed_code
     where c.code is not null

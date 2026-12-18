@@ -62,7 +62,7 @@ select
         , hour(end_time), minute(end_time), second(end_time)
         , date_part(nanosecond, end_time), 'Europe/London'
     ) as departure_at
-    , duration
+    , duration as duration_minutes
     , initial_assessment_date
     , initial_assessment_time
     , initial_assessment_time_since_arrival
@@ -79,7 +79,7 @@ select
     , chief_complaint_desc
     , chief_complaint_ecds_group1
     , is_injury_related
-    , acuity
+    , acuity as acuity_code
     , acuity_desc
     , injury_intent_code
     , injury_intent_desc
@@ -96,10 +96,10 @@ select
     , primary_diagnosis_code_icd10
     , primary_diagnosis_desc_icd10
     , primary_diagnosis_desc_ecds_group1
-    , primary_treatment
+    , primary_treatment as primary_treatment_code
     , primary_treatment_desc_snomed
     , primary_treatment_desc_ecds_group1
-    , primary_investigation
+    , primary_investigation as primary_investigation_code
     , primary_investigation_desc_snomed
     , primary_investigation_desc_ecds_group1
     , arrival_mode_code
@@ -137,9 +137,6 @@ select
     , applicable_costing_period
     , is_national_tariff_excluded
     , national_tariff
-    , national_tariff_final_price
-    , mff_factor
-    , mff_adjustment
 
     , residence_area_code_at_event
     , residence_area_name_at_event
@@ -233,18 +230,18 @@ select
         else 1
         end as attendance_count
     , case
-        when duration is null then null
-        else duration > 240
+        when duration_minutes is null then null
+        else duration_minutes > 240
         end as is_four_hour_breach
     , case
         when is_unplanned_attendance
-            and duration > 720
+            and duration_minutes > 720
             and end_date is not null
             and end_time is not null
             then 1
         else 0
         end as over_12_hours_count
-    , iff(duration > 4320, 1, 0) as over_72_hours_count
+    , iff(duration_minutes > 4320, 1, 0) as over_72_hours_count
     , iff(initial_assessment_time_since_arrival <= 15, 1, 0)
         as assessed_within_15_minutes_count
     , iff(initial_assessment_time_since_arrival > 15, 1, 0)

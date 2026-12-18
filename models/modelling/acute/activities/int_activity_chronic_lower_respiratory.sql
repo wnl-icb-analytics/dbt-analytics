@@ -85,56 +85,56 @@ acute_exclusions as (
 
 ae_diagnosis_excluded as ( 
     select resp.visit_occurrence_id
-    from {{ ref('int_sus_uec_diagnosis') }} obs
+    from {{ ref('fct_sus_diagnosis') }} obs
     inner join respiratory_activities as resp on obs.visit_occurrence_id = resp.visit_occurrence_id  -- is in respiratory list
-    where -- in exclusion list 
-        (
+    where obs.source = 'SUS_ECDS'
+        and (
             {% for prefix in icd10_prefix_list_exclusion %}
-                startswith(obs.mapped_icd10_code, '{{ prefix }}')
+                startswith(obs.diagnosis_code, '{{ prefix }}')
                 {% if not loop.last %} or {% endif %}
             {% endfor %}
             or 
-            obs.source_concept_code in {{ to_sql_list(snomed_diagnosis_exclude) }}
+            obs.snomed_code in {{ to_sql_list(snomed_diagnosis_exclude) }}
         )
         and not (
             -- not in inclusion list 
             {% for prefix in icd10_prefix_list_inclusion %}
-                startswith(obs.mapped_icd10_code, '{{ prefix }}')
+                startswith(obs.diagnosis_code, '{{ prefix }}')
                 {% if not loop.last %} or {% endif %}
             {% endfor %} 
             or 
-            obs.source_concept_code in {{ to_sql_list(snomed_diagnosis_list_resp) }}
+            obs.snomed_code in {{ to_sql_list(snomed_diagnosis_list_resp) }}
         )
 ),
 
 -- consider adding procedures
 admitted_procedure_hrg_excluded as (
     select resp.visit_occurrence_id
-    from {{ ref('int_sus_apc_procedure_hrg') }} obs
+    from {{ ref('fct_sus_hrg') }} obs
     inner join respiratory_activities as resp on obs.visit_occurrence_id = resp.visit_occurrence_id  -- is in respiratory list
-    where -- in exclusion list 
-         (LEFT(source_concept_code, 4) IN {{ to_sql_list(hrg_prefix_list_exclusion ) }})
+    where obs.source = 'SUS_APC'
+        and (LEFT(hrg_code, 4) IN {{ to_sql_list(hrg_prefix_list_exclusion ) }})
         -- is not in inclusion list 
-        and not (LEFT(source_concept_code, 4) IN {{ to_sql_list(hrg_prefix_list_inclusion) }})
+        and not (LEFT(hrg_code, 4) IN {{ to_sql_list(hrg_prefix_list_inclusion) }})
 ),
 
 
 -- Outpatient
 outpatient_diagnosis_excluded as ( -- keeping as seems less catch all than APC
     select resp.visit_occurrence_id
-    from {{ ref('int_sus_op_diagnosis') }} obs
+    from {{ ref('fct_sus_diagnosis') }} obs
     inner join respiratory_activities as resp on obs.visit_occurrence_id = resp.visit_occurrence_id  -- is in respiratory list
-    where  -- in exclusion list 
-        (
+    where obs.source = 'SUS_OP'
+        and (
             {% for prefix in icd10_prefix_list_exclusion %}
-                startswith(obs.source_concept_code, '{{ prefix }}')
+                startswith(obs.diagnosis_code, '{{ prefix }}')
                 {% if not loop.last %} or {% endif %}
             {% endfor %}
         ) 
         -- and is not in inclusion list 
         and not (
             {% for prefix in icd10_prefix_list_inclusion %}
-                startswith(obs.source_concept_code, '{{ prefix }}')
+                startswith(obs.diagnosis_code, '{{ prefix }}')
                 {% if not loop.last %} or {% endif %}
             {% endfor %}
         )
