@@ -91,7 +91,7 @@ and a blank means neither supplied a code.
 | `BOROUGH_GP_REG_NAME` | `reg_practice_health_borough_name_latest` | The practice's latest borough. |
 | `BOROUGH_PATIENT_RESIDENT_NAME`, `LSOA` | `residence_health_borough_name_at_event`, `lsoa_11_at_event` | `lsoa_21_at_event` gives the area on 2021 boundaries. |
 | `PRACTICE_NEIGHBOURHOOD_NAME` | `reg_practice_neighbourhood_name_latest` | The neighbourhood now comes from the practice recorded at the visit. MAIN_DATA preferred the practice in the Personal Demographics Service. |
-| `BASE_COST`, `TOTAL_COST` | `national_tariff`, `cost` | The final price in `cost` already includes the market forces adjustment. |
+| `BASE_COST`, `TOTAL_COST` | `national_tariff`, `cost` | MAIN_DATA added the market forces adjustment to the base tariff to calculate `TOTAL_COST`. The new table uses the final SUS price for `cost`, which already includes the adjustment. |
 | `AE_ATTENDANCE_TYPE_CODE` | `department_type` | `attendance_category_code` separately identifies first and follow-up visits. |
 | `AE_REFERRAL_SOURCE_CODE` | `attendance_source_code` | Who directed the patient to A&E. |
 | `DIAGNOSIS_CODE`, `AE_DIAGNOSIS_CODE` | `primary_diagnosis_code_snomed` | Both old fields held the same code. |
@@ -116,10 +116,14 @@ did not supply the flag.
 
 ### Tests and treatments
 
-The attendance table shows only the first investigation and treatment.
-`FCT_SUS_UEC_CLINICAL_CODE` includes every recorded investigation, treatment,
-comorbidity and coded finding. For example, if a blood test was followed
-by an X-ray, both appear in this table. Test results are not included.
+`OBT_ENCOUNTER_UEC` shows only the first recorded investigation and the
+first recorded treatment for each A&E attendance.
+`FCT_SUS_UEC_CLINICAL_CODE` has one row for each recorded investigation,
+treatment, comorbidity or coded finding.
+
+For example, if a blood test and an X-ray were recorded in that order,
+`OBT_ENCOUNTER_UEC` shows only the blood test. `FCT_SUS_UEC_CLINICAL_CODE`
+shows both. Neither table includes the test results.
 
 ## Diagnoses (IP_DIAGS and OP_DIAGS)
 
