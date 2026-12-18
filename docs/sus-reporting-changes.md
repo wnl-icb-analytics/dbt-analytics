@@ -105,14 +105,15 @@ another service, such as General Surgery. The new field
 service when recorded. `department_type` describes the A&E department
 the patient attended.
 
-**National tariff.** MAIN_DATA set `IS_PBR` to 1 when the tariff
-description was `MAND` and 0 for everything else, including a missing
-description. A 0 therefore did not tell you whether the attendance was
-excluded from national pricing.
+**National tariff.** `OBT_ENCOUNTER_UEC` does not include MAIN_DATA's
+`IS_PBR` field.
+To check whether SUS excluded an attendance from national pricing, use
+`is_national_tariff_excluded`. `TRUE` means excluded, `FALSE` means
+not excluded and a blank means SUS did not supply the flag.
 
-`is_national_tariff_excluded` comes directly from SUS. True means the
-attendance was excluded, false means it was not and a blank means SUS
-did not supply the flag.
+MAIN_DATA set `IS_PBR` to 1 only when the tariff description was `MAND`.
+It used 0 for all other descriptions, including blanks. So `IS_PBR = 0`
+did not necessarily mean the attendance was excluded.
 
 ### Tests and treatments
 
