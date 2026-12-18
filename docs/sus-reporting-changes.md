@@ -20,14 +20,15 @@ responsibility for the patient passes to another consultant.
 ### How are diagnoses and procedures recorded now?
 
 In MAIN_DATA, the diagnosis and procedure tables used up to 52 numbered
-columns for codes on a single row.
+columns for codes on a single row. To find hip replacements, you had to
+check every procedure column or search a text list of all the codes.
 
 In the new tables, each recorded diagnosis or procedure has its own row.
 Each table has one column for the code, `diagnosis_code` or `procedure_code`.
 
-For example, a hip replacement code now appears in `procedure_code`
-whether it was the first procedure recorded or the fifteenth. This
-should make it easier to find all recorded hip replacements.
+You can now use `WHERE procedure_code IN (...)` with your list of hip
+replacement codes. The same filter works whether the hip replacement
+was the first procedure recorded or the fifteenth.
 
 ### Why has `PRIMARY_ID` become `visit_occurrence_id`?
 
