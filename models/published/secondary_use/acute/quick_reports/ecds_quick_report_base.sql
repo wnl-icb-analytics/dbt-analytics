@@ -555,6 +555,14 @@ site_code,
 site_name,
 dept_type_desc,
 attendance_date,
+--add is_stable_date for QA checks
+CASE
+    WHEN attendance_date <= DATEADD(
+        DAY, -15,
+        DATEADD(DAY,1 - DAYOFWEEKISO(CURRENT_DATE()),CURRENT_DATE()
+        )
+    ) THEN TRUE ELSE FALSE
+END AS IS_STABLE_DATE,
 day_of_week,
 day_of_week_sort,
 start_time,
