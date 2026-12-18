@@ -195,9 +195,6 @@ and `FCT_SUS_PROCEDURE` keeps the individual codes.
 
 ## Why totals can differ
 
-- **Visits and costs.** In the blood test and X-ray example, the cost
-  in `OBT_ENCOUNTER_UEC` covers the whole visit. Adding that cost once
-  for each investigation would count it twice.
 - **Outpatient appointments.** Both old and new code tables include
   missed appointments if codes were recorded. `MAIN_DATA.OP` included
   only attended appointments with a recorded date. `OBT_ENCOUNTER_OP`
