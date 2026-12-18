@@ -7,7 +7,7 @@ with codes as (
         , d.snomed_uk_preferred_term
         , d.ecds_group1
     from {{ ref('stg_sus_ecds_clinical_investigations_snomed') }} as c
-    left join {{ ref('stg_dictionary_ecds_investigation') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_investigation')) }} as d on c.code = d.snomed_code
     where c.code is not null
 
     union all
@@ -20,7 +20,7 @@ with codes as (
         , d.snomed_uk_preferred_term
         , d.ecds_group1
     from {{ ref('stg_sus_ecds_clinical_treatments_snomed') }} as c
-    left join {{ ref('stg_dictionary_ecds_treatment') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_treatment')) }} as d on c.code = d.snomed_code
     where c.code is not null
 
     union all
@@ -33,7 +33,7 @@ with codes as (
         , d.snomed_uk_preferred_term
         , d.ecds_group1
     from {{ ref('stg_sus_ecds_clinical_comorbidities') }} as c
-    left join {{ ref('stg_dictionary_ecds_comorbidity') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_comorbidity')) }} as d on c.code = d.snomed_code
     where c.code is not null
 
     union all
@@ -46,7 +46,7 @@ with codes as (
         , d.snomed_uk_preferred_term
         , d.ecds_group1
     from {{ ref('stg_sus_ecds_clinical_coded_findings') }} as c
-    left join {{ ref('stg_dictionary_ecds_codedfinding') }} as d on c.code = d.snomed_code
+    left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_codedfinding')) }} as d on c.code = d.snomed_code
     where c.code is not null
 )
 

@@ -23,3 +23,21 @@ macros:
       - name: alias
         type: string
         description: Alias prefix passed to join_sus_commissioner_organisation.
+
+  - name: sus_commissioner
+    description: >-
+      Adds commissioner_code_at_event, commissioner_name_at_event and
+      commissioner_source_at_event to a SELECT. In the same query call
+      join_sus_commissioner_organisation twice, with the fixed aliases
+      cam_commissioner for cam and service_commissioner for agreement.
+      A supplied CAM code takes priority even if its name is missing.
+      Otherwise the service agreement supplies the code and source DSCRO.
+      An unmatched name stays null. All three fields are null if neither
+      code is supplied.
+    arguments:
+      - name: cam
+        type: string
+        description: SQL expression for the national Commissioner Assignment Method code, null when absent.
+      - name: agreement
+        type: string
+        description: SQL expression for the service agreement commissioner code, null when absent.

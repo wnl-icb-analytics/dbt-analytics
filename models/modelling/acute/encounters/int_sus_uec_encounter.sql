@@ -246,7 +246,7 @@ from {{ ref('stg_sus_ecds_emergency_care')}} as core
 left join {{ref('stg_sus_ecds_clinical_diagnoses_snomed')}} as diagnosis
     on core.primarykey_id = diagnosis.primarykey_id and diagnosis.is_primary = TRUE
 
-left join {{ref('stg_dictionary_ecds_diagnosis')}} as diag_dict
+left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_diagnosis')) }} as diag_dict
     on diagnosis.code = diag_dict.snomed_code
 
 /* First investigation code */
@@ -255,7 +255,7 @@ left join {{ref('stg_sus_ecds_clinical_investigations_snomed')}} as investigatio
     and investigations.snomed_id = 1
 
 left join
-    {{ ref('stg_dictionary_ecds_investigation') }} as inv_dict
+    {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_investigation')) }} as inv_dict
     on investigations.code = inv_dict.snomed_code
 
 /* First treatment */
@@ -264,7 +264,7 @@ left join {{ref('stg_sus_ecds_clinical_treatments_snomed')}} as treatments
     and treatments.snomed_id = 1
 
 left join
-    {{ ref('stg_dictionary_ecds_treatment') }} as treat_dict
+    {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_treatment')) }} as treat_dict
     on treatments.code = treat_dict.snomed_code
 
 left join first_expected_treatment as expected_treatment

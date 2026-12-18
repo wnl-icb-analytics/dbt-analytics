@@ -54,6 +54,6 @@ select
     , coalesce(d.snomed_uk_preferred_term, s.preferred_term) as snomed_desc
 from {{ ref('stg_sus_ecds_clinical_diagnoses_snomed') }} as c
 left join {{ ref('stg_sus_ecds_emergency_care') }} as a using (primarykey_id)
-left join {{ ref('stg_dictionary_ecds_diagnosis') }} as d on c.code = d.snomed_code
+left join {{ ecds_dictionary_by_snomed(ref('stg_dictionary_ecds_diagnosis')) }} as d on c.code = d.snomed_code
 left join {{ ref('stg_dictionary_snomed_concept') }} as s on c.code = s.snomed_code
 where c.code is not null
