@@ -133,6 +133,58 @@ without the blood test result or X-ray report.
 `observation_value`. `FCT_SUS_UEC_SCORED_ASSESSMENT` holds assessment
 scores such as NEWS2. Both link to the attendance by `visit_occurrence_id`.
 
+## Inpatient spells (IP)
+
+`REPORTING.ACUTE.OBT_ENCOUNTER_APC` replaces `MAIN_DATA.IP`. It has one
+row per hospital spell, identified by `visit_occurrence_id`. The field
+changes below describe the APC update in [#1628](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1628).
+Check that the update has reached production before switching a report
+to the new field names.
+
+### What the new table fixes
+
+- **Open spells.** MAIN_DATA excluded spells marked as open. The APC
+  table keeps them, so an admissions count can include ongoing stays.
+  `is_open_spell` uses the status supplied by SUS. A missing `end_date`
+  can also occur on a closed spell.
+- **Tariff exclusions.** MAIN_DATA interpreted SUS codes 1 and 2 the
+  wrong way round. `national_tariff_exclusion_code` keeps the source
+  value. Code 0 means the whole spell qualifies, 1 means the spell
+  qualifies with some episodes excluded, and 2 means the spell does
+  not qualify. `is_national_tariff_excluded` is true only for code 2.
+  Reports that used `IS_PBR` can therefore move activity between groups.
+
+### What changes for reports
+
+| Measure | MAIN_DATA.IP | OBT_ENCOUNTER_APC |
+| --- | --- | --- |
+| Financial period | IP grouped spells by discharge date. | `financial_year` and `financial_month` use admission date. Use `discharge_financial_year` and `discharge_financial_month` for discharge reports. A March admission discharged in April falls in different financial years on the two bases. |
+| Discharge counts | IP excluded open spells. | For a like-for-like discharge count, require a submitted `end_date` in the period and exclude spells marked open. Keep any estimated discharge dates out of that comparison. |
+| Commissioner activity and spend | IP used the service-agreement commissioner. | The national Commissioner Assignment Method (CAM) takes precedence when SUS supplies it. Otherwise the service agreement applies. `commissioner_source_at_event` shows which rule supplied the code, so counts and spend can move between commissioners. |
+| Tariff and cost | Reports may use a tariff or a final price. | `national_tariff` is the initial SUS tariff. `cost` is the final SUS price, which already includes the market forces adjustment. Use `cost` for final price comparisons and avoid applying that adjustment again. |
+
+### Key column changes
+
+| What to move | OBT_ENCOUNTER_APC | Meaning |
+| --- | --- | --- |
+| Spell identifier | `visit_occurrence_id` | Count spells at this grain. Joining episode-level codes can repeat a spell. |
+| CDS identifier | No spell-level equivalent | MAIN_DATA took the CDS ID from episode 1. A spell can have several episode IDs, so the spell table leaves this field out. |
+| Admission method and source | `admission_method_code`, `admission_source_code`, `admission_source_desc` | Method describes how the admission was arranged. Source describes where the patient was admitted from. |
+| Length of stay | `length_of_stay_days` | The SUS grouper's adjusted length of stay, previously called `duration` in the reporting table. |
+| Primary diagnosis and dominant procedure | `primary_diagnosis_code_icd10`, `primary_diagnosis_desc`, `primary_procedure_code`, `primary_procedure_desc` | Spell-level grouper results. Use the diagnosis and procedure tables below for codes from individual episodes. |
+| Registered practice and residence | `reg_practice_at_event`, `reg_practice_health_borough_name_latest`, `residence_health_borough_name_at_event` | Practice borough uses the latest mapping of the practice recorded on the spell. An older spell can appear in the practice's current borough. Residence borough follows the patient's home area and can be blank where the lookup cannot identify a borough. |
+
+## Outpatient appointments (OP)
+
+For attended activity, use `REPORTING.ACUTE.OBT_ENCOUNTER_OP`. It keeps
+attendance status codes 5 and 6, including attended appointments with
+no recorded date. For a denominator that includes missed or cancelled
+appointments, use `REPORTING.ACUTE.OBT_APPOINTMENT_OP` and apply your
+report's attendance and cancellation rules. The shared field changes in
+[#1629](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1629)
+and [#1632](https://github.com/wnl-icb-analytics/dbt-analytics/issues/1632)
+still need confirmation before documenting their column mappings.
+
 ## Diagnoses (IP_DIAGS and OP_DIAGS)
 
 `FCT_SUS_DIAGNOSIS` replaces `IP_DIAGS` and `OP_DIAGS` and also includes
@@ -195,15 +247,13 @@ and `FCT_SUS_PROCEDURE` keeps the individual codes.
 
 ## Why totals can differ
 
-- **Outpatient appointments.** Both old and new code tables include
-  missed appointments if codes were recorded. `MAIN_DATA.OP` included
-  only attended appointments with a recorded date. `OBT_ENCOUNTER_OP`
-  includes attended appointments even when the date is missing.
-- **Inpatient spells.** `MAIN_DATA.IP` excluded spells marked as open.
-  `OBT_ENCOUNTER_APC` includes them. The diagnosis and procedure tables
-  use the admission date for `start_date`. A stay that starts in March
-  and ends in April falls in different financial years depending on
-  whether a report counts admissions or discharges.
+- **Outpatient appointments.** `MAIN_DATA.OP` required a recorded date.
+  When comparing it with the attended table, apply the same date
+  requirement. Both old and new code tables can include missed
+  appointments if codes were recorded.
+- **Inpatient spells.** Match the open-spell filter and the admission or
+  discharge date basis before comparing totals. Inpatient diagnosis and
+  procedure tables use the admission date for `start_date`.
 - **Healthcare Resource Groups (HRGs).** `OBT_ENCOUNTER_APC.hrg_code`
   covers the whole stay. In `FCT_SUS_HRG`, `hrg_type` distinguishes
   the main HRG for an episode or appointment (`core`) from separately
