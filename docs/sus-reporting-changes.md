@@ -17,15 +17,15 @@ responsibility for the patient passes to another consultant.
 | No separate table in MAIN_DATA | `FCT_SUS_UEC_CLINICAL_CODE` | One investigation, treatment, comorbidity or clinical finding recorded at A&E. |
 | No separate table in MAIN_DATA | `FCT_SUS_HRG` | One Healthcare Resource Group (HRG) recorded for an inpatient episode or outpatient appointment. |
 
-### Why are diagnoses and procedures easier to find?
+### How are diagnoses and procedures recorded now?
 
-In MAIN_DATA, a procedure could appear in any of 52 numbered columns.
-Finding hip replacements meant checking all 52 columns or searching a
-text list.
+In MAIN_DATA, the diagnosis and procedure tables used up to 52 numbered
+columns for codes on a single row.
 
-The new table has one row per recorded procedure. The code is always in
-`procedure_code`, whether the hip replacement was the first procedure or
-the fifteenth. The same applies to diagnoses in `diagnosis_code`.
+In the new tables, each recorded diagnosis or procedure has its own row.
+The code appears in `diagnosis_code` or `procedure_code`. With just one
+column to search in each table, it should be easier to find a particular
+diagnosis or procedure.
 
 ### Why has `PRIMARY_ID` become `visit_occurrence_id`?
 
