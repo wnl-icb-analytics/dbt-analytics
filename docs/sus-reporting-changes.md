@@ -23,9 +23,11 @@ In MAIN_DATA, the diagnosis and procedure tables used up to 52 numbered
 columns for codes on a single row.
 
 In the new tables, each recorded diagnosis or procedure has its own row.
-The code appears in `diagnosis_code` or `procedure_code`. With just one
-column to search in each table, it should be easier to find a particular
-diagnosis or procedure.
+Each table has one column for the code, `diagnosis_code` or `procedure_code`.
+
+For example, a hip replacement code now appears in `procedure_code`
+whether it was the first procedure recorded or the fifteenth. This
+should make it easier to find all recorded hip replacements.
 
 ### Why has `PRIMARY_ID` become `visit_occurrence_id`?
 
