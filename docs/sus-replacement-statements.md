@@ -40,9 +40,9 @@ Use `OBT_ENCOUNTER_UEC`. Each row is one attendance.
 - **Boroughs.** MAIN_DATA sometimes used the commissioner's borough for
   the patient's home address. The new table keeps home and GP practice
   boroughs separate. Keep an "Unknown" group for missing boroughs.
-- **Commissioner codes.** MAIN_DATA removed pairs of zeros from codes.
-  For example, `A00BC` would appear as `ABC`. Check the codes saved in your
-  report against `commissioner_code_at_event` and replace shortened codes.
+- **Commissioner codes.** MAIN_DATA broke some commissioner codes by
+  removing `00` from the middle. For example, `A00BC` became `ABC`.
+  Reports could miss those visits or count them against the wrong commissioner.
 
 ### What changes for reports
 
@@ -63,7 +63,7 @@ Use `OBT_ENCOUNTER_UEC`. Each row is one attendance.
 | `DATETIME_START`, `DATETIME_END` | `arrival_at`, `departure_at` | Use `start_date` and `end_date` for daily counts. |
 | `FIN_YEAR`, `FIN_MONTH`, `FIN_MONTH_NAME` | `financial_year`, `financial_month`, `financial_month_name` | Both use arrival date. Update filters such as `2025/26` to `202526` and `Apr` to `April`. |
 | `PROVIDER_CODE`, `PROVIDER_SITE_CODE` | `organisation_id`, `site_id` | Use `site_id` for the individual site. |
-| `COMMISSIONER_CODE`, `COMMISSIONER_NAME` | `commissioner_code_at_event`, `commissioner_name_at_event` | Use the full commissioner code. |
+| `COMMISSIONER_CODE`, `COMMISSIONER_NAME` | `commissioner_code_at_event`, `commissioner_name_at_event` | The new table keeps the full code. |
 | `GP_CODE`, `GP_NAME` | `reg_practice_at_event`, `reg_practice_name_latest` | The code is the one recorded at the visit. The name is the latest available. |
 | `BOROUGH_GP_REG_NAME` | `reg_practice_health_borough_name_latest` | The practice's latest borough. |
 | `BOROUGH_PATIENT_RESIDENT_NAME`, `LSOA` | `residence_health_borough_name_at_event`, `lsoa_11_at_event` | Use `lsoa_21_at_event` for 2021 boundaries. |
