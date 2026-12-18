@@ -39,7 +39,7 @@ with date_range AS (-- Generate month start dates for 10 years (120 months)
         e.sk_patient_id
         , d.month_start_date as activity_month
         , 'Inpatient' as activity_type
-        , case when e.spec_comm_flag = 'Y' then 'spec_comm' else e.admission_method_group end as activity_subtype
+        , case when e.is_specialised_commissioning then 'spec_comm' else e.admission_method_group end as activity_subtype
         , sum(case when d.month_start_date = date_trunc('month', e.start_date) then 1 end) as encounters
         -- allocate cost and duration proportionally to days in month
         , sum(
@@ -63,7 +63,7 @@ with date_range AS (-- Generate month start dates for 10 years (120 months)
     where 
         e.sk_patient_id is not null and e.sk_patient_id != '1'
     group by 
-        e.sk_patient_id, d.month_start_date, case when e.spec_comm_flag = 'Y' then 'spec_comm' else e.admission_method_group end
+        e.sk_patient_id, d.month_start_date, case when e.is_specialised_commissioning then 'spec_comm' else e.admission_method_group end
 )
 , op_encounter_summary as(
     select

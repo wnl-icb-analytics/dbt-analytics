@@ -109,7 +109,7 @@ qualify row_number() over(partition by patient_id order by file_date) = 1
     inner join patient_lookback_window as dt 
         on apc.sk_patient_id = dt.patient_id
         and dt.x_date between apc.start_date and coalesce(apc.end_date, dt.first_file_date)
-    where apc.spec_comm_flag = 'N'
+    where not apc.is_specialised_commissioning
         and apc.admission_method_group in ('Non-elective - emergency', 'Elective')
     group by 1
 )

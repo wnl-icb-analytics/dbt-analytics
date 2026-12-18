@@ -171,12 +171,12 @@ nel_spells_deduplicated AS (
         end_date,
         end_time,
         organisation_id,
-        spell_admission_method
+        admission_method_code as spell_admission_method
     FROM {{ ref('int_sus_apc_encounter') }}
     WHERE
         sk_patient_id IS NOT NULL
         AND sk_patient_id != '1'
-        AND spell_admission_method NOT IN ('2C', '82', '31')
+        AND admission_method_code NOT IN ('2C', '82', '31')
         AND CAST(start_date AS DATE) >= DATEADD(
             'month', -12, (SELECT first_month FROM date_bounds)
         )

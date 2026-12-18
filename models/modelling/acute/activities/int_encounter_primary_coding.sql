@@ -22,11 +22,11 @@ admitted_spells_summary as (
         , sk_patient_id
         , start_date
         , null as primary_complaint
-        , {{clean_icd10_code("primary_diagnosis_code")}} as primary_diagnosis_icd10
+        , {{clean_icd10_code("primary_diagnosis_code_icd10")}} as primary_diagnosis_icd10
         , null as primary_diagnosis_snomed
         , null as primary_treatment_snomed
         , null as primary_investigation_snomed
-        , primary_treatment as primary_procedure_opcs4
+        , primary_procedure_code as primary_procedure_opcs4
         , hrg_code as core_hrg
         , main_specialty_code as main_specialty
         , treatment_function_code as treatment_function

@@ -65,7 +65,7 @@ admitted_spells_summary as (
     from {{ ref('int_sus_apc_encounter') }}
     where (
             {% for prefix in icd10_prefix_list %}
-                startswith(primary_diagnosis_code, '{{ prefix }}')
+                startswith(primary_diagnosis_code_icd10, '{{ prefix }}')
                 {% if not loop.last %} or {% endif %}
             {% endfor %}
         ) 
