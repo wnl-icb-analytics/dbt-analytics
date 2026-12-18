@@ -2,26 +2,26 @@
 
 ## Replacement tables
 
-All the new tables are in `REPORTING.ACUTE`.
+All the new tables are in `REPORTING.ACUTE`. A hospital spell is one
+continuous stay with a provider. A new episode of care starts when
+responsibility for the patient passes to another consultant.
 
-| Activity or code | Old table | New table |
+| MAIN_DATA | New table | What one row represents |
 | --- | --- | --- |
-| A&E attendances | `ECDS` | `OBT_ENCOUNTER_UEC` |
-| Inpatient spells | `IP` | `OBT_ENCOUNTER_APC` |
-| Attended outpatient appointments | `OP` | `OBT_ENCOUNTER_OP` |
-| All outpatient appointments, including cancellations and missed appointments | No equivalent in `OP` | `OBT_APPOINTMENT_OP` |
-| Diagnoses | `IP_DIAGS` and `OP_DIAGS` | `FCT_SUS_DIAGNOSIS` |
-| Procedures | `IP_PROCS` and `OP_PROCS` | `FCT_SUS_PROCEDURE` |
+| `ECDS` | `OBT_ENCOUNTER_UEC` | One A&E attendance. |
+| `IP` | `OBT_ENCOUNTER_APC` | One hospital spell, even if it covers several episodes. |
+| `OP` | `OBT_ENCOUNTER_OP` | One outpatient appointment the patient attended. |
+| No equivalent in `OP` | `OBT_APPOINTMENT_OP` | One outpatient appointment, including cancelled and missed appointments. |
+| `IP_DIAGS` and `OP_DIAGS` | `FCT_SUS_DIAGNOSIS` | One diagnosis recorded for an inpatient episode, outpatient appointment or A&E attendance. |
+| `IP_PROCS` and `OP_PROCS` | `FCT_SUS_PROCEDURE` | One procedure recorded for an inpatient episode or outpatient appointment. |
+| No separate table in MAIN_DATA | `FCT_SUS_UEC_CLINICAL_CODE` | One investigation, treatment, comorbidity or clinical finding recorded at A&E. |
+| No separate table in MAIN_DATA | `FCT_SUS_HRG` | One Healthcare Resource Group (HRG) recorded for an inpatient episode or outpatient appointment. |
 
 ### Why has `PRIMARY_ID` become `visit_occurrence_id`?
 
-A primary key identifies one row. The old name `PRIMARY_ID` was confusing
-because the same visit can appear on several rows in a code table.
-`visit_occurrence_id` identifies the visit across tables.
-
-For example, an A&E attendance with three diagnoses has one row in the
-attendance table and three rows in the diagnosis table. All three share
-the same `visit_occurrence_id`. Each has its own `diagnosis_id`.
+The old name suggested the ID was unique in every table. It identifies
+the visit. For example, all diagnoses recorded during the same A&E visit
+share a `visit_occurrence_id`. Each diagnosis has its own `diagnosis_id`.
 
 ## A&E attendances (ECDS)
 
@@ -45,9 +45,23 @@ the same `visit_occurrence_id`. Each has its own `diagnosis_id`.
 | Measure | What changed |
 | --- | --- |
 | Attendance count | MAIN_DATA counted every row as one attendance. The local measure, `attendance_count`, excludes some older visits also counted at an emergency department on the same site. |
-| Activity and spend by commissioner | MAIN_DATA used the service agreement. The national assignment now takes priority. Activity and spend can move between commissioners even when provider totals stay the same. `commissioner_source_at_event` shows which rule applied (`CAM` for national assignment, `DSCRO` for service agreement). |
 | Four-hour waits | `is_four_hour_breach` is based on the duration reported by the provider, which can differ from the time between arrival and departure. Exactly 240 minutes is within the standard. A missing duration gives an unknown result. |
 | Deprivation | MAIN_DATA used IMD 2019. `deprivation_decile_at_event` uses IMD 2025 where possible, otherwise the decile supplied by SUS. |
+
+### Why can activity and spend change by commissioner?
+
+MAIN_DATA used the commissioner named in the service agreement. The new
+table uses the commissioner identified by the national Commissioner
+Assignment Method (CAM) when SUS supplies one. Otherwise it uses the
+service agreement. CAM codes first appear in these A&E records in 2024.
+
+For example, the service agreement might name one ICB while CAM assigns
+the visit to another. The attendance and its cost then move from the first
+ICB's figures to the second's. The hospital's totals stay the same.
+
+`commissioner_source_at_event` shows which source supplied the code.
+`CAM` means the national method, `DSCRO` means the service agreement
+and a blank means neither supplied a code.
 
 ### Key column changes
 
@@ -106,10 +120,9 @@ there is no matching ICD-10 code.
 
 ### What the new table fixes
 
-A hospital stay can include several episodes of care, for example when
-a patient moves between consultants. `IP_DIAGS` only included diagnoses
-from the episode flagged as dominant. The new table includes every episode,
-so more stays can show a particular condition.
+`IP_DIAGS` only included diagnoses from the episode flagged as dominant.
+The new table includes diagnoses from every episode, so it can show a
+condition recorded earlier or later in the stay.
 
 ### What changes for reports
 
@@ -117,15 +130,15 @@ so more stays can show a particular condition.
 appointment. A stay with several episodes can have several primary
 diagnoses. `OBT_ENCOUNTER_APC` holds the main diagnosis for the whole stay.
 
-Diagnosis codes now follow a standard format. For example, `E119` becomes
-`E11.9`. Two versions of the same code may now count as one.
+Diagnosis codes now follow a standard format. For example, `E119` and
+`E11.9` both appear as `E11.9`.
 
 | Old column | New equivalent |
 | --- | --- |
 | `PRIMARYKEY_ID` | `visit_occurrence_id` |
 | `DIAG_CODE_1` to `DIAG_CODE_52` | `diagnosis_code` holds the code. `code_position` gives its place in the list. |
 | `ALL_DIAGS` | Each diagnosis has its own row instead of sharing a single text field. |
-| `COUNT_DIAG_CODES` | The old field counted distinct diagnosis codes per visit. The new table retains repeated entries. |
+| `COUNT_DIAG_CODES` | MAIN_DATA counted each diagnosis code once per visit. The new table shows every time it was recorded. |
 
 ## Procedures (IP_PROCS and OP_PROCS)
 
@@ -150,14 +163,12 @@ whole stay. The national grouping rules can combine procedures.
 | `PRIMARYKEY_ID` | `visit_occurrence_id` |
 | `PROC_CODE_1` to `PROC_CODE_52` | `procedure_code` holds the code. `code_position` gives its place in the list. |
 | `ALL_PROCS` | Each procedure has its own row. `procedure_date` is blank when the date is unknown. |
-| `COUNT_PROC_CODES` | The old field counted distinct procedure codes per visit. The new table retains repeated entries. |
+| `COUNT_PROC_CODES` | MAIN_DATA counted each procedure code once per visit. The new table shows every time it was recorded. |
 
 ## Why totals can differ
 
-- **Visits and codes.** The old numbered columns stopped at 52. The new
-  tables have no such limit. A procedure recorded twice during one visit
-  gives two rows, one distinct code and one visit. For inpatients, the
-  list starts again for each `episode_number`.
+- **Long lists of codes.** MAIN_DATA had numbered columns for the first
+  52 diagnoses and procedures. The new tables have no such limit.
 - **Outpatient appointments.** Both old and new code tables include
   missed appointments if codes were recorded. `MAIN_DATA.OP` included
   only attended appointments with a recorded date. `OBT_ENCOUNTER_OP`
