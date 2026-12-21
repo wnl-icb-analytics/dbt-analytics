@@ -9,18 +9,72 @@ models:
       for the practice recorded on the appointment, not historical membership.
     config:
       meta:
+        primary_key: [visit_occurrence_id]
         owner:
           name: Emily Baldwin
     columns:
+      - name: financial_year
+        description: 'NHS financial year of the submitted appointment date.'
+
+      - name: financial_month
+        description: 'NHS financial month of the appointment date. April is month 1.'
+
+      - name: financial_month_name
+        description: 'Month name of the submitted appointment date.'
+
+      - name: week_end_date
+        description: 'ISO week-ending date for the submitted appointment date.'
+
+      - name: consultant_code
+        description: 'Consultant code supplied on the appointment.'
+
+      - name: commissioner_code_at_event
+        description: 'Commissioner assigned by CAM where available, otherwise the service-agreement commissioner.'
+
+      - name: commissioner_name_at_event
+        description: 'Latest available organisation name for the selected commissioner code.'
+
+      - name: commissioner_source_at_event
+        description: 'CAM for the national assignment, or DSCRO for the service agreement. Null if neither supplied a code.'
+
+      - name: cds_unique_identifier
+        description: 'Identifier supplied on the SUS+ CDS transaction for tracing the appointment record.'
+
+      - name: provider_reference_number
+        description: 'Provider reference supplied on the service agreement.'
+
+      - name: residence_area_code_at_event
+        description: 'Residence area code derived by SUS+ from the patient postcode.'
+
+      - name: residence_area_name_at_event
+        description: 'Latest available organisation name for the residence area code.'
+
+      - name: applicable_costing_period
+        description: 'Costing period supplied on the service agreement.'
+
+      - name: national_tariff_exclusion_code
+        description: 'SUS+ tariff eligibility code supplied for the appointment.'
+
+      - name: is_national_tariff_excluded
+        description: 'True for source code 2, false for 0 or 1, and null for a missing or unrecognised code.'
+
+      - name: national_tariff
+        description: 'Initial tariff supplied by SUS+, before adjustments. Cost holds the final SUS+ price.'
+
+      - name: deprivation_decile_at_event
+        description: 'IMD 2025 decile from the residence LSOA where it can be mapped, otherwise the valid decile supplied by SUS+. A decile of 1 is most deprived.'
+
+      - name: residence_health_borough_name_at_event
+        description: 'Health borough of the recorded residence area. For LSOA 2011, mapped 2021 areas must agree. Null when no borough can be identified.'
+
+      - name: reg_practice_name_latest
+        description: 'Latest national-directory name for the practice recorded on the appointment. Null when no matching practice is found.'
+
       - name: visit_occurrence_id
         data_type: number
         description: "Primary key for the appointment within SUS"
         data_tests:
-          - unique:
-              config:
-                severity: error
-                error_if: ">100"
-                warn_if: ">10"
+          - unique
           - not_null
 
       - name: sk_patient_id

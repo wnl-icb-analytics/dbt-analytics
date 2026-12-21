@@ -79,7 +79,13 @@ select  core.primarykey_id,
     //Added Spec Comm
     appointment_commissioning_pss_grouping_national_programme_code as spec_comm_code,
     appointment_commissioning_pss_grouping_prescribed_service_line_code as pss_service_line_code,
-    appointment_commissioning_tariff_calculation_final_price
+    appointment_commissioning_tariff_calculation_final_price,
+    core.system_transaction_cds_unique_identifier,
+    core.appointment_commissioning_service_agreement_provider_reference_number,
+    core.appointment_patient_residence_derived_residence_ccg_from_patient_postcode,
+    core.appointment_commissioning_service_agreement_applicable_costing_period,
+    core.appointment_commissioning_tariff_calculation_excluded_from_pbr,
+    core.appointment_commissioning_tariff_calculation_initial_tariff
 from {{ ref('raw_sus_op_appointment') }} as core
 left join organisation_codes as provider
     on core.appointment_commissioning_service_agreement_provider = provider.organisation_code
