@@ -33,7 +33,7 @@ Known Limitations:
 */
 
 SELECT  latest.*
-        , complaint.chief_complaint_code_desc as chief_complaint_description
+        , complaint.chief_complaint as chief_complaint_description
         , calls.call_type_meaning as call_type_description
         , dt.ampds_code_description as determinant_code_description
         , doh.doh_category_desc as doh_category_description
