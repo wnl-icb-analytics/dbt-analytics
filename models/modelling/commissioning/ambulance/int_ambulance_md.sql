@@ -38,6 +38,7 @@ SELECT  latest.*
         , dt.ampds_code_description as determinant_code_description
         , doh.doh_category_desc as doh_category_description
         , incident.incident_code_desc as incident_code_description
+        , subcat.subcategory_desc as subcategory_description
 
 
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
@@ -51,3 +52,5 @@ LEFT JOIN {{ref('las_doh_category')}} as doh
     ON upper(trim(latest.do_h_category)) = upper(trim(doh.doh_category))
 left join {{ ref('las_incident_codes') }} as incident
     on upper(trim(latest.incident_code)) = upper(trim(incident.incident_code))
+left join {{ ref('las_subcategory') }} as subcat
+    on upper(trim(latest.sub_category)) = upper(trim(subcat.subcategory))
