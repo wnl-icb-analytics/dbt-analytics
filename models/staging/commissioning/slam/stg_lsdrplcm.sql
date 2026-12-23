@@ -45,8 +45,10 @@ select
                                                 as dv_drug_quantity,
         s.dispensing_route_high_cost_tariff_excluded_drug
                                                 as dispensing_route,
-        s.high_cost_tariff_excluded_drug_code_snomed_ct_dm_plus_d
-                                                as drug_code_dmd,
+        coalesce(
+            s.high_cost_tariff_excluded_drug_code_snomed_ct_dm_plus_d,
+            s.high_cost_tariff_excluded_drug_code_dm_plus_d
+        )                                       as drug_code_dmd,
         s.dm_plus_d_taxonomy_code_high_cost_tariff_excluded_drug
                                                 as dmd_taxonomy_code,
         s.therapeutic_indication_code_snomed_ct as therapeutic_indication_code,
