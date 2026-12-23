@@ -37,6 +37,8 @@ SELECT  latest.*
         , calls.call_type_meaning as call_type_description
         , dt.ampds_code_description as determinant_code_description
         , doh.doh_category_desc as doh_category_description
+        , incident.incident_code_desc as incident_code_description
+
 
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
 LEFT JOIN {{ref('las_chief_complaint')}} as complaint
@@ -47,3 +49,5 @@ LEFT JOIN {{ref('las_determinant_codes')}} as dt
     ON upper(trim(latest.determinant_code)) = upper(trim(dt.ampds_code))
 LEFT JOIN {{ref('las_doh_category')}} as doh
     ON upper(trim(latest.do_h_category)) = upper(trim(doh.doh_category))
+left join {{ ref('las_incident_codes') }} as incident
+    on upper(trim(latest.incident_code)) = upper(trim(incident.incident_code))
