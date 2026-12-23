@@ -13,9 +13,9 @@ with standardised_event_codes AS (
 ),
 
 base_encounters as (
-    select *, left(primary_diagnosis_code, 3) as clipped_primary_diagnosis_code
+    select *, left(primary_diagnosis_code_icd10, 3) as clipped_primary_diagnosis_code
     from {{ ref('int_sus_apc_encounter') }}
-    where left(spell_admission_method, 1) = '2' and spell_admission_method <> '2C' -- Non-elective - emergency and birth of a baby
+    where left(admission_method_code, 1) = '2' and admission_method_code <> '2C' -- Non-elective - emergency and birth of a baby
 )
 
 

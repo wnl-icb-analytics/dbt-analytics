@@ -13,16 +13,20 @@ base_encounters_raw as (
         * exclude (
             estimated_discharge_date,
             has_estimated_discharge_date,
-            estimated_discharge_date_method
+            estimated_discharge_date_method,
+            length_of_stay_days,
+            admission_method_code
         )
         , start_date is null as dq_start_date
         , end_date is null as dq_end_date
-        , duration is null as dq_duration
+        , length_of_stay_days as duration
+        , admission_method_code as spell_admission_method
+        , length_of_stay_days is null as dq_duration
     from {{ ref('int_sus_apc_encounter') }}
     where (start_date between dateadd(month, {{ emit_lookback_months }}, current_date()) and current_date()
         or end_date between dateadd(month, {{ emit_lookback_months }}, current_date()) and current_date())
     and sk_patient_id is not null and sk_patient_id != '1'
-    and spell_admission_method not in ('2C', '82', '31') -- birth of a baby
+    and admission_method_code not in ('2C', '82', '31') -- birth of a baby
 ),
 
 patient_median_duration as (

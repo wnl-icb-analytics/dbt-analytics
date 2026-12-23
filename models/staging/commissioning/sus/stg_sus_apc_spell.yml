@@ -75,6 +75,18 @@ models:
       record's import. Populated for spells discharged from 1 April 2024 (about 96%); mostly null for
       earlier spells. About 2.5% of the April 2024 to March 2026 derived values are not a 2021
       successor of the record's LSOA 2011; the SUS+ values almost always are.
+  - name: spell_commissioning_service_agreement_provider_reference_number
+    description: Provider reference number supplied on the spell service agreement.
+  - name: spell_patient_residence_derived_residence_ccg_from_patient_postcode
+    description: Residence area code derived by SUS from the patient postcode.
+  - name: spell_admission_source
+    description: Source of admission code supplied on the spell.
+  - name: spell_commissioning_service_agreement_applicable_costing_period
+    description: Applicable costing period supplied on the spell service agreement.
+  - name: spell_commissioning_tariff_calculation_excluded_from_pbr
+    description: Source SUS tariff eligibility code. 0 means the full spell qualifies, 1 means the spell qualifies with some episodes excluded, and 2 means the spell does not qualify.
+  - name: spell_commissioning_tariff_calculation_initial_tariff
+    description: Initial tariff supplied by SUS before adjustments.
   tests:
   - dbt_expectations.expect_table_row_count_to_be_between:
       arguments:

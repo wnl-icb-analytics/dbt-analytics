@@ -25,7 +25,7 @@ emergency_admissions as ( -- emergency admissions for respiratory conditions
     inner join lower_respiratory_encounters as lre on lre.visit_occurrence_id = ip.visit_occurrence_id
     where ip.start_date between dateadd(month, -12, current_date()) and current_date()
     and ip.sk_patient_id is not null and ip.sk_patient_id != '1'
-    and left(ip.spell_admission_method, 1) = '2' -- Non-elective - emergency
+    and left(ip.admission_method_code, 1) = '2' -- Non-elective - emergency
     group by 
         ip.sk_patient_id
 ),
