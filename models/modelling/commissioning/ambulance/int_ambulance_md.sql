@@ -33,6 +33,7 @@ Known Limitations:
 */
 
 SELECT  latest.*
+        , latest.dlp_financial_year::int || '-' || lpad(mod(latest.dlp_financial_year::int + 1, 100), 2, '0') AS financial_year_label
         , complaint.chief_complaint as chief_complaint_description
         , calls.call_type_meaning as call_type_description
         , dt.ampds_code_description as determinant_code_description
