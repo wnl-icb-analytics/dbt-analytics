@@ -41,6 +41,10 @@ SELECT  latest.*
         , subcat.subcategory_desc as subcategory_description
         , illness1.illness_code_desc as illness_code_1_desc
         , illness2.illness_code_desc as illness_code_2_desc
+        , hrg_call.hrg_code_name as call_hrg_code_name
+        , hrg_call.hrg_code_desc as call_hrg_code_desc
+        , hrg_inc.hrg_code_name as incident_hrg_code_name
+        , hrg_inc.hrg_code_desc as incident_hrg_code_desc
 
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
 LEFT JOIN {{ref('las_chief_complaint')}} as complaint
@@ -59,3 +63,7 @@ left join {{ ref('las_illness_codes') }} as illness1
     on upper(trim(latest.illness_code_1)) = upper(trim(illness1.illness_code))
 left join {{ ref('las_illness_codes') }} as illness2
     on upper(trim(latest.illness_code_2)) = upper(trim(illness2.illness_code))
+left join {{ ref('las_hrg_codes') }} as hrg_call
+    on upper(trim(latest.call_hrg_code)) = upper(trim(hrg_call.hrg_code))
+left join {{ ref('las_hrg_codes') }} as hrg_inc
+    on upper(trim(latest.incident_hrg_code)) = upper(trim(hrg_inc.hrg_code))
