@@ -37,11 +37,13 @@ AND r.financial_year = (SELECT MAX(financial_year) FROM {{ ref('stg_sdl_meta_fil
 AND s.submission_date < CURRENT_DATE()
 QUALIFY ROW_NUMBER() OVER (PARTITION BY r.dv_provider_code ORDER BY r.financial_month DESC,file_version DESC) = 1
 )
---make a new freeze file CTE from STG_LSACM_LATEST to replace static file in the view - historical files from 2024-25 to 2025-26
+/*make a new freeze file CTE from STG_LSACM_LATEST to replace static file in the view - 
+historical files from 2024-25 to 2025-26 group by meta_recipient_code otherwise some NHSE activity will be excluded
+Any activity assocatied with other commissioning bodies is filtered out in the next step*/
 ,freeze_files AS (
 select distinct dv_provider_code as provider_code, fileid , dv_financial_year as financial_year
 from (
-select acm.dv_provider_code, acm.dv_financial_year, acm.dv_financial_month, MAX(acm.meta_file_id) AS fileid
+select acm.dv_provider_code, acm.meta_recipient_code, acm.dv_financial_year, acm.dv_financial_month, MAX(acm.meta_file_id) AS fileid
 FROM {{ ref('stg_lsacm_latest')}} acm
 --FROM  STAGING.SLAM.STG_LSACM_LATEST acm
 WHERE dv_financial_year BETWEEN '202425' AND '202526'
