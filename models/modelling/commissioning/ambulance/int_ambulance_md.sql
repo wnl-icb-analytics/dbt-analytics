@@ -39,7 +39,8 @@ SELECT  latest.*
         , doh.doh_category_desc as doh_category_description
         , incident.incident_code_desc as incident_code_description
         , subcat.subcategory_desc as subcategory_description
-
+        , illness1.illness_code_desc as illness_code_1_desc
+        , illness2.illness_code_desc as illness_code_2_desc
 
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
 LEFT JOIN {{ref('las_chief_complaint')}} as complaint
@@ -54,3 +55,7 @@ left join {{ ref('las_incident_codes') }} as incident
     on upper(trim(latest.incident_code)) = upper(trim(incident.incident_code))
 left join {{ ref('las_subcategory') }} as subcat
     on upper(trim(latest.sub_category)) = upper(trim(subcat.subcategory))
+left join {{ ref('las_illness_codes') }} as illness1
+    on upper(trim(latest.illness_code_1)) = upper(trim(illness1.illness_code))
+left join {{ ref('las_illness_codes') }} as illness2
+    on upper(trim(latest.illness_code_2)) = upper(trim(illness2.illness_code))
