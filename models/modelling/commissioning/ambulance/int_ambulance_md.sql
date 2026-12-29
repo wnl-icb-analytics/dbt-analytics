@@ -45,7 +45,18 @@ SELECT  latest.*
         , hrg_call.hrg_code_desc as call_hrg_code_desc
         , hrg_inc.hrg_code_name as incident_hrg_code_name
         , hrg_inc.hrg_code_desc as incident_hrg_code_desc
-
+        -- Outcome grouping, copied from 2026-27 LAS 999 Dashboard's Query1 (Dec 2026)
+        , CASE
+            WHEN latest.incident_hrg_code = '2' THEN 'Hear and Treat'
+            WHEN latest.incident_hrg_code = '3' THEN 'See and Treat'
+            WHEN latest.incident_hrg_code = '4' AND latest.conveyance_group_revised = 'ED'
+                THEN 'See and Convey - ED Only'
+            WHEN latest.incident_hrg_code = '4'
+                AND (latest.conveyance_group_revised = 'Specialist'
+                     OR latest.department_type_flag IN ('ACS', 'Arrhythmia'))
+                THEN 'Conveyed to Specialist ED - HASU/Cath Lab'
+                WHEN latest.incident_hrg_code = '4' THEN 'See and Convey - Other/ACP'
+            END AS outcome_group
 FROM    {{ ref('stg_ambulance_md_latest') }} as latest
 LEFT JOIN {{ref('las_chief_complaint')}} as complaint
     ON upper(trim(latest.chief_complaint_code)) = upper(trim(complaint.chief_complaint_code))
