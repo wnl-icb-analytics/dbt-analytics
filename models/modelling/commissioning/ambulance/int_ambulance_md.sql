@@ -34,18 +34,26 @@ Known Limitations:
 
 SELECT  latest.*
         , latest.dlp_financial_year::int || '-' || lpad(mod(latest.dlp_financial_year::int + 1, 100), 2, '0') AS financial_year_label
-        , complaint.chief_complaint as chief_complaint_description
-        , calls.call_type_meaning as call_type_description
-        , dt.ampds_code_description as determinant_code_description
-        , doh.doh_category_desc as doh_category_description
-        , incident.incident_code_desc as incident_code_description
-        , subcat.subcategory_desc as subcategory_description
-        , illness1.illness_code_desc as illness_code_1_desc
-        , illness2.illness_code_desc as illness_code_2_desc
-        , hrg_call.hrg_code_name as call_hrg_code_name
-        , hrg_call.hrg_code_desc as call_hrg_code_desc
-        , hrg_inc.hrg_code_name as incident_hrg_code_name
-        , hrg_inc.hrg_code_desc as incident_hrg_code_desc
+        , CASE
+            WHEN latest.icb IN (
+                    'NHS North Central London Integrated Care Board',
+                    'NHS North West London Integrated Care Board'
+                               ) 
+            THEN 'NHS West and North London Integrated Care Board'
+            ELSE latest.icb
+           END AS icb_current
+        , complaint.chief_complaint AS chief_complaint_description
+        , calls.call_type_meaning AS call_type_description
+        , dt.ampds_code_description AS determinant_code_description
+        , doh.doh_category_desc AS doh_category_description
+        , incident.incident_code_desc AS incident_code_description
+        , subcat.subcategory_desc AS subcategory_description
+        , illness1.illness_code_desc AS illness_code_1_desc
+        , illness2.illness_code_desc AS illness_code_2_desc
+        , hrg_call.hrg_code_name AS call_hrg_code_name
+        , hrg_call.hrg_code_desc AS call_hrg_code_desc
+        , hrg_inc.hrg_code_name AS incident_hrg_code_name
+        , hrg_inc.hrg_code_desc AS incident_hrg_code_desc
         -- Outcome grouping, copied from 2026-27 LAS 999 Dashboard's Query1 (Dec 2026)
         , CASE
             WHEN latest.incident_hrg_code = '2' THEN 'Hear and Treat'
@@ -58,24 +66,24 @@ SELECT  latest.*
                 THEN 'Conveyed to Specialist ED - HASU/Cath Lab'
                 WHEN latest.incident_hrg_code = '4' THEN 'See and Convey - Other/ACP'
             END AS outcome_group
-FROM    {{ ref('stg_ambulance_md_latest') }} as latest
-LEFT JOIN {{ref('las_chief_complaint')}} as complaint
+FROM    {{ ref('stg_ambulance_md_latest') }} AS latest
+LEFT JOIN {{ref('las_chief_complaint')}} AS complaint
     ON upper(trim(latest.chief_complaint_code)) = upper(trim(complaint.chief_complaint_code))
-LEFT JOIN {{ref('las_call_types')}} as calls
+LEFT JOIN {{ref('las_call_types')}} AS calls
     ON upper(trim(latest.call_type)) = upper(trim(calls.call_type))
-LEFT JOIN {{ref('las_determinant_codes')}} as dt
+LEFT JOIN {{ref('las_determinant_codes')}} AS dt
     ON upper(trim(latest.determinant_code)) = upper(trim(dt.ampds_code))
-LEFT JOIN {{ref('las_doh_category')}} as doh
+LEFT JOIN {{ref('las_doh_category')}} AS doh
     ON upper(trim(latest.do_h_category)) = upper(trim(doh.doh_category))
-left join {{ ref('las_incident_codes') }} as incident
-    on upper(trim(latest.incident_code)) = upper(trim(incident.incident_code))
-left join {{ ref('las_subcategory') }} as subcat
-    on upper(trim(latest.sub_category)) = upper(trim(subcat.subcategory))
-left join {{ ref('las_illness_codes') }} as illness1
-    on upper(trim(latest.illness_code_1)) = upper(trim(illness1.illness_code))
-left join {{ ref('las_illness_codes') }} as illness2
-    on upper(trim(latest.illness_code_2)) = upper(trim(illness2.illness_code))
-left join {{ ref('las_hrg_codes') }} as hrg_call
-    on upper(trim(latest.call_hrg_code)) = upper(trim(hrg_call.hrg_code))
-left join {{ ref('las_hrg_codes') }} as hrg_inc
-    on upper(trim(latest.incident_hrg_code)) = upper(trim(hrg_inc.hrg_code))
+LEFT JOIN {{ ref('las_incident_codes') }} AS incident
+    ON upper(trim(latest.incident_code)) = upper(trim(incident.incident_code))
+LEFT JOIN {{ ref('las_subcategory') }} AS subcat
+    ON upper(trim(latest.sub_category)) = upper(trim(subcat.subcategory))
+LEFT JOIN {{ ref('las_illness_codes') }} AS illness1
+    ON upper(trim(latest.illness_code_1)) = upper(trim(illness1.illness_code))
+LEFT JOIN {{ ref('las_illness_codes') }} AS illness2
+    ON upper(trim(latest.illness_code_2)) = upper(trim(illness2.illness_code))
+LEFT JOIN {{ ref('las_hrg_codes') }} AS hrg_call
+    ON upper(trim(latest.call_hrg_code)) = upper(trim(hrg_call.hrg_code))
+LEFT JOIN {{ ref('las_hrg_codes') }} AS hrg_inc
+    ON upper(trim(latest.incident_hrg_code)) = upper(trim(hrg_inc.hrg_code))
