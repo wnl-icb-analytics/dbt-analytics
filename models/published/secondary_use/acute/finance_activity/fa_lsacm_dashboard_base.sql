@@ -264,9 +264,6 @@ CASE
     WHEN acm.commissioner_code IN ('13Q','13R')
         THEN 'Retained'
 
-    WHEN acm.service_code = 'NCBPSXXX'
-        THEN COALESCE(cs.funding_status, 'Retained')
-
     WHEN upper(acm.service_code) LIKE '%TOP%'
         THEN COALESCE(cs.funding_status, 'Retained')
 
@@ -276,9 +273,9 @@ CASE
          OR acm.service_code LIKE '%99999%'
         THEN 'ICB-commissioned'
 
-    WHEN upper(acm.service_code) LIKE '%XXX'
-         AND ser.service_code IS NOT NULL
-        THEN cs.funding_status
+    --valid %XXX codes default to CSCC not to service_code status.
+    WHEN upper(acm.service_code) LIKE '%XXX' AND ser.service_code IS NOT NULL 
+        THEN COALESCE(cs.funding_status, 'Retained') 
 
     WHEN ser.icb_delegation_26_27 <> 'BLUE'
         THEN ser.current_funding_status
