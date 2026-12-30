@@ -41,56 +41,64 @@ with ranked_status as (
 
 
 select
-    measurement_date,
-    measured_at,
+    s.measurement_date,
+    s.measured_at,
 
-    table_id,
-    provider_code,
-    provider_name,
-    alert_enabled,
+    s.table_id,
+    s.provider_code,
 
-    financial_year,
-    financial_month,
+    coalesce(
+        nullif(cfg.provider_name, ''),
+        s.provider_name
+    ) as provider_name,
 
-    previous_measurement_date,
-    previous_financial_year,
-    previous_financial_month,
-    reporting_period_changed,
-    has_changed,
-    
-    row_count,
-    previous_row_count,
-    row_count_change,
-    row_count_change_pct,
+    s.alert_enabled,
 
-    activity_value,
-    previous_activity_value,
-    activity_change,
-    activity_change_pct,
+    s.financial_year,
+    s.financial_month,
 
-    financial_value,
-    previous_financial_value,
-    financial_change,
-    financial_change_pct,
+    s.previous_measurement_date,
+    s.previous_financial_year,
+    s.previous_financial_month,
+    s.reporting_period_changed,
+    s.has_changed,
 
-    null_activity_count,
-    null_activity_pct,
-    previous_null_activity_pct,
-    null_activity_pct_change,
+    s.row_count,
+    s.previous_row_count,
+    s.row_count_change,
+    s.row_count_change_pct,
 
-    null_financial_count,
-    null_financial_pct,
-    previous_null_financial_pct,
-    null_financial_pct_change,
+    s.activity_value,
+    s.previous_activity_value,
+    s.activity_change,
+    s.activity_change_pct,
 
-    latest_submission_loaded_at,
+    s.financial_value,
+    s.previous_financial_value,
+    s.financial_change,
+    s.financial_change_pct,
 
-    activity_completeness_status,
-    financial_completeness_status,
+    s.null_activity_count,
+    s.null_activity_pct,
+    s.previous_null_activity_pct,
+    s.null_activity_pct_change,
 
-    dq_status,
-    status_reason
+    s.null_financial_count,
+    s.null_financial_pct,
+    s.previous_null_financial_pct,
+    s.null_financial_pct_change,
 
-from ranked_status
+    s.latest_submission_loaded_at,
 
-where current_row_number = 1
+    s.activity_completeness_status,
+    s.financial_completeness_status,
+
+    s.dq_status,
+    s.status_reason
+
+from ranked_status s
+
+left join {{ ref('dq_monitoring_slam_analysis_provider_config') }} cfg
+    on s.provider_code = cfg.provider_code
+
+where s.current_row_number = 1

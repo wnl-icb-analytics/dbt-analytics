@@ -5,18 +5,24 @@
 -- =====================================================
 -- SLAM DQ Monitoring - Current Metrics
 --
--- Produces enriched SLAM measures for the ten configured
--- WNL ICB core providers, restricted to the latest
--- submitted financial period for each feed.
+-- Populations:
+--   CORE: Ten configured WNL ICB providers.
+--   OOS:  Five controlled out-of-sector pilot providers.
 --
--- Period selection:
---   int_ls_contract_dataset_submissions
+-- CORE period selection:
+--   Latest eligible registry submission per feed.
 --
--- Provider selection:
---   dq_monitoring_provider_config
+-- OOS period selection:
+--   Latest staged financial period per provider/feed,
+--   restricted by the explicitly configured pilot ceiling.
 --
--- Outputs one row per:
---   table_id + provider + financial period
+-- OOS safeguards:
+--   Alerts disabled.
+--   Conservative active-exclusion handling.
+--   Whole-provider measurements, not WNL-only activity.
+--
+-- Output grain:
+--   Table ID + Provider + Financial Period
 -- =====================================================
 
 
