@@ -102,25 +102,27 @@ WHEN acm.service_code IS NULL THEN 'Missing Code'
 ELSE 'Valid' END AS service_code_dq,
  --define SPEC_COMM_FLAG for reporting. icb_delegation_26_27 = 'BLUE' is locally commissioned so use the CSSC code for Funding Status. 202526 is the same delegation as 202627
 CASE
+ -- COMMISSIONER OVERRIDE
     WHEN acm.commissioner_code IN ('13Q','13R')
         THEN 'Retained'
-
-    WHEN upper(acm.service_code) LIKE '%TOP%'
-        THEN COALESCE(cs.funding_status, 'Retained')
-
+        
+ -- ICB-COMMISSIONED EXCEPTIONS
     WHEN acm.service_code = 'CCGPS08S_EXC'
          OR acm.service_code = 'NULL'
          OR acm.service_code IS NULL
          OR acm.service_code LIKE '%99999%'
         THEN 'ICB-commissioned'
-
---valid %XXX codes default to CSCC not to service_code status.
-    WHEN upper(acm.service_code) LIKE '%XXX' AND ser.service_code IS NOT NULL 
-         THEN COALESCE(cs.funding_status, 'Retained') 
-
+        
+ -- SPECIAL SERVICE CODES: XXX AND TOP
+  WHEN UPPER(acm.service_code) LIKE ANY ('%XXX', '%TOP%')
+     AND ser.service_code IS NOT NULL
+    THEN COALESCE(cs.funding_status, 'Retained')
+    
+ -- LOCALLY AGREED FUNDING: USE CSCC
     WHEN ser.icb_delegation_26_27 <> 'BLUE'
         THEN ser.current_funding_status
-
+        
+-- STANDARD FUNDING: USE SERVICE CODE
     WHEN ser.icb_delegation_26_27 = 'BLUE'
         THEN cs.funding_status
 
