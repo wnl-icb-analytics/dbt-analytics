@@ -104,6 +104,13 @@ select core.primarykey_id
     , core.spell_patient_identity_birth_year
     , core.spell_patient_identity_birth_month
 
+    , core.spell_commissioning_service_agreement_provider_reference_number
+    , core.spell_patient_residence_derived_residence_ccg_from_patient_postcode
+    , core.spell_admission_source
+    , core.spell_commissioning_service_agreement_applicable_costing_period
+    , core.spell_commissioning_tariff_calculation_excluded_from_pbr
+    , core.spell_commissioning_tariff_calculation_initial_tariff
+
 from core_data as core
 -- Match on import so the derived row belongs to the retained record version.
 left join derived

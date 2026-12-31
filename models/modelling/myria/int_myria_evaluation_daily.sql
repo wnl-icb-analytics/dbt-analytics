@@ -100,15 +100,15 @@ Ongoing admissions up to current_date and Non-overlapping admissions dropped (no
         , apc.end_date
         , d.date as activity_date_range
         , 'Inpatient' as activity_type
-        , case when apc.spec_comm_flag = 'Y' then 'spec_comm' else apc.admission_method_group end as activity_subtype
+        , case when apc.is_specialised_commissioning then 'spec_comm' else apc.admission_method_group end as activity_subtype
         , sum(case when d.date = apc.start_date then 1 end) as encounters
         -- spreads costs against all days in spell, if open spell, all days except last 7
         , sum(cost / datediff(day, apc.start_date, coalesce(dateadd(dd, 1, apc.end_date), dateadd(dd, -6, current_date))) ) as cost 
         , sum(case when d.date = apc.start_date then 0 else 1 end) as duration 
         -- each row is 1 day. 0 day los would be 0, else 1. so 3 rows would give 2 day los - which is correct for admitted on first day and discharged 2 days later.
-        , sum(case when d.date = apc.start_date and apc.duration between 0 and 1 then 1 end) as encounters_short
-        , sum(case when d.date = apc.start_date and apc.duration between 2 and 6 then 1 end) as encounters_medium
-        , sum(case when d.date = apc.start_date and coalesce(apc.duration, 7) >= 7 then 1 end) as encounters_long
+        , sum(case when d.date = apc.start_date and apc.length_of_stay_days between 0 and 1 then 1 end) as encounters_short
+        , sum(case when d.date = apc.start_date and apc.length_of_stay_days between 2 and 6 then 1 end) as encounters_medium
+        , sum(case when d.date = apc.start_date and coalesce(apc.length_of_stay_days, 7) >= 7 then 1 end) as encounters_long
     from {{ ref("obt_encounter_apc") }} apc
     --from REPORTING.COMMISSIonING_REPORTING.obt_encounter_apc as apc
     inner join member_spine m on apc.sk_patient_id = m.patient_id

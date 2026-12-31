@@ -99,13 +99,13 @@ emergency_admissions AS (
         e.sk_patient_id,
         e.visit_occurrence_id,
         e.start_date::DATE AS admission_date,
-        e.spell_admission_method
+        e.admission_method_code as spell_admission_method
     FROM {{ ref('int_sus_apc_encounter') }} AS e
     CROSS JOIN follow_up_window AS w
     WHERE e.sk_patient_id IS NOT NULL
         AND e.sk_patient_id <> '1'
-        AND LEFT(e.spell_admission_method, 1) = '2'
-        AND e.spell_admission_method <> '2C'
+        AND LEFT(e.admission_method_code, 1) = '2'
+        AND e.admission_method_code <> '2C'
         AND e.start_date::DATE > w.first_end_date
         AND e.start_date::DATE <= w.last_horizon_end_date
 ),

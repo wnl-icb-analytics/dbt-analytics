@@ -61,7 +61,7 @@ admitted_spells_summary as (
     from {{ ref('int_sus_apc_encounter') }}
     where (
             {% for prefix in icd10_prefix_list %}
-                startswith(primary_diagnosis_code, '{{ prefix }}')
+                startswith(primary_diagnosis_code_icd10, '{{ prefix }}')
                 {% if not loop.last %} or {% endif %}
             {% endfor %}
         ) 
@@ -133,8 +133,8 @@ primary_codes as (
     union all
 
     select visit_occurrence_id, sk_patient_id, start_date, null
-        , {{ clean_icd10_code('primary_diagnosis_code') }}, null, null, null
-        , primary_treatment, hrg_code, main_specialty_code, treatment_function_code, source
+        , {{ clean_icd10_code('primary_diagnosis_code_icd10') }}, null, null, null
+        , primary_procedure_code, hrg_code, main_specialty_code, treatment_function_code, source
     from {{ ref('int_sus_apc_encounter') }}
 
     union all

@@ -14,6 +14,49 @@ models:
         owner:
           name: Emily Baldwin
     columns:
+      - name: primary_diagnosis_code
+        description: Legacy name for primary_diagnosis_code_icd10 retained for the Myria Doccla share.
+      - name: discharge_destination_name
+        description: Legacy name for discharge_destination_desc retained for the Myria Doccla share.
+      - name: financial_year
+        description: NHS financial year of admission, as six digits such as 202526.
+      - name: financial_month
+        description: NHS financial month of admission. April is 1.
+      - name: financial_month_name
+        description: Calendar month name for the admission date.
+      - name: week_end_date
+        description: ISO week-ending date for the admission date.
+      - name: discharge_financial_year
+        description: NHS financial year of the submitted discharge date. Null when the date is missing.
+      - name: discharge_financial_month
+        description: NHS financial month of the submitted discharge date. April is 1. Null when the date is missing.
+      - name: provider_reference_number
+        description: Provider reference supplied on the SUS+ spell service agreement.
+      - name: residence_area_code_at_event
+        description: Residence area code derived by SUS+ from the patient postcode.
+      - name: residence_area_name_at_event
+        description: Latest available organisation name for the supplied residence code. Null if unmatched.
+      - name: applicable_costing_period
+        description: Costing period supplied on the SUS+ service agreement.
+      - name: national_tariff_exclusion_code
+        description: SUS+ tariff eligibility code. 0 means the full spell qualifies, 1 means some episodes are excluded, and 2 means the spell does not qualify.
+      - name: is_national_tariff_excluded
+        description: True when SUS+ supplied tariff eligibility code 2. Null when the code is missing.
+      - name: national_tariff
+        description: Initial national tariff supplied by SUS+, before adjustments.
+      - name: residence_imd_2025_decile
+        description: IMD 2025 decile from the LSOA bridge where successors agree, otherwise the decile supplied by SUS+.
+      - name: residence_health_borough_name_at_event
+        description: Health borough where all mapped 2021 successors of the residence LSOA agree. Null if there is no unambiguous match.
+      - name: admission_source_code
+        description: Source of admission code supplied by SUS+.
+      - name: admission_source_desc
+        description: Dictionary label for the source of admission. Null if unmatched.
+      - name: primary_diagnosis_desc
+        description: ICD-10 dictionary description of the grouper-derived primary diagnosis. Null if unmatched.
+      - name: primary_procedure_desc
+        description: OPCS-4 dictionary description of the grouper-derived dominant procedure. Null if unmatched.
+
       - name: visit_occurrence_id
         data_type: number
         description: "Primary key for the encounter within SUS"
@@ -96,7 +139,7 @@ models:
           ADMISSION_PLUS_GROUPER_LOS for admission date plus the SUS+ grouper
           length of stay. Null when no estimate is present.
 
-      - name: duration
+      - name: length_of_stay_days
         data_type: number
         description: "Length of stay in days. This value is an output of the grouper process and represents the sum of the Episode Adjusted Durations for non-excluded episodes in the spell."
 
@@ -129,7 +172,7 @@ models:
           model build date. Null for a closed spell without a submitted discharge
           date and where admission date is missing.
 
-      - name: spell_admission_method
+      - name: admission_method_code
         data_type: varchar
         description: "Method of admission of the spell (code)"
 
@@ -173,7 +216,7 @@ models:
           Supplied inpatient discharge destination code. Retained even when no
           dictionary label matches; null means no code was supplied.
 
-      - name: discharge_destination_name
+      - name: discharge_destination_desc
         data_type: varchar
         description: >-
           Latest UKHFD discharge destination label, including retired codes.
@@ -205,7 +248,7 @@ models:
           or further subtraction from duration. This is not a financial amount
           or a measure of critical-care occupancy. Null means no value was supplied.
 
-      - name: primary_diagnosis_code
+      - name: primary_diagnosis_code_icd10
         data_type: varchar
         description: "Primary diagnosis code for the spell as derived by the HRG grouper"
 
@@ -213,7 +256,7 @@ models:
         data_type: varchar
         description: "Secondary diagnosis code for the spell as derived by the HRG grouper"
 
-      - name: primary_treatment
+      - name: primary_procedure_code
         data_type: varchar
         description: "Dominant procedure code for the spell as derived by the HRG grouper"
 
@@ -277,9 +320,9 @@ models:
         data_type: varchar
         description: "HRG chapter description associated with the spell"
 
-      - name: spec_comm_flag
-        data_type: varchar
-        description: "Specialised Commission Flag"
+      - name: is_specialised_commissioning
+        data_type: boolean
+        description: "True when SUS supplied a specialised commissioning national programme code."
 
       - name: spec_comm_code
         data_type: varchar
@@ -296,10 +339,6 @@ models:
       - name: pss_service_line_desc
         data_type: varchar
         description: "Prescribed Specialised Services service line description from the latest retained UKHFD lookup. Null indicates there is no corresponding code or the code did not match in the lookup."
-
-      - name: type
-        data_type: varchar
-        description: "An amalgamation of admission_type and sub_type where type = 'NON'."
 
       - name: cost
         data_type: number

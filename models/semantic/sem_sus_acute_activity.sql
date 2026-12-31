@@ -31,7 +31,7 @@ TABLES(
 )
 
 FACTS(
-    apc.apc_length_of_stay_days AS duration COMMENT = 'Admission spell length of stay in days',
+    apc.apc_length_of_stay_days AS length_of_stay_days COMMENT = 'Admission spell length of stay in days',
     apc.apc_length_of_stay_to_date_days AS duration_to_date COMMENT = 'Length of stay in days including ongoing stays to current date',
     uec.uec_duration_minutes AS duration_minutes COMMENT = 'Urgent and emergency care attendance duration in minutes'
 )
@@ -50,7 +50,7 @@ DIMENSIONS(
     apc.apc_site_id AS site_id COMMENT = 'Provider site identifier',
     apc.apc_site_name AS site_name COMMENT = 'Provider site name',
     apc.apc_pod AS pod COMMENT = 'Point of delivery',
-    apc.apc_admission_method_code AS spell_admission_method COMMENT = 'Admission method code',
+    apc.apc_admission_method_code AS admission_method_code COMMENT = 'Admission method code',
     apc.apc_admission_method_name AS admission_method_name COMMENT = 'Admission method name',
     apc.apc_admission_method_group AS admission_method_group COMMENT = 'Admission method group',
     apc.apc_admission_administrative_category_code AS admission_administrative_category_code COMMENT = 'Administrative category code at the start of the admission spell. Null means SUS+ supplied no code.',
@@ -126,8 +126,8 @@ METRICS(
     apc.apc_spell_count AS COUNT(apc.visit_occurrence_id) COMMENT = 'Admission spells',
     apc.apc_patient_count AS COUNT(DISTINCT apc.sk_patient_id) COMMENT = 'People with admission spells',
     apc.apc_total_cost AS SUM(apc.cost) COMMENT = 'SUS listed/national price, not actual provider cost',
-    apc.apc_avg_length_of_stay_days AS AVG(apc.duration) COMMENT = 'Average admission spell length of stay in days',
-    apc.apc_total_length_of_stay_days AS SUM(apc.duration) COMMENT = 'Total admission spell length of stay in days',
+    apc.apc_avg_length_of_stay_days AS AVG(apc.length_of_stay_days) COMMENT = 'Average admission spell length of stay in days',
+    apc.apc_total_length_of_stay_days AS SUM(apc.length_of_stay_days) COMMENT = 'Total admission spell length of stay in days',
     uec.uec_attendance_count AS COUNT(uec.visit_occurrence_id) COMMENT = 'Urgent and emergency care attendances',
     uec.uec_patient_count AS COUNT(DISTINCT uec.sk_patient_id) COMMENT = 'People with urgent and emergency care attendances',
     uec.uec_total_cost AS SUM(uec.cost) COMMENT = 'SUS listed/national price, not actual provider cost',
