@@ -1,0 +1,19 @@
+version: 2
+models:
+  - name: fct_system_flow_optica_discharge
+    description: >
+      Snowflake equivalent of the ERNI vw_Optica_Dashboard under British
+      session settings. One row per ERNI reporting group in the December 2026
+      snapshot. Includes singleton source groups with at least one admission,
+      criteria or discharge date from 1 October 2023. Week endings are Sundays.
+      Source criteria and pathway values can distinguish groups with identical
+      displayed labels.
+    columns:
+      - name: discharge_weekend_date
+        description: Sunday ending the discharge week. Null when there is no discharge date.
+      - name: delay_days
+        description: Sum of recorded delay days within the reporting group. Null when all values are null.
+      - name: activity
+        description: Number of included source records in the reporting group.
+      - name: homeless
+        description: Homeless when the sub-pathway contains Homeless, otherwise Other.
