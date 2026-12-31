@@ -66,7 +66,28 @@ select
     , practice.pcn_name as reg_practice_pcn_name_latest
     , practice.neighbourhood_name as reg_practice_neighbourhood_name_latest
     , practice.health_borough_name as reg_practice_health_borough_name_latest
+    , financial_year
+    , financial_month
+    , financial_month_name
+    , week_end_date
+    , consultant_code
+    , commissioner_code_at_event
+    , commissioner_name_at_event
+    , commissioner_source_at_event
+    , cds_unique_identifier
+    , provider_reference_number
+    , residence_area_code_at_event
+    , residence_area_name_at_event
+    , applicable_costing_period
+    , national_tariff_exclusion_code
+    , is_national_tariff_excluded
+    , national_tariff
+    , deprivation_decile_at_event
+    , residence_health_borough_name_at_event
+    , national_practice.practice_name as reg_practice_name_latest
     , visit_occurrence_type
 from {{ ref('int_sus_op_appointment') }} as appointment
 left join {{ ref('practice_wnl_all') }} as practice
     on appointment.reg_practice_at_event = practice.practice_code
+left join {{ ref('practice_national_all') }} as national_practice
+    on appointment.reg_practice_at_event = national_practice.practice_code

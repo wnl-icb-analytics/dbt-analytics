@@ -26,7 +26,8 @@ ethnicity_codes as (
 gender_codes as (
     select distinct gender_code, gender
     from {{ref('stg_dictionary_dbo_gender')}}
-    )
+    ),
+{{ sus_residence_lookups() }}
 
 select 
     /* Information needed to derive standard encounter information */
@@ -45,6 +46,9 @@ select
     , core.appointment_date as start_date
     , core.appointment_time as start_time
     , {{ fin_year_from_date('core.appointment_date') }} as financial_year
+    , {{ fin_month_from_date('core.appointment_date') }} as financial_month
+    , appointment_dates.fiscal_calendar_month_name as financial_month_name
+    , appointment_dates.end_of_iso_week_date as week_end_date
     , core.appointment_expected_duration as expected_duration
     , core.appointment_consultation_medium as consultation_medium_used_code
     , medium.description as consultation_medium_used_name
@@ -121,6 +125,16 @@ select
     , dict_hrg.hrg_chapter_key as core_hrg_chapter
     , dict_hrg.hrg_chapter as core_hrg_chapter_desc
     , core.appointment_commissioning_tariff_calculation_final_price as cost
+    , core.system_transaction_cds_unique_identifier as cds_unique_identifier
+    , core.appointment_commissioning_service_agreement_provider_reference_number as provider_reference_number
+    , core.appointment_commissioning_service_agreement_applicable_costing_period as applicable_costing_period
+    , core.appointment_commissioning_tariff_calculation_excluded_from_pbr as national_tariff_exclusion_code
+    , case trim(core.appointment_commissioning_tariff_calculation_excluded_from_pbr::varchar)
+        when '0' then false
+        when '1' then false
+        when '2' then true
+      end as is_national_tariff_excluded
+    , core.appointment_commissioning_tariff_calculation_initial_tariff as national_tariff
     
     /* Patient details at time */
     ,core.appointment_patient_identity_age_at_cds_activity_date as age_at_event
@@ -132,11 +146,29 @@ select
     ,core.appointment_patient_residence_derived_lsoa_11 as lsoa_11_at_event
     ,core.appointment_patient_residence_derived_lsoa_21 as lsoa_21_at_event
     ,core.appointment_patient_residence_derived_local_authority_district as lad_at_event
-    ,core.appointment_patient_residence_derived_index_of_multiple_deprivation_decile as imd_at_event
+    , core.appointment_patient_residence_derived_residence_ccg_from_patient_postcode as residence_area_code_at_event
+    , {{ sus_commissioner_organisation_name('residence_area') }} as residence_area_name_at_event
+    , {{ sus_residence_fields(
+        'core.appointment_patient_residence_derived_lsoa_21',
+        'core.appointment_patient_residence_derived_index_of_multiple_deprivation_decile'
+    ) }}
     ,core.appointment_patient_registration_general_practice as reg_practice_at_event
     ,'OP_ATTENDANCE' as visit_occurrence_type
 
-from {{ ref('stg_sus_op_appointment')}} as core -- TO DO: check if appointments and encounters can be used interchangeably in this context
+from {{ ref('stg_sus_op_appointment') }} as core
+
+left join {{ ref('stg_dictionary_dbo_dates') }} as appointment_dates
+    on core.appointment_date = appointment_dates.full_date
+
+{{ join_sus_commissioner_organisation(
+    'core.appointment_patient_residence_derived_residence_ccg_from_patient_postcode',
+    'residence_area'
+) }}
+
+{{ join_sus_residence(
+    'core.appointment_patient_residence_derived_lsoa_21',
+    'core.appointment_patient_residence_derived_lsoa_11'
+) }}
 
 -- speciality and treatment descriptions
 left join 
